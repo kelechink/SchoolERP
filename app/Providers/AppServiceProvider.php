@@ -20,6 +20,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict(! $this->app->isProduction());
 
+        // N+1 queries are reported in the log rather than breaking the page.
+        Model::handleLazyLoadingViolationUsing(function ($model, string $relation) {
+            logger()->warning('Lazy loading '.$relation.' on '.$model::class);
+        });
+
         // Minimum 10 characters; checked against breached-password lists in
         // production (needs outbound access to the HIBP range API).
         Password::defaults(function () {

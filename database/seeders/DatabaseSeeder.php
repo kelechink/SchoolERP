@@ -49,5 +49,7 @@ class DatabaseSeeder extends Seeder
                 User::create(['name' => $name, 'email' => $email, 'password' => 'password123'])->assignRole($role);
             }
         });
+
+        $this->call(DemoSchoolSeeder::class);
     }
 }

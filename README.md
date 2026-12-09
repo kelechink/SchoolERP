@@ -38,7 +38,7 @@ Then open:
 | URL | Who | Seeded login (password `password123`) |
 |---|---|---|
 | http://admin.figureedu.test:8000 | Figuraid back office | admin@figuraid.test |
-| http://demo.figureedu.test:8000 | Demo Academy Abuja | proprietor@demo.test, principal@demo.test, bursar@demo.test, admin@demo.test |
+| http://demo.figureedu.test:8000 | Demo Academy Abuja | proprietor@demo.test, principal@demo.test, bursar@demo.test, admin@demo.test; teachers are `firstname.lastname@demo.test`, e.g. obinna.eze@demo.test |
 | http://figureedu.test:8000 | Public platform page | — |
 
 Create a real back-office user with `php artisan figureedu:make-admin you@figuraid.com "Your Name"`.
@@ -106,3 +106,50 @@ and login scoping. `tests/Feature/Admin` covers the back office.
 proprietor, bursar and platform admins, new-device alerts, and other-device
 sign-out; parent one-time-code login; platform admin impersonation (with
 reason and logging); CSP nonces in place of `'unsafe-inline'`.
+
+## Milestone 2: Setup and people
+
+**Setup wizard** (`/setup`, roles with `setup.manage`)
+
+- A getting-started checklist, plus one click to create the standard Nigerian
+  structure (`App\Services\StandardStructure`): session and three terms,
+  sections Creche–SSS, classes and arms, subjects per class (with SSS
+  electives), WAEC A1–F9 grading for SSS and A–F below, and CA 40 / exam 60.
+- Screens to change each part: term dates and the current term; grading
+  scales and bands (must cover 0–100 with no overlaps); CA/exam columns per
+  section (must add up to 100); classes, arms, class teachers and subject
+  teachers per arm; subjects per class; logo, colours and school rules.
+- School rules (proprietor only), stored in `schools.settings` with defaults
+  in `config/figureedu.php`: admission number prefix, positions on report
+  cards (default on), who publishes results (default principal and
+  proprietor), and what owing parents see (default full results).
+
+**People**
+
+- Students: admit, edit, move class, withdraw/transfer out and reinstate
+  (never deleted), photo, ID card PDF. Admission numbers are
+  `PREFIX/YEAR/0001`. NIN, NLIN and medical notes are encrypted at rest and
+  only shown to roles with `students.sensitive`. Each session's class is an
+  enrolment row, so class history is kept.
+- Parents/guardians are matched by phone number (stored as +234…), so
+  siblings share one parent record; link and unlink parents per student.
+- Staff: profile, TRCN number, qualifications, optional login with roles
+  (an email invite to set a password; only a proprietor can grant
+  proprietor), subject and class assignments, and exit, which disables the
+  login and signs the person out on their next request.
+- Excel/CSV import for students and staff with downloadable templates.
+  Every row is checked first; if any row fails, nothing is saved and the
+  problems are listed by row number.
+
+**Demo data**: `php artisan migrate:fresh --seed` creates Demo Academy Abuja
+with 450 students from Creche to SSS 3, 47 staff, and parents shared between
+siblings.
+
+**Tests**: `tests/Feature/Setup`, `tests/Feature/People`, and
+`tests/Feature/Tenancy/IsolationSweepTest`, which finds every tenant model
+and every school route that takes a record and proves school A gets a 404
+on school B's record. A new route parameter fails that test until a
+resolver for it is added.
+
+`php artisan figureedu:sync-roles` applies role permission changes to
+existing schools after an upgrade.

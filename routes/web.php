@@ -4,7 +4,13 @@ use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GuardianController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SchoolAssetController;
+use App\Http\Controllers\Setup;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StudentController;
 use App\Http\Controllers\UserController;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +53,8 @@ Route::get('/', function (CurrentSchool $current) {
 /*
 | School area: {slug}.{platform domain} or the school's custom domain.
 */
+Route::get('/school-logo', [SchoolAssetController::class, 'logo'])->middleware('tenant')->name('school.logo');
+
 Route::middleware(['tenant', 'auth'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
@@ -57,6 +65,72 @@ Route::middleware(['tenant', 'auth'])->group(function () {
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
 
     Route::get('/audit-log', AuditLogController::class)->name('audit.index');
+
+    // Milestone 2: setup wizard
+    Route::middleware(['can:setup.manage', 'module:setup'])->prefix('setup')->name('setup.')->group(function () {
+        Route::get('/', [Setup\SetupController::class, 'index'])->name('index');
+        Route::post('/standard', [Setup\SetupController::class, 'applyStandard'])->name('standard');
+        Route::get('/sessions', [Setup\SessionController::class, 'index'])->name('sessions');
+        Route::post('/sessions', [Setup\SessionController::class, 'store'])->name('sessions.store');
+        Route::put('/terms/{term}', [Setup\SessionController::class, 'updateTerm'])->name('terms.update');
+        Route::post('/terms/{term}/current', [Setup\SessionController::class, 'makeCurrent'])->name('terms.current');
+        Route::get('/sections', [Setup\SectionController::class, 'index'])->name('sections');
+        Route::put('/sections/{section}', [Setup\SectionController::class, 'update'])->name('sections.update');
+        Route::post('/grading-scales', [Setup\SectionController::class, 'storeScale'])->name('scales.store');
+        Route::put('/grading-scales/{scale}', [Setup\SectionController::class, 'updateScale'])->name('scales.update');
+        Route::get('/classes', [Setup\ClassController::class, 'index'])->name('classes');
+        Route::post('/classes', [Setup\ClassController::class, 'store'])->name('classes.store');
+        Route::post('/classes/{class}/arms', [Setup\ClassController::class, 'storeArm'])->name('arms.store');
+        Route::put('/arms/{arm}', [Setup\ClassController::class, 'updateArm'])->name('arms.update');
+        Route::delete('/arms/{arm}', [Setup\ClassController::class, 'destroyArm'])->name('arms.destroy');
+        Route::get('/arms/{arm}/teachers', [Setup\ClassController::class, 'teachers'])->name('arms.teachers');
+        Route::put('/arms/{arm}/teachers', [Setup\ClassController::class, 'updateTeachers'])->name('arms.teachers.update');
+        Route::get('/subjects', [Setup\SubjectController::class, 'index'])->name('subjects');
+        Route::post('/subjects', [Setup\SubjectController::class, 'store'])->name('subjects.store');
+        Route::put('/classes/{class}/subjects', [Setup\SubjectController::class, 'updateClass'])->name('classes.subjects');
+        Route::get('/branding', [Setup\BrandingController::class, 'edit'])->name('branding');
+        Route::post('/branding', [Setup\BrandingController::class, 'update'])->name('branding.update');
+    });
+
+    // Milestone 2: people
+    Route::middleware(['can:students.view', 'module:students'])->group(function () {
+        Route::get('/students', [StudentController::class, 'index'])->name('students.index');
+        Route::get('/students/create', [StudentController::class, 'create'])->middleware('can:students.manage')->name('students.create');
+        Route::post('/students', [StudentController::class, 'store'])->middleware('can:students.manage')->name('students.store');
+        Route::get('/students/{student}', [StudentController::class, 'show'])->name('students.show');
+        Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->middleware('can:students.manage')->name('students.edit');
+        Route::put('/students/{student}', [StudentController::class, 'update'])->middleware('can:students.manage')->name('students.update');
+        Route::post('/students/{student}/leave', [StudentController::class, 'leave'])->name('students.leave');
+        Route::post('/students/{student}/reinstate', [StudentController::class, 'reinstate'])->name('students.reinstate');
+        Route::get('/students/{student}/photo', [StudentController::class, 'photo'])->name('students.photo');
+        Route::get('/students/{student}/id-card', [StudentController::class, 'idCard'])->name('students.id-card');
+        Route::post('/students/{student}/guardians', [GuardianController::class, 'attach'])->name('students.guardians.attach');
+        Route::delete('/students/{student}/guardians/{guardian}', [GuardianController::class, 'detach'])->name('students.guardians.detach');
+    });
+
+    Route::middleware(['can:guardians.view', 'module:students'])->group(function () {
+        Route::get('/parents', [GuardianController::class, 'index'])->name('guardians.index');
+        Route::get('/parents/{guardian}', [GuardianController::class, 'show'])->name('guardians.show');
+        Route::get('/parents/{guardian}/edit', [GuardianController::class, 'edit'])->middleware('can:guardians.manage')->name('guardians.edit');
+        Route::put('/parents/{guardian}', [GuardianController::class, 'update'])->name('guardians.update');
+    });
+
+    Route::middleware(['can:staff.view', 'module:staff'])->group(function () {
+        Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::get('/staff/create', [StaffController::class, 'create'])->middleware('can:staff.manage')->name('staff.create');
+        Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');
+        Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])->middleware('can:staff.manage')->name('staff.edit');
+        Route::put('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
+        Route::put('/staff/{staff}/login', [StaffController::class, 'updateLogin'])->name('staff.login');
+        Route::post('/staff/{staff}/exit', [StaffController::class, 'exit'])->name('staff.exit');
+    });
+
+    Route::middleware('can:imports.run')->prefix('import')->name('imports.')->group(function () {
+        Route::get('/{type}', [ImportController::class, 'create'])->name('create');
+        Route::get('/{type}/template', [ImportController::class, 'template'])->name('template');
+        Route::post('/{type}', [ImportController::class, 'store'])->name('store');
+    });
 });
 
 Route::middleware('apphost')->group(__DIR__.'/auth.php');

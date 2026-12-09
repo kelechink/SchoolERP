@@ -66,4 +66,19 @@ return [
         'parent' => 'Parent / guardian',
         'student' => 'Student',
     ],
+
+    /*
+    | Per-school settings and their defaults (stored in schools.settings).
+    | These follow the PRD's open questions; each school can change them.
+    */
+    'school_settings' => [
+        'admission_prefix' => null,        // null = derived from the slug
+        'staff_prefix' => 'STF',
+        'positions_enabled' => true,       // class/subject positions on report cards
+        'result_publishers' => ['principal', 'proprietor'],
+        'fee_clearance_rule' => 'full',    // full, partial, none
+        'school_hours' => ['start' => '07:30', 'end' => '15:00'],
+        'quiet_hours' => ['start' => '21:00', 'end' => '07:00'],
+        'manual_payment_approval_threshold_kobo' => 5_000_000, // ₦50,000
+    ],
 ];

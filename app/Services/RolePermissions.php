@@ -4,18 +4,26 @@ namespace App\Services;
 
 /**
  * Permissions are global names; roles are per school. Each milestone adds
- * the permissions for its modules here.
+ * the permissions for its modules here; `php artisan figureedu:sync-roles`
+ * applies changes to existing schools.
  */
 class RolePermissions
 {
     public const MAP = [
         'proprietor' => [
-            'school.settings', 'users.view', 'users.manage', 'roles.manage', 'audit.view',
-            'dashboard.view',
+            'school.settings', 'users.view', 'users.manage', 'roles.manage', 'audit.view', 'dashboard.view',
+            'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
+            'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
         ],
-        'principal' => ['users.view', 'dashboard.view', 'audit.view'],
-        'bursar' => ['dashboard.view'],
-        'admin_officer' => ['users.view', 'users.manage'],
+        'principal' => [
+            'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'students.view', 'students.manage',
+            'students.sensitive', 'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage',
+        ],
+        'bursar' => ['dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank'],
+        'admin_officer' => [
+            'users.view', 'users.manage', 'setup.manage', 'students.view', 'students.manage', 'students.sensitive',
+            'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage', 'imports.run',
+        ],
         'class_teacher' => [],
         'subject_teacher' => [],
         'storekeeper' => [],

@@ -36,6 +36,14 @@ class EnsureTenant
             abort(404);
         }
 
+        // A disabled login (e.g. a staff exit) is signed out on its next request.
+        if ($user && ! $user->is_active) {
+            auth()->guard('web')->logout();
+            $request->session()->invalidate();
+
+            return redirect()->route('login')->withErrors(['email' => 'Your account has been disabled.']);
+        }
+
         return $next($request);
     }
 }

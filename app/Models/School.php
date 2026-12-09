@@ -22,13 +22,14 @@ class School extends Model
 
     protected $fillable = [
         'name', 'slug', 'plan', 'status', 'email', 'phone', 'address',
-        'logo_path', 'primary_colour', 'secondary_colour', 'setup_fee_status', 'is_founding',
+        'logo_path', 'primary_colour', 'secondary_colour', 'setup_fee_status', 'is_founding', 'settings',
     ];
 
     protected function casts(): array
     {
         return [
             'is_founding' => 'boolean',
+            'settings' => 'array',
         ];
     }
 
@@ -45,6 +46,18 @@ class School extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /** A school setting, falling back to config('figureedu.school_settings'). */
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->settings ?? [], $key, config('figureedu.school_settings.'.$key, $default));
+    }
+
+    public function putSettings(array $values): void
+    {
+        $this->settings = array_replace($this->settings ?? [], $values);
+        $this->save();
     }
 
     public function hasModule(string $module): bool

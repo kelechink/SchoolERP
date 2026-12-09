@@ -4,6 +4,10 @@
         ? [['Schools', route('admin.schools.index'), 'admin.schools.*']]
         : array_values(array_filter([
             ['Dashboard', route('dashboard'), 'dashboard'],
+            Auth::user()->can('students.view') ? ['Students', route('students.index'), 'students.*'] : null,
+            Auth::user()->can('guardians.view') ? ['Parents', route('guardians.index'), 'guardians.*'] : null,
+            Auth::user()->can('staff.view') ? ['Staff', route('staff.index'), 'staff.*'] : null,
+            Auth::user()->can('setup.manage') ? ['Setup', route('setup.index'), 'setup.*'] : null,
             Auth::user()->can('users.view') ? ['Users', route('users.index'), 'users.*'] : null,
             Auth::user()->can('audit.view') ? ['Audit log', route('audit.index'), 'audit.*'] : null,
         ]));

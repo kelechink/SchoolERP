@@ -1,0 +1,152 @@
+<?php
+
+namespace Tests\Feature\Tenancy;
+
+use App\Models\ClassArm;
+use App\Models\Concerns\BelongsToSchool;
+use App\Models\GradingScale;
+use App\Models\Guardian;
+use App\Models\School;
+use App\Models\SchoolClass;
+use App\Models\Section;
+use App\Models\Staff;
+use App\Models\Student;
+use App\Models\TeacherAssignment;
+use App\Models\Term;
+use App\Models\User;
+use App\Services\People\StudentRegistrar;
+use App\Services\StandardStructure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+/**
+ * PRD security rule: automated tests for every model and endpoint proving
+ * school A cannot read or change school B's data. New tenant models and
+ * routes are picked up automatically; a route parameter without a mapping
+ * below fails the test until one is added.
+ */
+class IsolationSweepTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Route parameter name => how to find a school B record for it. */
+    private function parameterResolvers(): array
+    {
+        return [
+            'user' => fn () => User::first(),
+            'student' => fn () => Student::first(),
+            'guardian' => fn () => Guardian::first(),
+            'staff' => fn () => Staff::first(),
+            'term' => fn () => Term::first(),
+            'section' => fn () => Section::first(),
+            'scale' => fn () => GradingScale::first(),
+            'class' => fn () => SchoolClass::first(),
+            'arm' => fn () => ClassArm::first(),
+        ];
+    }
+
+    /** Parameters that are not records (e.g. an import type). */
+    private const LITERAL_PARAMETERS = ['type' => 'students', 'token' => 'x'];
+
+    /** Seed school B with one of everything. */
+    private function populate(School $school): void
+    {
+        $this->inSchool($school, function () {
+            app(StandardStructure::class)->apply(['jss'], ['A'], 2026);
+            $teacher = Staff::create(['staff_no' => 'T1', 'first_name' => 'Teacher', 'last_name' => 'Bee', 'email' => 't@b.test']);
+            $teacher->user()->associate(User::factory()->create())->save();
+            $arm = ClassArm::first();
+            $arm->update(['class_teacher_id' => $teacher->id]);
+            TeacherAssignment::create(['staff_id' => $teacher->id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'class_arm_id' => $arm->id]);
+            app(StudentRegistrar::class)->register(
+                ['first_name' => 'Bee', 'last_name' => 'Student', 'gender' => 'female'],
+                $arm,
+                [['name' => 'Bee Parent', 'phone' => '08030000000']],
+            );
+        });
+    }
+
+    /** @return list<class-string<Model>> */
+    private function tenantModels(): array
+    {
+        return collect(File::allFiles(app_path('Models')))
+            ->map(fn ($f) => 'App\\Models\\'.str_replace(['/', '.php'], ['\\', ''], $f->getRelativePathname()))
+            ->filter(fn ($c) => class_exists($c) && in_array(BelongsToSchool::class, class_uses_recursive($c), true))
+            ->values()
+            ->all();
+    }
+
+    public function test_every_tenant_model_is_invisible_across_schools(): void
+    {
+        $schoolA = $this->createSchool();
+        $schoolB = $this->createSchool();
+        $this->populate($schoolB);
+
+        $models = $this->tenantModels();
+        $this->assertGreaterThanOrEqual(15, count($models));
+
+        foreach ($models as $class) {
+            $idsInB = $this->inSchool($schoolB, fn () => $class::query()->pluck((new $class)->getKeyName()));
+
+            $this->inSchool($schoolA, function () use ($class, $idsInB) {
+                $this->assertSame(0, $class::query()->whereIn((new $class)->getKeyName(), $idsInB)->count(), "{$class} leaks across schools");
+                foreach ($idsInB as $id) {
+                    $this->assertNull($class::find($id), "{$class} #{$id} found from another school");
+                }
+            });
+        }
+    }
+
+    public function test_every_school_route_with_a_record_returns_404_for_another_schools_record(): void
+    {
+        $schoolA = $this->createSchool();
+        $schoolB = $this->createSchool();
+        $this->populate($schoolB);
+        $proprietorA = $this->schoolUser($schoolA, 'proprietor');
+
+        $resolvers = $this->parameterResolvers();
+        $bRecords = [];
+        $checked = 0;
+
+        foreach (app('router')->getRoutes() as $route) {
+            /** @var Route $route */
+            if ($route->getDomain() || ! in_array('tenant', $route->gatherMiddleware(), true)) {
+                continue;
+            }
+
+            $params = $route->parameterNames();
+            $recordParams = array_diff($params, array_keys(self::LITERAL_PARAMETERS));
+
+            if (! $recordParams) {
+                continue;
+            }
+
+            $values = [];
+            foreach ($params as $name) {
+                if (isset(self::LITERAL_PARAMETERS[$name])) {
+                    $values[$name] = self::LITERAL_PARAMETERS[$name];
+
+                    continue;
+                }
+                $this->assertArrayHasKey($name, $resolvers, "Add a resolver for route parameter {{$name}} ({$route->uri()}) to the isolation sweep.");
+                $bRecords[$name] ??= $this->inSchool($schoolB, $resolvers[$name]);
+                $this->assertNotNull($bRecords[$name], "School B has no record for {{$name}}");
+                $values[$name] = $bRecords[$name]->getRouteKey();
+            }
+
+            $uri = '/'.ltrim(preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $values[$m[1]], $route->uri()), '/');
+
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $this->onSchool($schoolA)->actingAs($proprietorA);
+                $response = $this->call($method, $uri);
+                $this->assertSame(404, $response->getStatusCode(), "{$method} {$uri} did not return 404 for another school's record");
+                $checked++;
+            }
+        }
+
+        $this->assertGreaterThan(20, $checked);
+    }
+}
