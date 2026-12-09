@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Results;
 use App\Http\Controllers\SchoolAssetController;
 use App\Http\Controllers\Setup;
 use App\Http\Controllers\StaffController;
@@ -53,6 +54,7 @@ Route::get('/', function (CurrentSchool $current) {
 /*
 | School area: {slug}.{platform domain} or the school's custom domain.
 */
+Route::get('/verify/{code}', Results\VerifyController::class)->middleware(['tenant', 'throttle:30,1'])->name('results.verify');
 Route::get('/school-logo', [SchoolAssetController::class, 'logo'])->middleware('tenant')->name('school.logo');
 
 Route::middleware(['tenant', 'auth'])->group(function () {
@@ -124,6 +126,34 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::put('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
         Route::put('/staff/{staff}/login', [StaffController::class, 'updateLogin'])->name('staff.login');
         Route::post('/staff/{staff}/exit', [StaffController::class, 'exit'])->name('staff.exit');
+    });
+
+    // Milestone 3: results
+    Route::middleware('module:results')->prefix('results')->name('results.')->group(function () {
+        Route::get('/', Results\ResultsHome::class)->name('home');
+        Route::get('/grid/{arm}/{subject}', [Results\ScoreGridController::class, 'show'])->middleware('can:results.enter')->name('grid');
+        Route::post('/grid/{arm}/{subject}', [Results\ScoreGridController::class, 'save'])->middleware('can:results.enter')->name('grid.save');
+        Route::post('/sync', [Results\ScoreGridController::class, 'sync'])->middleware(['can:results.enter', 'throttle:60,1'])->name('sync');
+        Route::get('/class/{arm}', [Results\ClassTeacherController::class, 'show'])->name('class');
+        Route::put('/class/{arm}', [Results\ClassTeacherController::class, 'update'])->name('class.update');
+
+        Route::middleware('can:results.review')->group(function () {
+            Route::get('/broadsheet/{arm}', [Results\BroadsheetController::class, 'show'])->name('broadsheet');
+            Route::post('/broadsheet/{arm}/compute', [Results\BroadsheetController::class, 'compute'])->name('compute');
+            Route::get('/broadsheet/{arm}/export', [Results\BroadsheetController::class, 'export'])->name('export');
+            Route::put('/broadsheet/{arm}/comments', [Results\BroadsheetController::class, 'comments'])->name('comments');
+            Route::post('/broadsheet/{arm}/approve', [Results\BroadsheetController::class, 'approve'])->name('approve');
+            Route::post('/broadsheet/{arm}/publish', [Results\BroadsheetController::class, 'publish'])->name('publish');
+            Route::post('/broadsheet/{arm}/reopen', [Results\BroadsheetController::class, 'reopen'])->name('reopen');
+        });
+
+        Route::middleware('can:reports.print')->group(function () {
+            Route::get('/report/{student}', [Results\ReportCardController::class, 'student'])->name('report');
+            Route::post('/reports/{arm}', [Results\ReportCardController::class, 'bulk'])->name('bulk');
+            Route::get('/batches', [Results\ReportCardController::class, 'batches'])->name('batches');
+            Route::get('/batches/{batch}', [Results\ReportCardController::class, 'downloadLink'])->name('batches.download');
+            Route::get('/batches/{batch}/file', [Results\ReportCardController::class, 'file'])->middleware('signed')->name('batches.file');
+        });
     });
 
     Route::middleware('can:imports.run')->prefix('import')->name('imports.')->group(function () {

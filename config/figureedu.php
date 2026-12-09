@@ -81,4 +81,14 @@ return [
         'quiet_hours' => ['start' => '21:00', 'end' => '07:00'],
         'manual_payment_approval_threshold_kobo' => 5_000_000, // ₦50,000
     ],
+
+    /*
+    | Affective and psychomotor traits rated 1–5 by the class teacher.
+    */
+    'traits' => [
+        'affective' => ['Punctuality', 'Neatness', 'Politeness', 'Honesty', 'Relationship with others', 'Self-control', 'Attentiveness', 'Perseverance'],
+        'psychomotor' => ['Handwriting', 'Verbal fluency', 'Sports and games', 'Handling of tools', 'Drawing and painting', 'Musical skills'],
+    ],
+
+    'trait_scale' => [5 => 'Excellent', 4 => 'Very good', 3 => 'Good', 2 => 'Fair', 1 => 'Poor'],
 ];

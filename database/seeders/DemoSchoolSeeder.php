@@ -4,19 +4,24 @@ namespace Database\Seeders;
 
 use App\Models\AcademicSession;
 use App\Models\ClassArm;
+use App\Models\Enrollment;
 use App\Models\School;
 use App\Models\SchoolClass;
+use App\Models\Score;
 use App\Models\Staff;
 use App\Models\Subject;
 use App\Models\TeacherAssignment;
+use App\Models\Term;
 use App\Models\User;
 use App\Services\People\NumberGenerator;
 use App\Services\People\StaffRegistrar;
 use App\Services\People\StudentRegistrar;
+use App\Services\Results\ResultCalculator;
 use App\Services\StandardStructure;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Demo Academy Abuja: 450 students from Creche to SSS 3, staff with logins
@@ -52,6 +57,11 @@ class DemoSchoolSeeder extends Seeder
                 $staff = $this->seedStaff();
                 $this->assignTeachers($staff);
                 $this->seedStudents();
+                $this->seedScores();
+
+                // Local demo only: every staff login uses the demo password.
+                User::whereNotNull('email')->where('email', 'like', '%@demo.test')
+                    ->update(['password' => Hash::make('password123')]);
             });
         });
     }
@@ -246,5 +256,34 @@ class DemoSchoolSeeder extends Seeder
     private function pick(array $list): string
     {
         return $list[mt_rand(0, count($list) - 1)];
+    }
+
+    /** Scores for every JSS and SSS arm this term, computed but not yet approved. */
+    private function seedScores(): void
+    {
+        $term = Term::current();
+        $now = now();
+        $schoolId = app(CurrentSchool::class)->id();
+        $arms = ClassArm::with('schoolClass.section.components', 'schoolClass.subjects')
+            ->whereHas('schoolClass.section', fn ($q) => $q->whereIn('code', ['jss', 'sss']))->get();
+
+        foreach ($arms as $arm) {
+            $studentIds = Enrollment::where(['class_arm_id' => $arm->id, 'academic_session_id' => $term->academic_session_id])->pluck('student_id');
+            $rows = [];
+            foreach ($studentIds as $studentId) {
+                $ability = mt_rand(35, 95) / 100;
+                foreach ($arm->schoolClass->subjects->take(9) as $subject) {
+                    foreach ($arm->schoolClass->section->components as $c) {
+                        $value = round(max(0, min((float) $c->max_score, $c->max_score * ($ability + mt_rand(-15, 15) / 100))) * 2) / 2;
+                        $rows[] = ['school_id' => $schoolId, 'student_id' => $studentId, 'subject_id' => $subject->id, 'term_id' => $term->id,
+                            'class_arm_id' => $arm->id, 'assessment_component_id' => $c->id, 'value' => $value, 'created_at' => $now, 'updated_at' => $now];
+                    }
+                }
+            }
+            foreach (array_chunk($rows, 500) as $chunk) {
+                Score::insert($chunk);
+            }
+            app(ResultCalculator::class)->compute($term, $arm);
+        }
     }
 }

@@ -153,3 +153,49 @@ resolver for it is added.
 
 `php artisan figureedu:sync-roles` applies role permission changes to
 existing schools after an upgrade.
+
+## Milestone 3: Results
+
+**Score entry** (`/results`)
+
+- Each teacher sees their subject-and-class pairs with how many scores are
+  in. The score grid has one column per CA/exam component; each cell saves
+  on change and is checked against the column's maximum. Changes queue on
+  the device first (localStorage) and are sent to `/results/sync`, which
+  applies each change once by its client id, so a flaky connection never
+  loses or double-applies a score. Milestone 5 moves this queue to IndexedDB
+  for full offline use.
+- Only the teacher assigned to a subject in an arm can enter it; the
+  principal and proprietor (`results.override`) can enter any. Every change
+  to an existing score is kept in `score_audits`.
+- Class teachers rate affective and psychomotor traits (5 to 1), record days
+  present and absent, and write a comment, with a suggestion based on the
+  student's average.
+
+**Broadsheet, approval and publication**
+
+- Per arm and term: subject totals and grades, average, position, Excel
+  export, and principal's comments (with suggestions). Positions use
+  competition ranking (1, 2, 2, 4); a subject with no scores is left out of
+  the average.
+- Draft → approved (principal) → published (roles in the school's
+  `result_publishers` setting). Publishing locks the scores. After that,
+  only `results.override` can change a score, a reason is required, the
+  change is logged with the old and new value, and the results recompute.
+
+**Report cards**
+
+- One student's card as a PDF, or a whole arm queued as one PDF
+  (`GenerateReportCards` on the database queue), downloaded through a
+  10-minute signed link. Files are stored under `storage/app/private`,
+  never in `public`.
+- Each published card has a QR code that opens `/verify/{code}` on the
+  school's own address, which confirms the student, class, term and
+  average.
+
+**Demo data** now includes scores for every JSS and SSS arm this term,
+computed but not approved. Every demo staff login uses `password123`.
+
+**Tests**: `tests/Feature/Results`, including "a subject teacher cannot
+edit another teacher's subject" and "published scores cannot change without
+a logged reason".

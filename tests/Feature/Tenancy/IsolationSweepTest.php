@@ -6,11 +6,15 @@ use App\Models\ClassArm;
 use App\Models\Concerns\BelongsToSchool;
 use App\Models\GradingScale;
 use App\Models\Guardian;
+use App\Models\ReportBatch;
+use App\Models\ResultPublication;
+use App\Models\ResultSummary;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Staff;
 use App\Models\Student;
+use App\Models\Subject;
 use App\Models\TeacherAssignment;
 use App\Models\Term;
 use App\Models\User;
@@ -45,6 +49,9 @@ class IsolationSweepTest extends TestCase
             'scale' => fn () => GradingScale::first(),
             'class' => fn () => SchoolClass::first(),
             'arm' => fn () => ClassArm::first(),
+            'subject' => fn () => Subject::first(),
+            'batch' => fn () => ReportBatch::first(),
+            'code' => fn () => ResultSummary::first()?->verify_code,
         ];
     }
 
@@ -58,6 +65,15 @@ class IsolationSweepTest extends TestCase
             app(StandardStructure::class)->apply(['jss'], ['A'], 2026);
             $teacher = Staff::create(['staff_no' => 'T1', 'first_name' => 'Teacher', 'last_name' => 'Bee', 'email' => 't@b.test']);
             $teacher->user()->associate(User::factory()->create())->save();
+
+            // A published result with a verify code, and a finished report batch.
+            $term = Term::current();
+            $arm = ClassArm::first();
+            $student = Student::create(['admission_no' => 'B1', 'first_name' => 'Bee', 'last_name' => 'Student', 'gender' => 'male']);
+            $student->enrollIn($arm, $term->academicSession);
+            ResultSummary::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'student_id' => $student->id, 'total' => 50, 'average' => 50, 'subjects_count' => 1, 'position' => 1, 'out_of' => 1, 'verify_code' => 'BSCHOOLCODE']);
+            ResultPublication::for($term, $arm)->update(['status' => 'published']);
+            ReportBatch::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'status' => 'done', 'path' => 'x.pdf', 'count' => 1]);
             $arm = ClassArm::first();
             $arm->update(['class_teacher_id' => $teacher->id]);
             TeacherAssignment::create(['staff_id' => $teacher->id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'class_arm_id' => $arm->id]);
@@ -134,7 +150,7 @@ class IsolationSweepTest extends TestCase
                 $this->assertArrayHasKey($name, $resolvers, "Add a resolver for route parameter {{$name}} ({$route->uri()}) to the isolation sweep.");
                 $bRecords[$name] ??= $this->inSchool($schoolB, $resolvers[$name]);
                 $this->assertNotNull($bRecords[$name], "School B has no record for {{$name}}");
-                $values[$name] = $bRecords[$name]->getRouteKey();
+                $values[$name] = is_string($bRecords[$name]) ? $bRecords[$name] : $bRecords[$name]->getRouteKey();
             }
 
             $uri = '/'.ltrim(preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $values[$m[1]], $route->uri()), '/');
