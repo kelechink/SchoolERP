@@ -3,6 +3,7 @@
 namespace App\Services\Imports;
 
 use App\Http\Controllers\StaffController;
+use App\Models\Department;
 use App\Models\Staff;
 use App\Services\People\StaffRegistrar;
 use App\Support\Phone;
@@ -55,6 +56,9 @@ class StaffImporter extends Importer
     {
         $errors = [];
 
+        if ($row['department'] && ! $this->departmentId($row['department'])) {
+            $errors[] = "Department {$row['department']} does not exist. Add it under Staff > Departments first.";
+        }
         if ($row['phone'] && ! Phone::isValid((string) $row['phone'])) {
             $errors[] = "Phone {$row['phone']} is not a valid phone number.";
         }
@@ -82,11 +86,19 @@ class StaffImporter extends Importer
             'phone' => $row['phone'] ? (string) $row['phone'] : null,
             'email' => $row['email'] ? strtolower($row['email']) : null,
             'job_title' => $row['job_title'],
-            'department' => $row['department'],
+            'department_id' => $row['department'] ? $this->departmentId($row['department']) : null,
             'employment_type' => $row['employment_type'] ?? 'full_time',
             'started_on' => $this->date($row['started_on']),
             'trcn_number' => $row['trcn_number'],
             'qualifications' => $row['qualifications'],
         ], $row['role'] ? [$row['role']] : []);
+    }
+
+    /** A department by name or code, any case. */
+    private function departmentId(string $value): ?int
+    {
+        $value = strtolower(trim($value));
+
+        return Department::whereRaw('lower(name) = ?', [$value])->orWhereRaw('lower(code) = ?', [$value])->value('id');
     }
 }

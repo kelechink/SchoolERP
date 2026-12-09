@@ -7,7 +7,7 @@
     <x-field name="email" label="Email" type="email" :value="$member->email" />
     <x-field name="staff_no" label="Staff number" :value="$member->staff_no" help="Leave blank to generate." />
     <x-field name="job_title" label="Job title" :value="$member->job_title" />
-    <x-field name="department" label="Department" :value="$member->department" />
+    <x-select name="department_id" label="Department" :options="\App\Models\Department::orderBy('name')->pluck('name', 'id')->all()" :value="$member->department_id" placeholder="—" />
     <x-select name="employment_type" label="Employment" :options="\App\Models\Staff::EMPLOYMENT_TYPES" :value="$member->employment_type" />
     <x-field name="started_on" label="Start date" type="date" :value="$member->started_on?->toDateString()" />
     <x-field name="trcn_number" label="TRCN number" :value="$member->trcn_number" />

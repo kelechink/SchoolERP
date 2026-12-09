@@ -4,11 +4,13 @@ use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Results;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SchoolAssetController;
 use App\Http\Controllers\Setup;
 use App\Http\Controllers\StaffController;
@@ -194,6 +196,19 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::delete('/invoices/{invoice}', [Fees\InvoiceController::class, 'void'])->name('invoices.void');
             Route::put('/students/{student}/extras', [Fees\StudentFeesController::class, 'extras'])->name('students.extras');
             Route::post('/students/{student}/dedicated-account', [Fees\StudentFeesController::class, 'dedicatedAccount'])->name('students.dedicated');
+        });
+    });
+
+    // Departments and roles
+    Route::middleware(['can:staff.view', 'module:staff'])->group(function () {
+        Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
+        Route::get('/departments/{department}', [DepartmentController::class, 'show'])->name('departments.show');
+        Route::get('/roles', RoleController::class)->name('roles.index');
+        Route::middleware('can:departments.manage')->group(function () {
+            Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
+            Route::put('/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
+            Route::post('/departments/{department}/members', [DepartmentController::class, 'members'])->name('departments.members');
+            Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
         });
     });
 

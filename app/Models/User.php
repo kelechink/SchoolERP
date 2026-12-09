@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToSchool;
 use App\Models\Concerns\HasPublicUlid;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -58,5 +59,11 @@ class User extends Authenticatable
             ->logOnly(['name', 'email', 'phone', 'is_active'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    /** The staff record linked to this login, if any. */
+    public function staff(): HasOne
+    {
+        return $this->hasOne(Staff::class);
     }
 }

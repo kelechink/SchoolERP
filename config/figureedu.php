@@ -49,6 +49,27 @@ return [
         'website' => ['name' => 'School website', 'plan' => 'addon'],
     ],
 
+    // School day boundaries, quiet hours and dates are in Nigerian time.
+    'timezone' => 'Africa/Lagos',
+
+    'messaging' => [
+        'whatsapp' => env('WHATSAPP_DRIVER', 'log'), // cloud or log
+        'sms' => env('SMS_DRIVER', 'log'),           // termii or log
+    ],
+
+    /*
+    | Default message wording. Schools can change each one under
+    | Communication > Templates. {placeholders} are filled in when sending.
+    */
+    'message_templates' => [
+        'otp' => ['name' => 'Login code', 'body' => '{code} is your {school} parent login code. It expires in 10 minutes. Do not share it.'],
+        'absence' => ['name' => 'Absence alert', 'body' => 'Dear parent, {student} was marked {status} at {school} today ({date}). If this is unexpected, please call the school on {phone}.'],
+        'fee_reminder' => ['name' => 'Fee reminder', 'body' => 'Dear parent, {student} has an outstanding fee balance of {balance} at {school}.{instalment} Pay securely here: {link}. Reply STOP to stop reminders.'],
+        'receipt' => ['name' => 'Payment receipt', 'body' => 'Payment received: {amount} for {student}, receipt {receipt}. Balance: {balance}. Thank you. {school}'],
+        'results' => ['name' => 'Results published', 'body' => '{student}\'s {term} results are ready. Log in to see them: {link} {school}'],
+        'assignment' => ['name' => 'New assignment', 'body' => 'New {subject} assignment for {student}: {title}{due}. {school}'],
+    ],
+
     'plan_order' => ['essentials', 'plus', 'complete'],
 
     /*
@@ -59,6 +80,9 @@ return [
         'proprietor' => 'Proprietor',
         'principal' => 'Principal / head teacher',
         'bursar' => 'Bursar',
+        'finance_manager' => 'Finance manager',
+        'accountant' => 'Accountant',
+        'cashier' => 'Cashier',
         'admin_officer' => 'Admin officer',
         'class_teacher' => 'Class teacher',
         'subject_teacher' => 'Subject teacher',
@@ -80,7 +104,11 @@ return [
         'school_hours' => ['start' => '07:30', 'end' => '15:00'],
         'quiet_hours' => ['start' => '21:00', 'end' => '07:00'],
         'manual_payment_approval_threshold_kobo' => 5_000_000, // ₦50,000
-        'paystack_subaccount' => null,     // set by Figuraid when the school's settlement account is verified
+        'paystack_subaccount' => null,
+        'messaging_channel' => 'whatsapp', // whatsapp first, SMS as fallback; or sms first
+        'absence_alerts' => true,
+        'fee_reminders' => true,
+        'fee_reminder_interval_days' => 7, // at most one reminder per family per this many days     // set by Figuraid when the school's settlement account is verified
     ],
 
     /*

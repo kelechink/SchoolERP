@@ -7,7 +7,7 @@
         <dl class="grid gap-2 text-sm sm:grid-cols-3">
             <div><dt class="text-gray-500">Staff no.</dt><dd>{{ $member->staff_no }}</dd></div>
             <div><dt class="text-gray-500">Job</dt><dd>{{ $member->job_title ?? '—' }}</dd></div>
-            <div><dt class="text-gray-500">Department</dt><dd>{{ $member->department ?? '—' }}</dd></div>
+            <div><dt class="text-gray-500">Department</dt><dd>@if ($member->department)<a class="text-indigo-700 hover:underline" href="{{ route('departments.show', $member->department) }}">{{ $member->department->name }}</a>@if ($member->department->head_staff_id === $member->id) (head)@endif @else — @endif</dd></div>
             <div><dt class="text-gray-500">Phone</dt><dd>{{ \App\Support\Phone::local($member->phone) ?? '—' }}</dd></div>
             <div><dt class="text-gray-500">Email</dt><dd>{{ $member->email ?? '—' }}</dd></div>
             <div><dt class="text-gray-500">Employment</dt><dd>{{ \App\Models\Staff::EMPLOYMENT_TYPES[$member->employment_type] ?? $member->employment_type }}</dd></div>

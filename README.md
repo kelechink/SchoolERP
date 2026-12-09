@@ -154,6 +154,26 @@ resolver for it is added.
 `php artisan figureedu:sync-roles` applies role permission changes to
 existing schools after an upgrade.
 
+## Departments and roles
+
+- Departments are records (`/departments`): name, short code, type
+  (management, academic, finance, administration, support), a head and
+  their staff. Every new school starts with Management, Finance,
+  Administration, Sciences, Languages, Humanities, Early Years and Primary,
+  Student Welfare, and Facilities and Support; schools can add their own.
+  The staff list filters by department, the staff form picks one, and the
+  staff import matches departments by name or code.
+- The Finance department has its own roles alongside the bursar:
+  - **Finance manager**: everything in fees, approves other people's
+    payments, sees staff bank details and the audit log.
+  - **Accountant**: sets fees and discounts, raises invoices, records
+    payments; cannot approve them.
+  - **Cashier**: records payments at the bursary window; cannot change fees
+    or approve.
+- `/roles` shows every role, what each one can do in plain words, and who
+  holds it. Run `php artisan figureedu:sync-roles` after upgrading: it adds
+  the new roles and the default departments to existing schools.
+
 ## Milestone 3: Results
 
 **Score entry** (`/results`)

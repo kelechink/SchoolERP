@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\Department;
 use App\Models\School;
 use App\Models\User;
 use App\Services\ModuleCatalogue;
@@ -20,6 +21,7 @@ abstract class TestCase extends BaseTestCase
         $provisioner = app(SchoolProvisioner::class);
         $provisioner->syncModules($school, ModuleCatalogue::forPlan($school->plan));
         $provisioner->createDefaultRoles($school);
+        app(CurrentSchool::class)->run($school, fn () => Department::createDefaults());
 
         return $school;
     }

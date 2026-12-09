@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Department;
 use App\Models\School;
 use App\Models\User;
 use App\Support\Tenancy\CurrentSchool;
@@ -34,6 +35,7 @@ class SchoolProvisioner
 
             $this->current->run($school, function (School $school) use ($proprietor) {
                 $this->createDefaultRoles($school);
+                Department::createDefaults();
 
                 $user = User::create([
                     'name' => $proprietor['name'],

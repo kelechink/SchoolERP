@@ -42,4 +42,21 @@ return [
         'dedicated_bank' => env('PAYSTACK_DEDICATED_BANK', 'wema-bank'),
     ],
 
+    'whatsapp' => [
+        'url' => env('WHATSAPP_API_URL', 'https://graph.facebook.com/v21.0'),
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'template' => env('WHATSAPP_TEMPLATE'),           // approved utility template with one body parameter
+        'language' => env('WHATSAPP_TEMPLATE_LANGUAGE', 'en'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),       // verifies inbound webhooks (M7)
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+    ],
+
+    'termii' => [
+        'url' => env('TERMII_URL', 'https://v3.api.termii.com'),
+        'key' => env('TERMII_API_KEY'),
+        'sender_id' => env('TERMII_SENDER_ID', 'FigureEdu'),
+        'route' => env('TERMII_ROUTE', 'dnd'),
+    ],
+
 ];

@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Department;
 use App\Models\School;
 use App\Services\SchoolProvisioner;
+use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Console\Command;
 
 class SyncRoles extends Command
@@ -16,7 +18,8 @@ class SyncRoles extends Command
     {
         School::query()->each(function (School $school) use ($provisioner) {
             $provisioner->createDefaultRoles($school);
-            $this->line("Synced {$school->name}");
+            app(CurrentSchool::class)->run($school, fn () => Department::createDefaults());
+            $this->line("Synced roles and default departments for {$school->name}");
         });
 
         return self::SUCCESS;

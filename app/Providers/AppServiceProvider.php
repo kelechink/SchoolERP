@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Fees\Balance;
+use App\Services\Messaging\Channels\LogChannel;
+use App\Services\Messaging\Channels\TermiiSmsChannel;
+use App\Services\Messaging\Channels\WhatsAppCloudChannel;
 use App\Services\Results\ReportCardData;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -15,6 +18,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Message channels, chosen by config so local and test runs never send.
+        $this->app->bind('figureedu.channel.whatsapp', fn () => config('figureedu.messaging.whatsapp') === 'cloud'
+            ? new WhatsAppCloudChannel : new LogChannel('whatsapp'));
+        $this->app->bind('figureedu.channel.sms', fn () => config('figureedu.messaging.sms') === 'termii'
+            ? new TermiiSmsChannel : new LogChannel('sms'));
         $this->app->singleton(CurrentSchool::class);
     }
 

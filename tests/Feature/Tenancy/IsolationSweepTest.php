@@ -4,6 +4,7 @@ namespace Tests\Feature\Tenancy;
 
 use App\Models\ClassArm;
 use App\Models\Concerns\BelongsToSchool;
+use App\Models\Department;
 use App\Models\FeeItem;
 use App\Models\GradingScale;
 use App\Models\Guardian;
@@ -55,6 +56,7 @@ class IsolationSweepTest extends TestCase
             'arm' => fn () => ClassArm::first(),
             'subject' => fn () => Subject::first(),
             'batch' => fn () => ReportBatch::first(),
+            'department' => fn () => Department::first(),
             'invoice' => fn () => Invoice::first(),
             'payment' => fn () => Payment::first(),
             'item' => fn () => FeeItem::first(),

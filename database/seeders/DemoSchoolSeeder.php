@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\AcademicSession;
 use App\Models\ClassArm;
+use App\Models\Department;
 use App\Models\Discount;
 use App\Models\Enrollment;
 use App\Models\FeeItem;
@@ -78,29 +79,34 @@ class DemoSchoolSeeder extends Seeder
     private function seedStaff(): array
     {
         $registrar = app(StaffRegistrar::class);
-        $make = function (string $title, string $first, string $last, string $job, string $dept, array $roles = []) use ($registrar) {
+        Department::createDefaults();
+        Department::create(['name' => 'Arts and Sports', 'code' => 'ART', 'kind' => 'academic', 'description' => 'Creative arts, music and physical education.']);
+        $aliases = ['Arts' => 'Arts and Sports', 'Sports' => 'Arts and Sports', 'Early years and primary' => 'Early Years and Primary',
+            'Transport' => 'Facilities and Support', 'Facilities' => 'Facilities and Support', 'Store' => 'Facilities and Support'];
+        $dept = fn (string $name) => Department::where('name', $aliases[$name] ?? $name)->value('id');
+        $make = function (string $title, string $first, string $last, string $job, string $department, array $roles = []) use ($registrar, $dept) {
             $email = strtolower($first.'.'.$last).'@demo.test';
 
             return $registrar->register([
                 'title' => $title, 'first_name' => $first, 'last_name' => $last,
                 'gender' => in_array($title, ['Mrs.', 'Miss', 'Ms.']) ? 'female' : 'male',
                 'phone' => '080'.str_pad((string) mt_rand(10000000, 99999999), 8, '0', STR_PAD_LEFT),
-                'email' => $email, 'job_title' => $job, 'department' => $dept, 'employment_type' => 'full_time',
+                'email' => $email, 'job_title' => $job, 'department_id' => $dept($department), 'employment_type' => 'full_time',
                 'started_on' => now()->subYears(mt_rand(1, 12))->startOfMonth()->toDateString(),
-                'qualifications' => $dept === 'Admin' ? 'B.Sc' : 'B.Ed, PGDE', 'trcn_number' => $dept === 'Admin' ? null : 'TRCN/'.mt_rand(100000, 999999),
+                'qualifications' => $department === 'Finance' ? 'B.Sc Accounting, ICAN' : 'B.Ed, PGDE', 'trcn_number' => $department === 'Finance' ? null : 'TRCN/'.mt_rand(100000, 999999),
             ], $roles, invite: false);
         };
 
         // Link the seeded proprietor, principal, bursar and admin logins to staff records.
         $leaders = [
-            ['Chief', 'Adaeze', 'Okafor', 'Proprietor', 'Admin', 'proprietor@demo.test'],
-            ['Mr.', 'Emeka', 'Nwosu', 'Principal', 'Admin', 'principal@demo.test'],
-            ['Mrs.', 'Halima', 'Bello', 'Bursar', 'Admin', 'bursar@demo.test'],
-            ['Miss', 'Funke', 'Adeyemi', 'Admin Officer', 'Admin', 'admin@demo.test'],
+            ['Chief', 'Adaeze', 'Okafor', 'Proprietor', 'Management', 'proprietor@demo.test'],
+            ['Mr.', 'Emeka', 'Nwosu', 'Principal', 'Management', 'principal@demo.test'],
+            ['Mrs.', 'Halima', 'Bello', 'Bursar', 'Finance', 'bursar@demo.test'],
+            ['Miss', 'Funke', 'Adeyemi', 'Admin Officer', 'Administration', 'admin@demo.test'],
         ];
-        foreach ($leaders as [$title, $first, $last, $job, $dept, $email]) {
+        foreach ($leaders as [$title, $first, $last, $job, $department, $email]) {
             $member = Staff::create(['staff_no' => app(NumberGenerator::class)->staffNo(),
-                'title' => $title, 'first_name' => $first, 'last_name' => $last, 'job_title' => $job, 'department' => $dept,
+                'title' => $title, 'first_name' => $first, 'last_name' => $last, 'job_title' => $job, 'department_id' => $dept($department),
                 'email' => $email, 'employment_type' => 'full_time', 'started_on' => '2018-09-03']);
             $member->user()->associate(User::where('email', $email)->first())->save();
         }
@@ -132,8 +138,8 @@ class DemoSchoolSeeder extends Seeder
             'acct' => ['Mrs.', 'Titilayo', 'Ojo', 'Accounting Teacher', 'Humanities'],
             'geo' => ['Mr.', 'Kayode', 'Akinola', 'Geography Teacher', 'Humanities'],
         ];
-        foreach ($specs as $key => [$title, $first, $last, $job, $dept]) {
-            $teachers[$key] = $make($title, $first, $last, $job, $dept, ['subject_teacher']);
+        foreach ($specs as $key => [$title, $first, $last, $job, $deptName]) {
+            $teachers[$key] = $make($title, $first, $last, $job, $deptName, ['subject_teacher']);
         }
 
         // Class teachers for Creche to Primary teach most subjects in their own arm.
@@ -144,6 +150,19 @@ class DemoSchoolSeeder extends Seeder
         foreach ($early as $i => $name) {
             [$title, $first, $last] = explode(' ', $name);
             $teachers['class'.$i] = $make($title, $first, $last, 'Class Teacher', 'Early years and primary', ['class_teacher', 'subject_teacher']);
+        }
+
+        // The finance team: finance manager (head), accountant and cashier, alongside the bursar.
+        $financeHead = $make('Mr.', 'Chinedu', 'Okonkwo', 'Finance Manager', 'Finance', ['finance_manager']);
+        $make('Mrs.', 'Bisi', 'Adewale', 'Accountant', 'Finance', ['accountant']);
+        $make('Miss', 'Zainab', 'Musa', 'Cashier', 'Finance', ['cashier']);
+
+        // Department heads.
+        $heads = ['Management' => 'Adaeze', 'Finance' => null, 'Administration' => 'Funke', 'Sciences' => 'Obinna', 'Languages' => 'Blessing',
+            'Humanities' => 'Folake', 'Arts and Sports' => 'Ijeoma', 'Early Years and Primary' => 'Grace'];
+        foreach ($heads as $name => $first) {
+            $head = $first ? Staff::where('first_name', $first)->first() : $financeHead;
+            Department::where('name', $name)->update(['head_staff_id' => $head?->id]);
         }
 
         // Non-teaching staff without logins.

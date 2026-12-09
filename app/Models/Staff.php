@@ -24,7 +24,7 @@ class Staff extends Model
 
     protected $fillable = [
         'staff_no', 'title', 'first_name', 'last_name', 'other_names', 'gender', 'phone', 'email',
-        'job_title', 'department', 'employment_type', 'started_on', 'qualifications', 'trcn_number',
+        'job_title', 'department_id', 'employment_type', 'started_on', 'qualifications', 'trcn_number',
         'photo_path', 'status', 'exited_on',
     ];
 
@@ -41,6 +41,17 @@ class Staff extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    /** Departments this person heads. */
+    public function headOf(): HasMany
+    {
+        return $this->hasMany(Department::class, 'head_staff_id');
     }
 
     public function assignments(): HasMany
@@ -66,7 +77,7 @@ class Staff extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['staff_no', 'first_name', 'last_name', 'job_title', 'department', 'status', 'exited_on'])
+            ->logOnly(['staff_no', 'first_name', 'last_name', 'job_title', 'department_id', 'status', 'exited_on'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

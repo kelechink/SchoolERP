@@ -11,14 +11,14 @@ class RolePermissions
 {
     public const MAP = [
         'proprietor' => [
-            'school.settings', 'users.view', 'users.manage', 'roles.manage', 'audit.view', 'dashboard.view',
+            'school.settings', 'departments.manage', 'users.view', 'users.manage', 'roles.manage', 'audit.view', 'dashboard.view',
             'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
             'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
             'results.review', 'results.publish', 'results.override', 'reports.print',
             'fees.view', 'fees.manage', 'payments.record', 'payments.approve',
         ],
         'principal' => [
-            'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'students.view', 'students.manage',
+            'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'departments.manage', 'students.view', 'students.manage',
             'students.sensitive', 'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage',
             'results.enter', 'results.review', 'results.approve', 'results.publish', 'results.override', 'reports.print',
             'fees.view',
@@ -27,8 +27,16 @@ class RolePermissions
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank',
             'fees.view', 'fees.manage', 'payments.record', 'payments.approve',
         ],
+        // Finance department: the finance manager heads it; accountants keep the
+        // ledgers; cashiers take payments at the bursary window.
+        'finance_manager' => [
+            'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank', 'audit.view',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve',
+        ],
+        'accountant' => ['students.view', 'guardians.view', 'fees.view', 'fees.manage', 'payments.record'],
+        'cashier' => ['students.view', 'fees.view', 'payments.record'],
         'admin_officer' => [
-            'users.view', 'users.manage', 'setup.manage', 'students.view', 'students.manage', 'students.sensitive',
+            'departments.manage', 'users.view', 'users.manage', 'setup.manage', 'students.view', 'students.manage', 'students.sensitive',
             'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage', 'imports.run',
             'results.review', 'reports.print', 'fees.view', 'payments.record',
         ],
@@ -37,6 +45,46 @@ class RolePermissions
         'storekeeper' => [],
         'parent' => [],
         'student' => [],
+    ];
+
+    /** What each permission lets someone do, grouped for the roles page. */
+    public const DESCRIPTIONS = [
+        'School' => [
+            'school.settings' => 'Change school rules and branding',
+            'setup.manage' => 'Set up sessions, classes, subjects and grading',
+            'departments.manage' => 'Create departments and choose their heads',
+            'users.view' => 'See user accounts',
+            'users.manage' => 'Manage user accounts',
+            'roles.manage' => 'Manage roles',
+            'audit.view' => 'Read the audit log',
+            'dashboard.view' => 'See the school dashboard',
+            'imports.run' => 'Import students and staff from Excel',
+        ],
+        'People' => [
+            'students.view' => 'See students',
+            'students.manage' => 'Admit and edit students',
+            'students.sensitive' => 'See NIN, NLIN and medical notes',
+            'guardians.view' => 'See parents',
+            'guardians.manage' => 'Edit parents',
+            'staff.view' => 'See staff',
+            'staff.manage' => 'Add and edit staff, give logins',
+            'staff.bank' => 'See staff bank details',
+        ],
+        'Results' => [
+            'results.enter' => 'Enter scores for subjects they teach',
+            'results.class_teacher' => 'Write class teacher comments and ratings',
+            'results.review' => 'See broadsheets',
+            'results.approve' => 'Approve results',
+            'results.publish' => 'Publish results',
+            'results.override' => 'Change any score, even after publication (with a reason)',
+            'reports.print' => 'Print report cards',
+        ],
+        'Finance' => [
+            'fees.view' => 'See invoices, payments and debtors',
+            'fees.manage' => 'Set fees, discounts and raise invoices',
+            'payments.record' => 'Record cash, transfer and POS payments',
+            'payments.approve' => "Approve other people's recorded payments",
+        ],
     ];
 
     /** @return list<string> */

@@ -97,12 +97,14 @@ class ImportTest extends TestCase
 
         $this->post(route('imports.store', 'staff'), ['file' => $this->csv($headings, [
             ['', 'Mrs.', 'Blessing', 'Adebayo', 'female', '08061234567', 'b@school.test', 'Teacher', 'Sciences', 'full_time', '2021-09-06', '', '', 'subject_teacher'],
-            ['', 'Mr.', 'Peter', 'Okoro', 'male', '', '', 'Security', 'Facilities', 'full_time', '', '', '', ''],
+            ['', 'Mr.', 'Peter', 'Okoro', 'male', '', '', 'Security', 'FAC', 'full_time', '', '', '', ''],
         ])])->assertRedirect(route('staff.index'));
 
         $this->assertSame(2, Staff::count());
         $this->assertTrue(Staff::where('first_name', 'Blessing')->first()->user->hasRole('subject_teacher'));
         $this->assertNull(Staff::where('first_name', 'Peter')->first()->user);
+        $this->assertSame('Sciences', Staff::where('first_name', 'Blessing')->first()->department->name);
+        $this->assertSame('Facilities and Support', Staff::where('first_name', 'Peter')->first()->department->name);
 
         // Proprietor cannot be granted by import.
         $this->post(route('imports.store', 'staff'), ['file' => $this->csv($headings, [

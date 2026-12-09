@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Department;
 use App\Models\Staff;
 use App\Services\People\StaffRegistrar;
 use App\Support\Phone;
@@ -13,14 +14,15 @@ use Illuminate\View\View;
 class StaffController extends Controller
 {
     /** Roles a school can give staff from this screen. */
-    public const STAFF_ROLES = ['proprietor', 'principal', 'bursar', 'admin_officer', 'class_teacher', 'subject_teacher', 'storekeeper'];
+    public const STAFF_ROLES = ['proprietor', 'principal', 'bursar', 'finance_manager', 'accountant', 'cashier', 'admin_officer', 'class_teacher', 'subject_teacher', 'storekeeper'];
 
     public function index(Request $request): View
     {
         $term = $request->string('q')->trim()->value();
 
         $staff = Staff::query()
-            ->with('user.roles')
+            ->with(['user.roles', 'department'])
+            ->when($request->filled('department'), fn ($q) => $q->whereHas('department', fn ($d) => $d->where('ulid', $request->string('department'))))
             ->when($term, fn ($q) => $q->where(fn ($w) => $w->where('first_name', 'like', "%{$term}%")
                 ->orWhere('last_name', 'like', "%{$term}%")->orWhere('staff_no', 'like', "%{$term}%")))
             ->where('status', $request->string('status')->value() ?: 'active')
@@ -28,7 +30,7 @@ class StaffController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        return view('staff.index', ['staff' => $staff]);
+        return view('staff.index', ['staff' => $staff, 'departments' => Department::orderBy('name')->get()]);
     }
 
     public function create(): View
@@ -125,7 +127,7 @@ class StaffController extends Controller
             'phone' => ['nullable', 'regex:/^\+\d{8,15}$/'],
             'email' => ['nullable', 'email', 'max:150'],
             'job_title' => ['nullable', 'string', 'max:80'],
-            'department' => ['nullable', 'string', 'max:60'],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where('school_id', $request->user()->school_id)],
             'employment_type' => ['required', Rule::in(array_keys(Staff::EMPLOYMENT_TYPES))],
             'started_on' => ['nullable', 'date'],
             'qualifications' => ['nullable', 'string', 'max:1000'],
