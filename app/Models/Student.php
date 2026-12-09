@@ -46,6 +46,31 @@ class Student extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function discounts(): BelongsToMany
+    {
+        return $this->belongsToMany(Discount::class)->withTimestamps();
+    }
+
+    public function optionalFees(): BelongsToMany
+    {
+        return $this->belongsToMany(FeeItem::class, 'optional_fee_student')->withTimestamps();
+    }
+
+    public function dedicatedAccount(): HasOne
+    {
+        return $this->hasOne(DedicatedAccount::class);
+    }
+
     public function guardians(): BelongsToMany
     {
         return $this->belongsToMany(Guardian::class)

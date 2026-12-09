@@ -8,6 +8,7 @@
             Auth::user()->can('guardians.view') ? ['Parents', route('guardians.index'), 'guardians.*'] : null,
             Auth::user()->can('staff.view') ? ['Staff', route('staff.index'), 'staff.*'] : null,
             Auth::user()->canAny(['results.enter', 'results.review']) ? ['Results', route('results.home'), 'results.*'] : null,
+            Auth::user()->can('fees.view') ? ['Fees', route('fees.invoices'), 'fees.*'] : null,
             Auth::user()->can('setup.manage') ? ['Setup', route('setup.index'), 'setup.*'] : null,
             Auth::user()->can('users.view') ? ['Users', route('users.index'), 'users.*'] : null,
             Auth::user()->can('audit.view') ? ['Audit log', route('audit.index'), 'audit.*'] : null,

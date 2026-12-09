@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'paystack' => [
+        'url' => env('PAYSTACK_URL', 'https://api.paystack.co'),
+        'public' => env('PAYSTACK_PUBLIC_KEY'),
+        'secret' => env('PAYSTACK_SECRET_KEY'),
+        'dedicated_bank' => env('PAYSTACK_DEDICATED_BANK', 'wema-bank'),
+    ],
+
 ];

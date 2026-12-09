@@ -199,3 +199,61 @@ computed but not approved. Every demo staff login uses `password123`.
 **Tests**: `tests/Feature/Results`, including "a subject teacher cannot
 edit another teacher's subject" and "published scores cannot change without
 a logged reason".
+
+## Milestone 4: Fees and payments
+
+All money is stored as whole kobo (`App\Support\Money` formats it).
+
+**Setup** (`/fees/items`, `/fees/structure`, `fees.manage`: proprietor and bursar)
+
+- Fee items with an order (a part payment clears lower numbers first) and
+  an optional flag (bus, lunch: billed only to students who take them).
+- Fee structure: an amount per class per item per term, entered in naira,
+  with "copy from another term".
+- Discounts: percentage or fixed, on one item or all compulsory items,
+  given to students from their fees page.
+
+**Invoices** (`/fees/invoices`)
+
+- "Generate invoices" raises one invoice per active student for a term
+  (`INV/YEAR/00001`), skipping students who already have one. An unpaid
+  balance from earlier invoices becomes a "Balance brought forward" line,
+  paid before anything else, and the old invoice is marked "carried".
+  Credit from overpayments is used straight away.
+- Instalment plans (they must add up to the balance), PDF invoice, and
+  voiding an unpaid invoice (logged in full in the audit log).
+
+**Payments**
+
+- Pay link: a signed link per invoice that parents open without logging in.
+  They can pay all or part of the balance through Paystack; the return page
+  checks with Paystack before showing success.
+- Dedicated accounts: a Paystack virtual bank account per student; transfers
+  to it are recorded automatically.
+- Webhook: `POST https://{platform domain}/webhooks/paystack`. The HMAC
+  SHA-512 signature is checked, every event is stored once in
+  `webhook_events`, and confirming a payment is idempotent on its
+  reference, so a repeated webhook never creates a second payment.
+- Allocation (`PaymentAllocator`) pays the oldest open lines first: oldest
+  term, then item order. Anything left over is kept as credit.
+- Manual payments (cash, transfer, POS, bank deposit) with a photo or PDF
+  of the teller. The payment waits for a second person (`payments.approve`,
+  not the recorder) if the recorder cannot approve, or if the amount is at
+  or over the school's `manual_payment_approval_threshold_kobo` (default
+  ₦50,000). Receipts are `RCP/YEAR/00001` PDFs.
+- Debtors list per class with overdue instalments and Excel export.
+- `fee_clearance_rule` (`FeeClearance`): what a parent who owes may see of
+  published results: `full` (default), `partial` or `none`. The parent
+  portal (Milestone 5) applies it; report cards show the outstanding
+  balance.
+
+**Configuration**: set `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY` and
+optionally `PAYSTACK_DEDICATED_BANK`. Each school's Paystack subaccount
+code goes in its `paystack_subaccount` setting so funds settle to the
+school. Add the webhook URL in the Paystack dashboard.
+
+**Demo data**: fee items and this term's structure for every class,
+invoices for all students, and online payments for most of them.
+
+**Tests**: `tests/Feature/Fees`, including "the same webhook twice creates
+one payment" and "allocation pays the oldest lines first".

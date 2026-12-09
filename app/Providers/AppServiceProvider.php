@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Fees\Balance;
+use App\Services\Results\ReportCardData;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Report cards show the outstanding fee balance.
+        ReportCardData::$balanceResolver = fn ($student) => Balance::forStudent($student);
 
         // N+1 queries are reported in the log rather than breaking the page.
         Model::handleLazyLoadingViolationUsing(function ($model, string $relation) {

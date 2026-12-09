@@ -4,8 +4,12 @@ namespace Tests\Feature\Tenancy;
 
 use App\Models\ClassArm;
 use App\Models\Concerns\BelongsToSchool;
+use App\Models\FeeItem;
 use App\Models\GradingScale;
 use App\Models\Guardian;
+use App\Models\Invoice;
+use App\Models\InvoiceLine;
+use App\Models\Payment;
 use App\Models\ReportBatch;
 use App\Models\ResultPublication;
 use App\Models\ResultSummary;
@@ -51,6 +55,9 @@ class IsolationSweepTest extends TestCase
             'arm' => fn () => ClassArm::first(),
             'subject' => fn () => Subject::first(),
             'batch' => fn () => ReportBatch::first(),
+            'invoice' => fn () => Invoice::first(),
+            'payment' => fn () => Payment::first(),
+            'item' => fn () => FeeItem::first(),
             'code' => fn () => ResultSummary::first()?->verify_code,
         ];
     }
@@ -73,6 +80,11 @@ class IsolationSweepTest extends TestCase
             $student->enrollIn($arm, $term->academicSession);
             ResultSummary::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'student_id' => $student->id, 'total' => 50, 'average' => 50, 'subjects_count' => 1, 'position' => 1, 'out_of' => 1, 'verify_code' => 'BSCHOOLCODE']);
             ResultPublication::for($term, $arm)->update(['status' => 'published']);
+            // Fees: an item, an invoice and a payment with evidence.
+            $item = FeeItem::create(['name' => 'Tuition', 'category' => 'tuition']);
+            $invoice = Invoice::create(['student_id' => $student->id, 'term_id' => $term->id, 'number' => 'INV/B/1', 'status' => 'open']);
+            InvoiceLine::create(['invoice_id' => $invoice->id, 'fee_item_id' => $item->id, 'description' => 'Tuition', 'amount_kobo' => 1000]);
+            Payment::create(['student_id' => $student->id, 'amount_kobo' => 1000, 'method' => 'cash', 'status' => 'pending_approval', 'reference' => 'B-REF', 'evidence_path' => 'x.jpg']);
             ReportBatch::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'status' => 'done', 'path' => 'x.pdf', 'count' => 1]);
             $arm = ClassArm::first();
             $arm->update(['class_teacher_id' => $teacher->id]);

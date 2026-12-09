@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Fees;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ProfileController;
@@ -54,6 +55,14 @@ Route::get('/', function (CurrentSchool $current) {
 /*
 | School area: {slug}.{platform domain} or the school's custom domain.
 */
+// Milestone 4: Paystack webhook (platform-wide; the school is found from the payment) and public pay links.
+Route::post('/webhooks/paystack', Fees\PaystackWebhookController::class)->middleware('throttle:120,1')->name('webhooks.paystack');
+Route::middleware(['tenant', 'module:fees', 'throttle:30,1'])->group(function () {
+    Route::get('/pay/callback', [Fees\PayController::class, 'callback'])->name('pay.callback');
+    Route::get('/pay/{invoice}', [Fees\PayController::class, 'show'])->middleware('signed')->name('pay.show');
+    Route::post('/pay/{invoice}', [Fees\PayController::class, 'start'])->middleware('signed')->name('pay.start');
+});
+
 Route::get('/verify/{code}', Results\VerifyController::class)->middleware(['tenant', 'throttle:30,1'])->name('results.verify');
 Route::get('/school-logo', [SchoolAssetController::class, 'logo'])->middleware('tenant')->name('school.logo');
 
@@ -153,6 +162,38 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::get('/batches', [Results\ReportCardController::class, 'batches'])->name('batches');
             Route::get('/batches/{batch}', [Results\ReportCardController::class, 'downloadLink'])->name('batches.download');
             Route::get('/batches/{batch}/file', [Results\ReportCardController::class, 'file'])->middleware('signed')->name('batches.file');
+        });
+    });
+
+    // Milestone 4: fees and payments
+    Route::middleware(['module:fees', 'can:fees.view'])->prefix('fees')->name('fees.')->group(function () {
+        Route::get('/invoices', [Fees\InvoiceController::class, 'index'])->name('invoices');
+        Route::get('/invoices/{invoice}', [Fees\InvoiceController::class, 'show'])->name('invoices.show');
+        Route::get('/invoices/{invoice}/pdf', [Fees\InvoiceController::class, 'pdf'])->name('invoices.pdf');
+        Route::get('/students/{student}', [Fees\StudentFeesController::class, 'show'])->name('students.show');
+        Route::get('/payments', [Fees\PaymentController::class, 'index'])->name('payments');
+        Route::get('/payments/{payment}/receipt', [Fees\PaymentController::class, 'receipt'])->name('payments.receipt');
+        Route::get('/payments/{payment}/evidence', [Fees\PaymentController::class, 'evidence'])->name('payments.evidence');
+        Route::get('/debtors', [Fees\DebtorsController::class, 'index'])->name('debtors');
+        Route::get('/debtors/export', [Fees\DebtorsController::class, 'export'])->name('debtors.export');
+
+        Route::post('/students/{student}/payments', [Fees\PaymentController::class, 'store'])->middleware('can:payments.record')->name('payments.store');
+        Route::post('/payments/{payment}/approve', [Fees\PaymentController::class, 'approve'])->middleware('can:payments.approve')->name('payments.approve');
+        Route::post('/payments/{payment}/reject', [Fees\PaymentController::class, 'reject'])->middleware('can:payments.approve')->name('payments.reject');
+
+        Route::middleware('can:fees.manage')->group(function () {
+            Route::get('/items', [Fees\FeeSetupController::class, 'items'])->name('items');
+            Route::post('/items', [Fees\FeeSetupController::class, 'storeItem'])->name('items.store');
+            Route::put('/items/{item}', [Fees\FeeSetupController::class, 'updateItem'])->name('items.update');
+            Route::post('/discounts', [Fees\FeeSetupController::class, 'storeDiscount'])->name('discounts.store');
+            Route::get('/structure', [Fees\FeeSetupController::class, 'structure'])->name('structure');
+            Route::put('/structure', [Fees\FeeSetupController::class, 'updateStructure'])->name('structure.update');
+            Route::post('/structure/copy', [Fees\FeeSetupController::class, 'copyStructure'])->name('structure.copy');
+            Route::post('/invoices/generate', [Fees\InvoiceController::class, 'generate'])->name('invoices.generate');
+            Route::put('/invoices/{invoice}/instalments', [Fees\InvoiceController::class, 'instalments'])->name('invoices.instalments');
+            Route::delete('/invoices/{invoice}', [Fees\InvoiceController::class, 'void'])->name('invoices.void');
+            Route::put('/students/{student}/extras', [Fees\StudentFeesController::class, 'extras'])->name('students.extras');
+            Route::post('/students/{student}/dedicated-account', [Fees\StudentFeesController::class, 'dedicatedAccount'])->name('students.dedicated');
         });
     });
 

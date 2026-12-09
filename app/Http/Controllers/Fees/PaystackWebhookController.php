@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers\Fees;
+
+use App\Http\Controllers\Controller;
+use App\Models\DedicatedAccount;
+use App\Models\Payment;
+use App\Models\School;
+use App\Models\WebhookEvent;
+use App\Services\Fees\PaymentRecorder;
+use App\Services\Payments\Paystack;
+use App\Support\Tenancy\CurrentSchool;
+use App\Support\Tenancy\SchoolScope;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * POST /webhooks/paystack on the platform domain. Signed with the secret
+ * key (HMAC SHA-512 of the raw body). Each event is stored once by its
+ * event + reference, and payment confirmation is idempotent on the
+ * reference too, so a repeated delivery never creates a second payment.
+ */
+class PaystackWebhookController extends Controller
+{
+    public function __invoke(Request $request, CurrentSchool $current, PaymentRecorder $recorder): JsonResponse
+    {
+        $raw = $request->getContent();
+        abort_unless(Paystack::validSignature($raw, $request->header('x-paystack-signature')), 401);
+
+        $payload = json_decode($raw, true) ?: [];
+        $event = (string) ($payload['event'] ?? '');
+        $data = $payload['data'] ?? [];
+        $reference = (string) ($data['reference'] ?? $data['id'] ?? '');
+
+        try {
+            $log = WebhookEvent::create([
+                'provider' => 'paystack', 'event' => substr($event, 0, 50),
+                'event_key' => 'paystack:'.$event.':'.$reference, 'payload' => $payload,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return response()->json(['status' => 'duplicate']);
+        }
+
+        if ($event !== 'charge.success' || ($data['status'] ?? null) !== 'success' || $reference === '') {
+            $log->update(['outcome' => 'ignored']);
+
+            return response()->json(['status' => 'ignored']);
+        }
+
+        // Find the school: our own initiated payment, or a student's dedicated account.
+        $payment = Payment::withoutGlobalScope(SchoolScope::class)->where('reference', $reference)->first();
+        $account = $payment ? null : DedicatedAccount::withoutGlobalScope(SchoolScope::class)
+            ->where('customer_code', $data['customer']['customer_code'] ?? '')->first();
+        $schoolId = $payment?->school_id ?? $account?->school_id;
+
+        if (! $schoolId) {
+            $log->update(['outcome' => 'unmatched']);
+
+            return response()->json(['status' => 'unmatched']);
+        }
+
+        $current->run(School::findOrFail($schoolId), function () use ($recorder, $reference, $data, $account) {
+            $recorder->confirmOnline($reference, (int) $data['amount'], $data, $account?->student, $account ? 'dedicated_account' : 'paystack');
+        });
+
+        $log->update(['outcome' => 'confirmed', 'school_id' => $schoolId]);
+
+        return response()->json(['status' => 'ok']);
+    }
+}

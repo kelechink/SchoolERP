@@ -4,15 +4,22 @@ namespace Database\Seeders;
 
 use App\Models\AcademicSession;
 use App\Models\ClassArm;
+use App\Models\Discount;
 use App\Models\Enrollment;
+use App\Models\FeeItem;
+use App\Models\FeeStructure;
+use App\Models\Invoice;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Staff;
+use App\Models\Student;
 use App\Models\Subject;
 use App\Models\TeacherAssignment;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\Fees\InvoiceGenerator;
+use App\Services\Fees\PaymentRecorder;
 use App\Services\People\NumberGenerator;
 use App\Services\People\StaffRegistrar;
 use App\Services\People\StudentRegistrar;
@@ -58,6 +65,7 @@ class DemoSchoolSeeder extends Seeder
                 $this->assignTeachers($staff);
                 $this->seedStudents();
                 $this->seedScores();
+                $this->seedFees();
 
                 // Local demo only: every staff login uses the demo password.
                 User::whereNotNull('email')->where('email', 'like', '%@demo.test')
@@ -284,6 +292,55 @@ class DemoSchoolSeeder extends Seeder
                 Score::insert($chunk);
             }
             app(ResultCalculator::class)->compute($term, $arm);
+        }
+    }
+
+    /** Fee items and structure for this term, invoices for everyone, and payments for most families. */
+    private function seedFees(): void
+    {
+        $term = Term::current();
+        $items = [
+            ['Tuition', 'tuition', 10, false], ['Development levy', 'development', 20, false],
+            ['Books', 'books', 30, false], ['School bus', 'transport', 40, true], ['Lunch', 'feeding', 50, true],
+        ];
+        foreach ($items as [$name, $category, $priority, $optional]) {
+            $models[$name] = FeeItem::create(['name' => $name, 'category' => $category, 'priority' => $priority, 'is_optional' => $optional]);
+        }
+
+        foreach (SchoolClass::with('section')->orderBy('level')->get() as $class) {
+            $tuition = match ($class->section->code) {
+                'creche', 'nursery' => 9_000_000, 'primary' => 12_000_000, 'jss' => 15_000_000, default => 18_000_000,
+            };
+            foreach (['Tuition' => $tuition, 'Development levy' => 1_500_000, 'Books' => 2_500_000, 'School bus' => 3_000_000, 'Lunch' => 2_500_000] as $name => $kobo) {
+                FeeStructure::create(['term_id' => $term->id, 'school_class_id' => $class->id, 'fee_item_id' => $models[$name]->id, 'amount_kobo' => $kobo]);
+            }
+        }
+
+        $staffChild = Discount::create(['name' => 'Staff child', 'type' => 'percent', 'value' => 50, 'fee_item_id' => $models['Tuition']->id]);
+        $students = Student::where('status', 'active')->get();
+        foreach ($students as $i => $student) {
+            if ($i % 4 === 0) {
+                $student->optionalFees()->attach($models['School bus']);
+            }
+            if ($i % 3 === 0) {
+                $student->optionalFees()->attach($models['Lunch']);
+            }
+            if ($i % 40 === 0) {
+                $student->discounts()->attach($staffChild);
+            }
+        }
+
+        app(InvoiceGenerator::class)->generate($term);
+
+        // About 60% paid in full, 25% part-paid, the rest owing.
+        $recorder = app(PaymentRecorder::class);
+        foreach (Invoice::with('lines')->get() as $invoice) {
+            $roll = mt_rand(1, 100);
+            $due = $invoice->balanceKobo();
+            $amount = $roll <= 60 ? $due : ($roll <= 85 ? intdiv($due * mt_rand(30, 80), 100 * 100_000) * 100_000 : 0);
+            if ($amount > 0) {
+                $recorder->confirmOnline('DEMO-'.$invoice->id, $amount, [], $invoice->student, mt_rand(0, 1) ? 'paystack' : 'dedicated_account');
+            }
         }
     }
 }

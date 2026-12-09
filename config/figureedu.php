@@ -80,6 +80,7 @@ return [
         'school_hours' => ['start' => '07:30', 'end' => '15:00'],
         'quiet_hours' => ['start' => '21:00', 'end' => '07:00'],
         'manual_payment_approval_threshold_kobo' => 5_000_000, // ₦50,000
+        'paystack_subaccount' => null,     // set by Figuraid when the school's settlement account is verified
     ],
 
     /*

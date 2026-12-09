@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // user provider and every bound model are already school-scoped.
         $middleware->web(prepend: [ResolveTenant::class], append: [SecurityHeaders::class]);
 
+        // Provider webhooks are verified by signature, not CSRF tokens.
+        $middleware->validateCsrfTokens(except: ['webhooks/*']);
+
         $middleware->alias([
             'tenant' => EnsureTenant::class,
             'platform' => EnsurePlatformAdmin::class,
