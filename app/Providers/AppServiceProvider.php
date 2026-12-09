@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\User;
+use App\Support\Tenancy\CurrentSchool;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(CurrentSchool::class);
+    }
+
+    public function boot(): void
+    {
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Minimum 10 characters; checked against breached-password lists in
+        // production (needs outbound access to the HIBP range API).
+        Password::defaults(function () {
+            $rule = Password::min(10);
+
+            return $this->app->isProduction() ? $rule->uncompromised() : $rule;
+        });
+
+        // Password links must open on the user's own school host.
+        ResetPassword::createUrlUsing(function (User $user, string $token) {
+            $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
+            $host = $user->school_id === null
+                ? config('figureedu.admin_subdomain').'.'.config('figureedu.domain')
+                : $user->school->platformHost();
+
+            return $scheme.'://'.$host.'/reset-password/'.$token.'?email='.urlencode($user->email);
+        });
+    }
+}
