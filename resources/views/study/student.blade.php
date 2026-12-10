@@ -7,7 +7,13 @@
             <h1 class="text-lg font-semibold">Hi {{ $student->first_name }}, what are you learning?</h1>
             <p class="text-sm text-gray-600">Ask about any topic from class. It gives hints first, so you do the thinking.</p>
         </div>
-        <div class="flex shrink-0 gap-3 text-sm">
+        <div class="flex shrink-0 items-center gap-3 text-sm">
+            <form method="POST" action="{{ route('cbt.sit.study.language') }}">@csrf
+                <label class="sr-only" for="language">Language</label>
+                <select id="language" name="language" class="rounded-md border-gray-300 py-1 text-sm" data-autosubmit>
+                    @foreach (\App\Services\Study\StudyHelper::LANGUAGES as $code => $name)<option value="{{ $code }}" @selected($language === $code)>{{ $name }}</option>@endforeach
+                </select>
+            </form>
             <a href="{{ route('cbt.sit.practice') }}" class="text-indigo-700 hover:underline">Practice</a>
             <form method="POST" action="{{ route('cbt.sit.sign-out') }}">@csrf<button class="text-gray-600 hover:underline">Sign out</button></form>
         </div>

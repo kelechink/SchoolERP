@@ -155,6 +155,7 @@ Route::middleware(['tenant', 'module:cbt', 'throttle:240,1,cbt'])->prefix('cbt')
     Route::middleware('module:study_helper')->group(function () {
         Route::get('/study', [Study\StudentStudyController::class, 'show'])->name('study');
         Route::post('/study', [Study\StudentStudyController::class, 'ask'])->middleware('throttle:12,1,study')->name('study.ask');
+        Route::post('/study/language', [Study\StudentStudyController::class, 'language'])->name('study.language');
         Route::get('/study/{chat}', [Study\StudentStudyController::class, 'show'])->name('study.chat');
         Route::post('/study/{chat}', [Study\StudentStudyController::class, 'ask'])->middleware('throttle:12,1,study')->name('study.reply');
     });
@@ -359,6 +360,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/children/{student}/study-helper', [Portal\StudyConsentController::class, 'form'])->middleware('module:study_helper')->name('study.consent.form');
         Route::put('/children/{student}/study-helper', [Portal\StudyConsentController::class, 'update'])->middleware('module:study_helper')->name('study.consent');
         Route::get('/children/{student}/study-chats', [Portal\StudyConsentController::class, 'chats'])->middleware('module:study_helper')->name('study.chats');
+        Route::delete('/children/{student}/study-chats', [Portal\StudyConsentController::class, 'deleteChats'])->middleware('module:study_helper')->name('study.chats.delete');
         Route::get('/children/{student}/results/{term}', [Portal\PortalController::class, 'result'])->name('result');
         Route::get('/children/{student}/results/{term}/report-card', [Portal\PortalController::class, 'reportCard'])->name('report-card');
         Route::get('/receipts/{payment}', [Portal\PortalController::class, 'receipt'])->name('receipt');

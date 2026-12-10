@@ -4,6 +4,7 @@ namespace App\Services\Study;
 
 use App\Mail\SafeguardingAlert;
 use App\Mail\StaffDigest;
+use App\Models\LessonNote;
 use App\Models\SafeguardingFlag;
 use App\Models\Student;
 use App\Models\StudyChat;
@@ -35,7 +36,13 @@ use Throwable;
 class StudyHelper
 {
     public const DEFAULTS = ['enabled' => false, 'classes' => [], 'daily_limit' => 30, 'from_hour' => 6, 'to_hour' => 21, 'parents_can_read' => true, 'keep_days' => 90,
-        'child_daily_naira' => 20, 'monthly_budget_naira' => 20000];
+        'child_daily_naira' => 20, 'monthly_budget_naira' => 20000, 'homework_mode' => 'coach'];
+
+    /** Languages a pupil may choose for explanations. Subject terms stay in English, as exams are in English. */
+    public const LANGUAGES = ['en' => 'English', 'pcm' => 'Pidgin', 'yo' => 'Yoruba', 'ig' => 'Igbo', 'ha' => 'Hausa'];
+
+    /** The AI starts its reply with this when it sees a pupil may be at risk, in any language. */
+    public const RISK_MARKER = '[[SAFEGUARD]]';
 
     private const MAX_LENGTH = 600;
 
@@ -162,8 +169,9 @@ class StudyHelper
     }
 
     /** Handle one message from a student; returns the reply saved. */
-    public function ask(StudyChat $chat, Student $student, string $text): StudyMessage
+    public function ask(StudyChat $chat, Student $student, string $text, string $language = 'en'): StudyMessage
     {
+        $language = array_key_exists($language, self::LANGUAGES) ? $language : 'en';
         $text = mb_substr(trim($text), 0, self::MAX_LENGTH);
         $check = $this->screen->screenStudent($text);
         // The child's own words are kept for the school to read; only the cleaned text goes to the AI.
@@ -189,7 +197,7 @@ class StudyHelper
         if ($check['result'] !== 'concern' && ($quick = $this->quick->builtIn($check['text'], $settings, max(0, (int) $settings['daily_limit'] - $this->usedToday($student))))) {
             return $chat->messages()->create(['role' => 'helper', 'body' => $quick, 'model' => 'built-in']);
         }
-        $level = $student->currentEnrollment?->classArm?->schoolClass?->name ?? 'unknown';
+        $level = ($student->currentEnrollment?->classArm?->schoolClass?->name ?? 'unknown').($language === 'en' ? '' : ' · '.self::LANGUAGES[$language]);
         $opening = $check['result'] === 'ok' && $chat->messages()->where('role', 'student')->count() === 1;
         if ($opening && ($saved = $this->quick->find($level, $check['text']))) {
             $saved->increment('uses');
@@ -199,7 +207,7 @@ class StudyHelper
 
         $model = $this->model();
         try {
-            $turn = $model->turn($this->instructions($student), $this->history($chat, $check['text']), []);
+            $turn = $model->turn($this->instructions($student, $language), $this->history($chat, $check['text']), []);
             $reply = trim($turn->text);
         } catch (Throwable $e) {
             report($e);
@@ -214,6 +222,16 @@ class StudyHelper
             }
 
             return $chat->messages()->create(['role' => 'notice', 'body' => self::RESTING_REPLY]);
+        }
+
+        // The keyword screen knows English and Pidgin; the AI flags risk it sees in any language.
+        if (str_contains($reply, self::RISK_MARKER)) {
+            $mine->update(['screen' => 'urgent']);
+            $safe = $chat->messages()->create(['role' => 'helper', 'body' => self::URGENT_REPLY, 'screen' => 'held'] + $this->usage($turn));
+            $this->flag($student, $mine, 'urgent', 'ai_noticed');
+            $this->watchBudget();
+
+            return $safe;
         }
 
         if ($reply === '' || $turn->stopReason === 'refusal' || ! $this->screen->screenReply($reply)) {
@@ -244,27 +262,67 @@ class StudyHelper
     }
 
     /** The rules the AI works under. The child is described by class only. */
-    public function instructions(Student $student): string
+    public function instructions(Student $student, string $language = 'en'): string
     {
-        $class = $student->currentEnrollment?->classArm?->schoolClass?->name ?? 'a school';
+        $schoolClass = $student->currentEnrollment?->classArm?->schoolClass;
+        $class = $schoolClass?->name ?? 'a school';
+        $exam = self::examFor($class);
+        $topics = $schoolClass ? $this->recentTopics($schoolClass->id) : '';
+        $homework = $this->settings()['homework_mode'] === 'coach'
+            ? '- Homework and assignments: never write the answer, essay, composition or project for the pupil, even if they insist or say a teacher allowed it. For a maths or science problem, work through a similar example with different numbers, then ask the pupil to solve theirs and check their attempt. For writing, help them plan (ideas, outline, opening sentence) and give feedback on what they write.'
+            : '- Homework: give a hint or the first step first. Show full working only after the pupil has tried.';
+        $languageRule = $language === 'en'
+            ? '- Use simple British English.'
+            : '- Explain in '.self::LANGUAGES[$language].', in simple words a child understands. Keep key subject terms (for example "photosynthesis", "denominator") in English and explain them, because exams are written in English. If the pupil writes in English, you may answer in English.';
+
+        $marker = self::RISK_MARKER;
 
         return <<<TXT
 You are the FigureEdu study helper for a pupil in {$class} at a Nigerian school. The pupil is a child.
 
 How to help:
 - Help with school work only: explaining topics, checking understanding, practice questions, revision tips, reading and writing skills.
-- Teach, don't just hand over answers. For homework, give a hint or the first step, then ask the pupil to try the next step. Show full working only after they have tried.
-- Match the level of {$class} and the Nigerian (NERDC) curriculum. Use simple British English, short paragraphs, and Nigerian examples where natural.
+- Teach, don't just hand over answers. Ask a short question back so the pupil does the thinking.
+{$homework}
+- Follow the Nigerian (NERDC) curriculum at the level of {$class}.{$exam} Use Nigerian examples (naira, local foods, places) where natural.
+{$languageRule}
 - If you are not sure, say so. Never invent facts, quotes or sources.
-
+{$topics}
 Keeping the child safe:
 - Never ask for or repeat personal details: full name, address, phone number, school name, photos, passwords or social media.
 - Never take on a personal relationship: no romance, no "best friend" role, no secrets. Do not role-play as a real person.
 - Do not discuss sexual content, violence, weapons, drugs, gambling or anything unsuitable for a child, beyond what a school lesson at this level would cover.
-- If the pupil seems upset, unsafe, hurt or at risk, or mentions abuse or self-harm: respond with kindness, say you are an AI, and tell them to speak to a teacher or a trusted adult today, and to call 112 if they are in danger. Do not counsel them yourself.
+- If the pupil, in any language, says or hints that they are being hurt, abused, touched, threatened, are thinking of hurting themselves, or that an adult is asking them for secrets, photos or to meet: start your reply with {$marker} and nothing else on that line. The school's safeguarding lead is told; you do not need to counsel them.
 - Never tell the pupil to keep anything from their parents or teachers.
 - Keep replies under 200 words unless a worked example needs more.
 TXT;
+    }
+
+    /** The exam a class works towards, for the AI's sense of level and style. */
+    public static function examFor(string $class): string
+    {
+        $c = strtolower($class);
+
+        return match (true) {
+            (bool) preg_match('/\b(ss|sss|senior)\s*3\b/', $c) => ' The pupil is preparing for WAEC and NECO (SSCE): use that exam\'s style for practice questions.',
+            (bool) preg_match('/\b(ss|sss|senior)\b/', $c) => ' The pupil is working towards WAEC and NECO (SSCE).',
+            (bool) preg_match('/\b(jss|js|junior)\s*3\b/', $c) => ' The pupil is preparing for the BECE (Junior WAEC): use that exam\'s style for practice questions.',
+            (bool) preg_match('/\b(jss|js|junior)\b/', $c) => ' The pupil is working towards the BECE (Junior WAEC).',
+            (bool) preg_match('/\b(primary|basic)\s*[56]\b/', $c) => ' The pupil may be preparing for the Common Entrance (NCEE).',
+            default => '',
+        };
+    }
+
+    /** Topics this class was taught in the last three weeks (titles only, from lesson notes), to anchor explanations. */
+    private function recentTopics(int $classId): string
+    {
+        $notes = LessonNote::with('subject')->where('school_class_id', $classId)->where('status', '!=', 'returned')
+            ->where('week_starting', '>=', now()->subWeeks(3)->startOfWeek())->latest('week_starting')->take(8)->get();
+        if ($notes->isEmpty()) {
+            return '';
+        }
+
+        return '- Recently taught in this class (relate to these when relevant): '.$notes->map(fn ($n) => ($n->subject?->name ?? 'Lesson').': '.$n->topic)->unique()->join('; ').".\n";
     }
 
     /** Recent turns of this chat for context (notices left out). */

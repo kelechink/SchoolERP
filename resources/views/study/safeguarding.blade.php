@@ -87,6 +87,11 @@
                         <x-field name="monthly_budget_naira" type="number" label="School AI budget per month (₦)" :value="$settings['monthly_budget_naira']" />
                     </div>
                     <p class="text-xs text-gray-500">A typical question costs about ₦0.50 with the low-cost Claude model. You are emailed at 80% of the monthly budget and when it runs out; students then see "resting until next month".</p>
+                    <fieldset>
+                        <legend class="mb-1 font-medium text-gray-700">Homework help</legend>
+                        <label class="flex items-start gap-2"><input type="radio" name="homework_mode" value="coach" @checked($settings['homework_mode'] === 'coach') class="mt-0.5 border-gray-300 text-indigo-600"> <span><b>Coach only</b> (recommended): never writes the answer, essay or project. Works a similar example, then checks the pupil's own attempt.</span></label>
+                        <label class="mt-1 flex items-start gap-2"><input type="radio" name="homework_mode" value="guided" @checked($settings['homework_mode'] === 'guided') class="mt-0.5 border-gray-300 text-indigo-600"> <span><b>Guided</b>: hints first, full working after the pupil has tried.</span></label>
+                    </fieldset>
                     <label class="flex items-center gap-2"><input type="checkbox" name="parents_can_read" value="1" @checked($settings['parents_can_read']) class="rounded border-gray-300 text-indigo-600"> Parents can read their child's chats</label>
                     <p class="text-xs text-gray-500">Each child also needs a parent to switch it on in the parent app. Flagged chats are kept until they are followed up.</p>
                     <x-primary-button>Save</x-primary-button>

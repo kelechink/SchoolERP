@@ -38,11 +38,11 @@ class StudyConsents
 
         return [
             "The study helper is an AI tutor. {$name} can ask it about school work after signing in with their admission number and practice PIN.",
-            'It gives hints and explanations rather than ready-made homework answers. It can make mistakes, so it does not replace teachers.',
+            'It gives hints and explanations rather than ready-made homework answers. It can explain in English, Pidgin, Yoruba, Igbo or Hausa. It can make mistakes, so it does not replace teachers.',
             "Messages are answered by Claude, an AI service from Anthropic. {$name}'s name and school are never sent to it, only the class (for example \"JSS 1\"), and Anthropic does not use the messages to train its AI.",
             'Messages are checked before and after the AI sees them. Anything unsuitable for a child is refused. Phone numbers, addresses and emails are removed.',
             "If {$name} writes something that suggests they may be at risk, the message is not sent to the AI. {$name} is told to speak to a trusted adult, and {$school}'s safeguarding lead is alerted to follow up. The school decides how and when to involve parents.",
-            "{$school}'s safeguarding staff can read all chats".($settings['parents_can_read'] ? ', and you can read your child\'s chats in this app' : '').'. Chats are deleted after '.$settings['keep_days'].' days, unless a safeguarding concern is still being followed up.',
+            "{$school}'s safeguarding staff can read all chats".($settings['parents_can_read'] ? ', and you can read your child\'s chats in this app' : '').'. Chats are deleted after '.$settings['keep_days'].' days, unless a safeguarding concern is still being followed up. You can have them deleted sooner on this page at any time.',
             "There are daily limits ({$settings['daily_limit']} questions) and opening hours ({$settings['from_hour']}:00 to {$settings['to_hour']}:00).",
             'You can turn it off at any time on this page. Turning it off stops new chats straight away.',
         ];

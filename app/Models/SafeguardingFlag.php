@@ -13,6 +13,7 @@ class SafeguardingFlag extends Model
 
     public const CATEGORIES = [
         'self_harm' => 'Self-harm or suicide',
+        'ai_noticed' => 'Possible risk noticed by the AI',
         'abuse' => 'Abuse or being hurt',
         'bullying' => 'Bullying',
         'sexual' => 'Sexual content',

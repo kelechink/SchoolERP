@@ -46,6 +46,7 @@ class StudentStudyController extends Controller
             'chats' => $chats,
             'chat' => $current?->load('messages'),
             'unavailable' => $unavailable,
+            'language' => $request->session()->get('study_language', 'en'),
             'left' => max(0, (int) $this->helper->settings()['daily_limit'] - $this->helper->usedToday($student)),
         ]);
     }
@@ -61,8 +62,18 @@ class StudentStudyController extends Controller
         $current = $chat
             ? StudyChat::where('student_id', $student->id)->where('ulid', $chat)->firstOrFail()
             : StudyChat::create(['student_id' => $student->id]);
-        $this->helper->ask($current, $student, $data['message']);
+        $this->helper->ask($current, $student, $data['message'], (string) $request->session()->get('study_language', 'en'));
 
         return redirect()->route('cbt.sit.study.chat', $current->ulid)->withFragment('latest');
+    }
+
+    /** The pupil picks the language explanations come in (kept for this sign-in). */
+    public function language(Request $request): RedirectResponse
+    {
+        $this->student($request);
+        $data = $request->validate(['language' => ['required', 'in:'.implode(',', array_keys(StudyHelper::LANGUAGES))]]);
+        $request->session()->put('study_language', $data['language']);
+
+        return back();
     }
 }

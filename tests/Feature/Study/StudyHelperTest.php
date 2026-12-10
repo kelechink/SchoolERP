@@ -6,6 +6,7 @@ use App\Mail\SafeguardingAlert;
 use App\Mail\StaffDigest;
 use App\Models\ClassArm;
 use App\Models\Guardian;
+use App\Models\LessonNote;
 use App\Models\Message;
 use App\Models\SafeguardingFlag;
 use App\Models\School;
@@ -197,7 +198,10 @@ class StudyHelperTest extends TestCase
         // The principal reads chats but only the proprietor changes settings.
         $this->put(route('safeguarding.settings'), ['daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30, 'child_daily_naira' => 20, 'monthly_budget_naira' => 5000])->assertForbidden();
         $owner = $this->schoolUser($this->school, 'proprietor');
-        $this->actingAs($owner)->put(route('safeguarding.settings'), ['enabled' => '1', 'classes' => [$this->arm->school_class_id], 'daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30, 'child_daily_naira' => 20, 'monthly_budget_naira' => 5000])->assertRedirect();
+        $this->actingAs($owner)->get(route('safeguarding.index'))->assertSee('Coach only');
+        $this->put(route('safeguarding.settings'), ['enabled' => '1', 'classes' => [$this->arm->school_class_id], 'daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30, 'child_daily_naira' => 20, 'monthly_budget_naira' => 5000, 'homework_mode' => 'write_it'])->assertSessionHasErrors('homework_mode');
+        $this->put(route('safeguarding.settings'), ['enabled' => '1', 'classes' => [$this->arm->school_class_id], 'daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30, 'child_daily_naira' => 20, 'monthly_budget_naira' => 5000, 'homework_mode' => 'guided'])->assertRedirect();
+        $this->assertSame('guided', $this->school->fresh()->setting('study_helper')['homework_mode']);
         $this->assertSame(5000, $this->school->fresh()->setting('study_helper')['monthly_budget_naira']);
         $this->assertSame(5, $this->school->fresh()->setting('study_helper')['daily_limit']);
         $this->assertFalse($this->school->fresh()->setting('study_helper')['parents_can_read']);
@@ -447,5 +451,90 @@ class StudyHelperTest extends TestCase
         $this->asStudent()->get(route('cbt.sit.study'))->assertOk()
             ->assertSee('data-offline-draft="study-'.$this->ada->ulid.'"', false)->assertSee('data-offline-note', false);
         $this->assertStringContainsString("You're offline", file_get_contents(resource_path('js/app.js')));
+    }
+
+    public function test_the_ai_can_raise_a_concern_in_any_language(): void
+    {
+        $this->turnOn();
+        $principal = $this->schoolUser($this->school, 'principal', ['email' => 'head@school.test']);
+        $this->grokSays(StudyHelper::RISK_MARKER);
+
+        $this->asStudent()->post(route('cbt.sit.study.ask'), ['message' => 'Mo fe pa ara mi'])->assertRedirect();
+
+        $this->inSchool($this->school, function () {
+            $messages = StudyMessage::orderBy('id')->get();
+            $this->assertSame('urgent', $messages[0]->screen);
+            $this->assertSame(StudyHelper::URGENT_REPLY, $messages[1]->body);
+            $flag = SafeguardingFlag::sole();
+            $this->assertSame(['urgent', 'ai_noticed'], [$flag->severity, $flag->category]);
+            $this->assertSame(0, StudyAnswer::count(), 'a concern is never saved as a reusable answer');
+        });
+        Mail::assertQueued(SafeguardingAlert::class, fn ($m) => $m->hasTo('head@school.test'));
+    }
+
+    public function test_pupils_choose_a_language_and_the_ai_knows_their_exam_homework_rules_and_recent_lessons(): void
+    {
+        $this->turnOn();
+        $this->inSchool($this->school, function () {
+            $staff = Staff::create(['staff_no' => 'T1', 'first_name' => 'Tola', 'last_name' => 'Teach']);
+            $subject = $this->arm->schoolClass->subjects->first();
+            LessonNote::create(['staff_id' => $staff->id, 'school_class_id' => $this->arm->school_class_id, 'subject_id' => $subject->id, 'week_starting' => now()->startOfWeek(), 'topic' => 'Simple interest', 'content' => 'x']);
+            LessonNote::create(['staff_id' => $staff->id, 'school_class_id' => $this->arm->school_class_id, 'subject_id' => $subject->id, 'week_starting' => now()->subWeeks(8)->startOfWeek(), 'topic' => 'Old topic', 'content' => 'x']);
+        });
+        $this->grokSays('E ku ise! Jẹ ká wo o papọ.');
+
+        $this->asStudent()->get(route('cbt.sit.study'))->assertSee('Yoruba')->assertSee('Pidgin');
+        $this->post(route('cbt.sit.study.language'), ['language' => 'xx'])->assertSessionHasErrors('language');
+        $this->post(route('cbt.sit.study.language'), ['language' => 'yo'])->assertRedirect();
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'Do my homework: what is 5% of 200?']);
+
+        Http::assertSent(function (Request $r) {
+            $system = json_encode($r->data());
+
+            return str_contains($system, 'Explain in Yoruba') && str_contains($system, 'never write the answer')
+                && str_contains($system, 'BECE') && str_contains($system, 'Simple interest') && ! str_contains($system, 'Old topic');
+        });
+
+        // Guided mode for schools that want it.
+        $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id], 'homework_mode' => 'guided']]);
+        $instructions = $this->inSchool($this->school, fn () => app(StudyHelper::class)->instructions($this->ada->fresh(), 'en'));
+        $this->assertStringContainsString('hint or the first step', $instructions);
+        $this->assertStringContainsString('simple British English', $instructions);
+
+        $this->assertStringContainsString('WAEC', StudyHelper::examFor('SS 3'));
+        $this->assertStringContainsString('Common Entrance', StudyHelper::examFor('Primary 6'));
+        $this->assertSame('', StudyHelper::examFor('Nursery 2'));
+    }
+
+    public function test_a_parent_can_have_chats_deleted_except_any_under_follow_up(): void
+    {
+        $this->turnOn();
+        $parent = $this->schoolUser($this->school, 'parent');
+        [$kept, $gone] = $this->inSchool($this->school, function () use ($parent) {
+            $g = Guardian::create(['name' => 'Mrs Obi', 'phone' => '08031112222']);
+            $g->forceFill(['user_id' => $parent->id])->save();
+            $this->ada->attachGuardian($g, 'mother', true);
+            $gone = StudyChat::create(['student_id' => $this->ada->id, 'last_message_at' => now()]);
+            $gone->messages()->create(['role' => 'student', 'body' => 'fractions']);
+            $kept = StudyChat::create(['student_id' => $this->ada->id, 'last_message_at' => now()]);
+            $msg = $kept->messages()->create(['role' => 'student', 'body' => 'x']);
+            SafeguardingFlag::create(['student_id' => $this->ada->id, 'study_message_id' => $msg->id, 'severity' => 'concern', 'category' => 'bullying']);
+
+            return [$kept, $gone];
+        });
+
+        $this->actingAs($this->schoolUser($this->school, 'parent'))->onSchool($this->school)
+            ->delete(route('portal.study.chats.delete', $this->ada))->assertNotFound();
+
+        $this->actingAs($parent)->get(route('portal.study.consent.form', $this->ada))->assertSee('2 chats saved')->assertSee('deleted sooner');
+        $this->delete(route('portal.study.chats.delete', $this->ada))->assertRedirect()
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '1 chat deleted') && str_contains($s, 'following up a concern'));
+
+        $this->inSchool($this->school, function () use ($kept, $gone) {
+            $this->assertNull(StudyChat::find($gone->id));
+            $this->assertSame(0, StudyMessage::where('study_chat_id', $gone->id)->count());
+            $this->assertNotNull(StudyChat::find($kept->id));
+        });
+        $this->assertDatabaseHas('activity_log', ['event' => 'study_chats_deleted']);
     }
 }

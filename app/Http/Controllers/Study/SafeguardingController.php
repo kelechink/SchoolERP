@@ -81,6 +81,7 @@ class SafeguardingController extends Controller
             'keep_days' => ['required', 'integer', 'between:7,365'],
             'child_daily_naira' => ['required', 'integer', 'between:1,5000'],
             'monthly_budget_naira' => ['required', 'integer', 'between:100,10000000'],
+            'homework_mode' => ['required', 'in:coach,guided'],
         ]);
         $data['enabled'] = $request->boolean('enabled');
         $data['parents_can_read'] = $request->boolean('parents_can_read');

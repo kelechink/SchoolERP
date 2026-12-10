@@ -32,6 +32,16 @@
         @endif
     </section>
 
+    @if ($chatCount > 0)
+        <section class="mt-4 rounded-lg bg-white p-4 shadow-sm">
+            <h3 class="text-sm font-medium">{{ $student->first_name }}'s chats</h3>
+            <p class="mt-1 text-sm text-gray-600">{{ $chatCount }} {{ \Illuminate\Support\Str::plural('chat', $chatCount) }} saved. You can have them deleted now instead of waiting for them to expire.</p>
+            <form method="POST" action="{{ route('portal.study.chats.delete', $student) }}" class="mt-3" data-confirm="Delete all of {{ $student->first_name }}'s study chats? This cannot be undone.">@csrf @method('DELETE')
+                <button class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700">Delete chats</button>
+            </form>
+        </section>
+    @endif
+
     @if ($history->isNotEmpty())
         <section class="mt-4 rounded-lg bg-white p-4 shadow-sm">
             <h3 class="text-sm font-medium">Record of decisions</h3>

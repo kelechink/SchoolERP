@@ -1407,3 +1407,19 @@ Messages flagged for safety are never shown here; they stay with the safeguardin
 ### Poor networks
 
 The question box keeps what the pupil types on the device (`data-offline-draft`), so a dropped connection or reload loses nothing. While offline it does not try to send; it says so, and tells the pupil when the signal is back.
+
+### Homework honesty
+
+Safeguarding settings → **Homework help**. **Coach only** (the default) tells the AI never to write the answer, essay or project, even if the pupil says a teacher allowed it. For a sum, it works a similar example with different numbers and then checks the pupil's own attempt; for writing, it helps plan and gives feedback. **Guided** gives hints first and full working only after the pupil has tried.
+
+### Fitting the Nigerian curriculum
+
+The instructions name the exam the class is working towards: BECE for JSS 3, WAEC/NECO for SS 3, Common Entrance for Primary 5 and 6 (`StudyHelper::examFor`). They also list topics from the class's lesson notes in the last three weeks (titles only, returned notes left out), so explanations connect to what was taught.
+
+### Local languages
+
+Pupils pick English, Pidgin, Yoruba, Igbo or Hausa above the chat; the choice lasts for the sign-in. Key subject terms stay in English because exams are in English. Saved answers are kept separately for each language. The keyword screen only knows English and Pidgin, so the AI is also told to reply with a marker if a message in any language suggests the child may be at risk. The marker produces the urgent reply, an urgent `ai_noticed` flag and the usual alert, and is never shown to the child or saved as a reusable answer.
+
+### Deleting chats
+
+On the consent page a parent can **Delete chats** at any time. Chats tied to an open safeguarding concern are kept until staff close it, and the parent is told so. Each deletion is recorded in the activity log. The consent form mentions this right; it is an extra right for parents, so the form version is unchanged and nobody has to agree again.
