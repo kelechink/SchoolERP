@@ -99,6 +99,11 @@ return [
         'payslip_ready' => ['name' => 'Payslip ready', 'body' => 'Hello {name}, your payslip for {month} is ready. Net pay: {net}. View it here: {link} {school}'],
         'appraisal_shared' => ['name' => 'Appraisal shared with staff', 'body' => 'Hello {name}, your appraisal for {term} is ready to read and acknowledge: {link} {school}'],
         'staff_query' => ['name' => 'Staff query or commendation', 'body' => 'Hello {name}, you have a new {kind} from the school: "{subject}". Read it here: {link} {school}'],
+        'admission_received' => ['name' => 'Application received', 'body' => 'Dear {parent}, we have received {child}\'s application ({number}).{fee} Follow its progress here: {link} {school}'],
+        'admission_test' => ['name' => 'Entrance test or interview booked', 'body' => 'Dear {parent}, {child}\'s entrance assessment is on {when} at {venue}. Details: {link} {school}'],
+        'admission_offer' => ['name' => 'Offer of admission', 'body' => 'Congratulations! {child} has been offered a place in {class}. Read and accept the offer here: {link} {school}'],
+        'admission_regret' => ['name' => 'Application not successful', 'body' => 'Dear {parent}, thank you for applying. We are sorry we cannot offer {child} a place this time. {school}'],
+        'admission_welcome' => ['name' => 'Admission confirmed', 'body' => 'Welcome! {child} is now a student in {class}, admission number {admission_no}. Sign in with this phone number to see fees and results: {link} {school}'],
         'bus_boarded' => ['name' => 'Boarded the bus', 'body' => '{student} boarded the school bus ({bus}) at {time}. {school}'],
         'bus_approaching' => ['name' => 'Bus approaching', 'body' => 'The school bus ({bus}) is approaching {stop}. {school}'],
         'bus_dropped' => ['name' => 'Dropped off', 'body' => '{student} was dropped off at {stop} at {time}. {school}'],
@@ -146,6 +151,11 @@ return [
         'messaging_channel' => 'whatsapp', // whatsapp first, SMS as fallback; or sms first
         'absence_alerts' => true,
         'fee_reminders' => true,
+        'admissions' => [
+            'form_fee_kobo' => 0,          // e.g. 500_000 for ₦5,000; 0 = free
+            'open' => true,                // the public form takes applications
+            'intro' => null,               // short note shown at the top of the form
+        ],
         'payroll' => [
             'late_deduction_kobo' => 50_000, // ₦500 for each day late; 0 to switch off
             'deduct_absence' => true,         // a day's pay for each unexplained absence

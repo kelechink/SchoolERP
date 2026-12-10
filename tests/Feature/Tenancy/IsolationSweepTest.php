@@ -4,6 +4,7 @@ namespace Tests\Feature\Tenancy;
 
 use App\Models\AiConversation;
 use App\Models\AiMessage;
+use App\Models\Application;
 use App\Models\Appraisal;
 use App\Models\Assignment;
 use App\Models\Bus;
@@ -125,6 +126,7 @@ class IsolationSweepTest extends TestCase
             'loan' => fn () => StaffLoan::first(),
             'appraisal' => fn () => Appraisal::first(),
             'query' => fn () => StaffQuery::first(),
+            'application' => fn () => Application::first(),
             'stockCount' => fn () => StockCount::first(),
             'inventoryRequest' => fn () => InventoryRequest::first(),
             'bookList' => fn () => (string) ClassBookList::first()?->id,
@@ -133,7 +135,7 @@ class IsolationSweepTest extends TestCase
     }
 
     /** Parameters that are not records (e.g. an import type). */
-    private const LITERAL_PARAMETERS = ['type' => 'students', 'token' => 'x', 'key' => 'absence', 'tour' => 'proprietor-dashboard', 'lang' => 'en'];
+    private const LITERAL_PARAMETERS = ['type' => 'students', 'token' => 'x', 'key' => 'absence', 'tour' => 'proprietor-dashboard', 'lang' => 'en', 'index' => 0];
 
     /** Seed school B with one of everything. */
     private function populate(School $school): void
@@ -160,6 +162,9 @@ class IsolationSweepTest extends TestCase
             LeaveRequest::create(['staff_id' => $teacher->id, 'type' => 'sick', 'starts_on' => today(), 'ends_on' => today()]);
             LessonNote::create(['staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'week_starting' => today(), 'topic' => 'B', 'content' => 'B']);
             // Milestone 10: payroll and appraisals.
+            Application::create(['number' => 'APP/B/1', 'first_name' => 'B', 'last_name' => 'B', 'gender' => 'male', 'date_of_birth' => '2015-01-01',
+                'school_class_id' => $arm->school_class_id, 'parent_name' => 'B', 'parent_phone' => '+2348030000009', 'consent_at' => now(),
+                'status' => 'offered', 'offer_class_arm_id' => $arm->id, 'documents' => [['path' => 'x.pdf', 'name' => 'x.pdf']]]);
             $run = PayrollRun::create(['month' => '2026-10-01', 'status' => 'approved']);
             Payslip::create(['payroll_run_id' => $run->id, 'staff_id' => $teacher->id, 'basic_kobo' => 1, 'gross_kobo' => 1, 'deductions_kobo' => 0, 'net_kobo' => 1]);
             StaffLoan::create(['staff_id' => $teacher->id, 'amount_kobo' => 100, 'monthly_kobo' => 10, 'balance_kobo' => 100]);

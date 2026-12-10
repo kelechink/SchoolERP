@@ -690,3 +690,35 @@ Payroll and appraisals are in the Complete plan (module `payroll`).
 - two loans;
 - last month's payroll paid, this month's waiting for the proprietor's approval;
 - two appraisals (one acknowledged), a query and a commendation.
+
+## Milestone 10b: Online admissions
+
+Online admissions are in the Plus plan (module `admissions`).
+
+**The public form** (`/apply` on the school's address, no login):
+- Parents fill in the child's details, the class applied for, their own contact details, any medical needs, and up to three documents (birth certificate, last report). They tick the privacy notice (Nigeria Data Protection Act 2023).
+- The school sets the form fee (₦0 for free), opens or closes the form, and writes a note at the top (Admissions → Form settings).
+- After applying, the parent lands on a private tracking page. The link is signed, needs no login, and is also sent to their phone. From there they:
+  - pay the form fee through Paystack (confirmed by the callback and by the webhook, never twice);
+  - see the test date;
+  - read the offer letter (PDF);
+  - accept the offer.
+- The form is rate-limited and has a hidden honeypot field against spam.
+
+**The admissions desk** (`/admissions`, `admissions.manage`: proprietor, principal, admin officer):
+- Counts by stage and a list you can filter by stage, class, name, number or phone.
+- On each application:
+  - record a form fee paid at the bursary, or waive it;
+  - book an entrance test or interview, and the parent is messaged the date and venue;
+  - record the score and notes;
+  - offer a place in a class arm, showing how full each arm is, with an optional accept-by date and a note for the letter;
+  - decline politely, or mark the application withdrawn.
+- If the parent's phone already belongs to a parent at the school, the application shows their children. Siblings share one parent record and login.
+- **Admit** (also needs `students.manage`):
+  1. creates the student with an admission number, enrolled in the offered arm;
+  2. links the parent by phone;
+  3. raises this term's invoice from the class fees;
+  4. tries to create a dedicated bank account number, where the school uses them;
+  5. sends the parent a welcome message with the parent portal sign-in.
+
+**Demo:** the form fee is ₦5,000, and there are seven applications at every stage, including an accepted offer ready to admit.

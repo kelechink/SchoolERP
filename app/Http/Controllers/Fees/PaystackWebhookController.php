@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Fees;
 
 use App\Http\Controllers\Controller;
+use App\Models\Application;
 use App\Models\DedicatedAccount;
 use App\Models\Payment;
 use App\Models\PlatformInvoice;
 use App\Models\School;
 use App\Models\StoreOrder;
 use App\Models\WebhookEvent;
+use App\Services\Admissions\Admissions;
 use App\Services\Fees\PaymentRecorder;
 use App\Services\Inventory\SchoolStore;
 use App\Services\Payments\Paystack;
@@ -66,6 +68,18 @@ class PaystackWebhookController extends Controller
         if ($storeOrder = StoreOrder::withoutGlobalScope(SchoolScope::class)->where('reference', $reference)->first()) {
             $current->run(School::findOrFail($storeOrder->school_id), fn () => app(SchoolStore::class)->confirmOnline($reference, (int) $data['amount'], $data));
             $log->update(['outcome' => 'store_order', 'school_id' => $storeOrder->school_id]);
+
+            return response()->json(['status' => 'ok']);
+        }
+
+        // A parent paying an admission form fee.
+        if ($application = Application::withoutGlobalScope(SchoolScope::class)->where('fee_reference', $reference)->first()) {
+            $current->run(School::findOrFail($application->school_id), function () use ($application, $data) {
+                if ((int) ($data['amount'] ?? 0) >= $application->fee_kobo) {
+                    app(Admissions::class)->feePaid($application, 'paystack');
+                }
+            });
+            $log->update(['outcome' => 'application_fee', 'school_id' => $application->school_id]);
 
             return response()->json(['status' => 'ok']);
         }

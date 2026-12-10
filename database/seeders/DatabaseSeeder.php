@@ -138,5 +138,6 @@ class DatabaseSeeder extends Seeder
         $school->unsetRelation('modules');
         $current->run($school, fn () => $this->call(TransportDemoSeeder::class));
         $current->run($school, fn () => $this->call(PayrollDemoSeeder::class));
+        $current->run($school, fn () => $this->call(AdmissionsDemoSeeder::class));
     }
 }

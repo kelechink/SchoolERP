@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
+use App\Http\Controllers\Admissions;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\Assistant;
 use App\Http\Controllers\AttendanceController;
@@ -95,6 +96,19 @@ Route::middleware(['tenant', 'module:fees', 'throttle:30,1'])->group(function ()
     Route::get('/pay/callback', [Fees\PayController::class, 'callback'])->name('pay.callback');
     Route::get('/pay/{invoice}', [Fees\PayController::class, 'show'])->middleware('signed')->name('pay.show');
     Route::post('/pay/{invoice}', [Fees\PayController::class, 'start'])->middleware('signed')->name('pay.start');
+});
+
+// Milestone 10: public admission form and the applicant's tracking page (signed link, no login).
+Route::middleware(['tenant', 'module:admissions', 'throttle:30,1,applicants'])->prefix('apply')->name('apply.')->group(function () {
+    Route::get('/', [Admissions\ApplyController::class, 'create'])->name('create');
+    Route::post('/', [Admissions\ApplyController::class, 'store'])->middleware('throttle:6,1,apply')->name('store');
+    Route::get('/callback', [Admissions\ApplyController::class, 'callback'])->name('callback');
+    Route::middleware('signed')->group(function () {
+        Route::get('/{application}', [Admissions\ApplyController::class, 'status'])->name('status');
+        Route::post('/{application}/pay', [Admissions\ApplyController::class, 'pay'])->name('pay');
+        Route::post('/{application}/accept', [Admissions\ApplyController::class, 'accept'])->name('accept');
+        Route::get('/{application}/offer-letter', [Admissions\ApplyController::class, 'offerLetter'])->name('offer');
+    });
 });
 
 // Milestone 7: WhatsApp Cloud API webhook (platform-wide; the school is found from the number).
@@ -435,6 +449,15 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'show'])->name('schemes.show');
         Route::put('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'update'])->name('schemes.update');
         Route::post('/schemes-of-work/{scheme}/review', [StaffArea\SchemeOfWorkController::class, 'review'])->name('schemes.review');
+    });
+
+    // Milestone 10: online admissions
+    Route::middleware(['module:admissions', 'can:admissions.manage'])->prefix('admissions')->name('admissions.')->group(function () {
+        Route::get('/', [Admissions\AdmissionController::class, 'index'])->name('index');
+        Route::put('/settings', [Admissions\AdmissionController::class, 'settings'])->name('settings');
+        Route::get('/{application}', [Admissions\AdmissionController::class, 'show'])->name('show');
+        Route::post('/{application}', [Admissions\AdmissionController::class, 'act'])->name('act');
+        Route::get('/{application}/documents/{index}', [Admissions\AdmissionController::class, 'document'])->whereNumber('index')->name('document');
     });
 
     // Milestone 10: payroll and appraisals

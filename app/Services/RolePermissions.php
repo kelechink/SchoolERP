@@ -15,13 +15,13 @@ class RolePermissions
             'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
             'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
             'results.review', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'inventory.manage', 'inventory.approve', 'store.pickup', 'transport.manage', 'payroll.manage', 'payroll.approve', 'appraisals.manage',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'inventory.manage', 'inventory.approve', 'store.pickup', 'transport.manage', 'payroll.manage', 'payroll.approve', 'appraisals.manage', 'admissions.manage',
         ],
         'principal' => [
             'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'departments.manage', 'students.view', 'students.manage',
             'students.sensitive', 'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage',
             'results.enter', 'results.review', 'results.approve', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'transport.manage', 'appraisals.manage',
+            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'transport.manage', 'appraisals.manage', 'admissions.manage',
         ],
         'bursar' => [
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank',
@@ -38,7 +38,7 @@ class RolePermissions
         'admin_officer' => [
             'departments.manage', 'users.view', 'users.manage', 'setup.manage', 'students.view', 'students.manage', 'students.sensitive',
             'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage', 'imports.run',
-            'results.review', 'reports.print', 'fees.view', 'payments.record', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox', 'assistant.manage', 'transport.manage',
+            'results.review', 'reports.print', 'fees.view', 'payments.record', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox', 'assistant.manage', 'transport.manage', 'admissions.manage',
         ],
         'class_teacher' => ['results.enter', 'results.class_teacher', 'students.view', 'attendance.take', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
         'subject_teacher' => ['results.enter', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
@@ -68,6 +68,7 @@ class RolePermissions
         'People' => [
             'students.view' => 'See students',
             'students.manage' => 'Admit and edit students',
+            'admissions.manage' => 'Review online applications, book tests, make offers and admit',
             'students.sensitive' => 'See NIN, NLIN and medical notes',
             'guardians.view' => 'See parents',
             'guardians.manage' => 'Edit parents',
