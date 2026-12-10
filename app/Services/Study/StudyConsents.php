@@ -19,7 +19,12 @@ use Illuminate\Support\Facades\Cache;
 class StudyConsents
 {
     /** Change this when the form's meaning changes: parents are then asked again. */
-    public const FORM_VERSION = '2026-12';
+    public const FORM_VERSION = '2026-12.2';
+
+    /** What changed in each version, shown to parents asked to agree again. */
+    public const CHANGES = [
+        '2026-12.2' => 'Added: the helper can now explain in Pidgin, Yoruba, Igbo or Hausa, homework is coached rather than done for the pupil, and you can have chats deleted at any time.',
+    ];
 
     private const ASK_EVERY_DAYS = 3;
 
@@ -75,9 +80,12 @@ class StudyConsents
         $school = $this->current->get();
         $url = route('portal.study.consent.form', $student);
         $sent = false;
+        $body = $student->study_consent_at
+            ? "{$school->name}: we have updated the AI study helper consent form. {$student->first_name} can use the helper again once a parent reads the changes and agrees: {$url}"
+            : "{$school->name}: {$student->first_name} would like to use the AI study helper for school work. "
+                ."It needs a parent's consent first. Please read the short form and agree or decline here: {$url}";
         foreach ($student->guardians()->whereNotNull('phone')->get() as $guardian) {
-            $this->messenger->send($guardian->phone, "{$school->name}: {$student->first_name} would like to use the AI study helper for school work. "
-                ."It needs a parent's consent first. Please read the short form and agree or decline here: {$url}", 'study_consent');
+            $this->messenger->send($guardian->phone, $body, 'study_consent');
             $sent = true;
         }
         $sent && activity()->performedOn($student)->event('study_consent_requested')->log('Asked parents to consent to the study helper');

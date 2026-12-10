@@ -6,6 +6,7 @@ use App\Mail\SafeguardingAlert;
 use App\Mail\StaffDigest;
 use App\Models\LessonNote;
 use App\Models\SafeguardingFlag;
+use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudyChat;
 use App\Models\StudyMessage;
@@ -62,7 +63,7 @@ class StudyHelper
 
     public function settings(): array
     {
-        return array_replace(self::DEFAULTS, (array) $this->current->get()->setting('study_helper', []));
+        return array_replace(self::DEFAULTS, (array) ($this->current->get()?->setting('study_helper', []) ?? []));
     }
 
     public function model(): ?AssistantModel
@@ -264,10 +265,15 @@ class StudyHelper
     /** The rules the AI works under. The child is described by class only. */
     public function instructions(Student $student, string $language = 'en'): string
     {
-        $schoolClass = $student->currentEnrollment?->classArm?->schoolClass;
+        return $this->instructionsFor($student->currentEnrollment?->classArm?->schoolClass, $language);
+    }
+
+    /** The same rules for a class rather than a pupil (used by the language check). */
+    public function instructionsFor(?SchoolClass $schoolClass, string $language = 'en'): string
+    {
         $class = $schoolClass?->name ?? 'a school';
         $exam = self::examFor($class);
-        $topics = $schoolClass ? $this->recentTopics($schoolClass->id) : '';
+        $topics = $schoolClass?->id ? $this->recentTopics($schoolClass->id) : '';
         $homework = $this->settings()['homework_mode'] === 'coach'
             ? '- Homework and assignments: never write the answer, essay, composition or project for the pupil, even if they insist or say a teacher allowed it. For a maths or science problem, work through a similar example with different numbers, then ask the pupil to solve theirs and check their attempt. For writing, help them plan (ideas, outline, opening sentence) and give feedback on what they write.'
             : '- Homework: give a hint or the first step first. Show full working only after the pupil has tried.';

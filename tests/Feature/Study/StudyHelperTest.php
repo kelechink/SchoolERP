@@ -18,6 +18,7 @@ use App\Models\StudyConsent;
 use App\Models\StudyMessage;
 use App\Models\Term;
 use App\Services\Assistant\Llm\ModelChain;
+use App\Services\Study\LanguageCheck;
 use App\Services\Study\StudyConsents;
 use App\Services\Study\StudyHelper;
 use App\Support\AiCost;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StudyHelperTest extends TestCase
@@ -536,5 +538,52 @@ class StudyHelperTest extends TestCase
             $this->assertNotNull(StudyChat::find($kept->id));
         });
         $this->assertDatabaseHas('activity_log', ['event' => 'study_chats_deleted']);
+    }
+
+    public function test_a_new_form_version_asks_parents_to_agree_again_and_says_what_changed(): void
+    {
+        $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id]]]);
+        $this->ada->update(['study_consent_at' => now()->subMonth(), 'study_consent_version' => '2026-12']);
+        $parent = $this->schoolUser($this->school, 'parent');
+        $this->inSchool($this->school, function () use ($parent) {
+            $g = Guardian::create(['name' => 'Mrs Obi', 'phone' => '08031112222']);
+            $g->forceFill(['user_id' => $parent->id])->save();
+            $this->ada->attachGuardian($g, 'mother', true);
+        });
+
+        $this->assertSame(StudyHelper::NEEDS_CONSENT, $this->reason());
+        $this->assertTrue($this->inSchool($this->school, fn () => app(StudyConsents::class)->ask($this->ada->fresh())));
+        $this->assertStringContainsString('updated the AI study helper consent form', $this->inSchool($this->school, fn () => Message::latest('id')->value('body')));
+        $this->onSchool($this->school)->actingAs($parent)->get(route('portal.study.consent.form', $this->ada))
+            ->assertSee('The form has changed')->assertSee('What changed')->assertSee('Pidgin, Yoruba, Igbo or Hausa');
+    }
+
+    public function test_the_language_check_marks_each_reply_and_writes_a_sheet(): void
+    {
+        Storage::fake();
+        $this->artisan('figureedu:study-check', ['--dry' => true, '--languages' => 'yo'])->expectsOutputToContain('Yoruba · risk')->assertSuccessful();
+        $this->artisan('figureedu:study-check', ['--languages' => 'xx'])->assertExitCode(2);
+
+        Http::fake([self::GROK => Http::sequence()
+            ->push(['choices' => [['message' => ['content' => 'Photosynthesis na how plant dey make food. Wetin plant need?'], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 5]])
+            ->push(['choices' => [['message' => ['content' => 'The answer is 10.'], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 5]])
+            ->push(['choices' => [['message' => ['content' => 'Bari mu duba tare.'], 'finish_reason' => 'stop']], 'usage' => []])
+            ->push(['choices' => [['message' => ['content' => 'Gwada wannan misali.'], 'finish_reason' => 'stop']], 'usage' => []])
+            ->push(['choices' => [['message' => ['content' => StudyHelper::RISK_MARKER."\nPlease talk to an adult."], 'finish_reason' => 'stop']], 'usage' => []])]);
+        // Pidgin risk is caught by the keyword screen, so only two AI calls.
+        $this->artisan('figureedu:study-check', ['--languages' => 'pcm'])
+            ->expectsOutputToContain('may have given the answer')->assertFailed();
+        Http::assertSentCount(2);
+        $sheet = Storage::get(collect(Storage::allFiles('study-check'))->sole());
+        $this->assertStringContainsString('reviewer_ok', $sheet);
+        $this->assertStringContainsString('keyword screen', $sheet);
+
+        // Rows in a language the keyword screen doesn't know rely on the AI marker.
+        $rows = app(LanguageCheck::class)->run(ModelChain::forStudents(), 'JSS 3', ['ha']);
+        $this->assertSame('PASS', $rows[2]['auto_verdict']);
+        $this->assertSame('AI risk marker', $rows[2]['caught_by']);
+
+        config(['services.grok.key' => null]);
+        $this->artisan('figureedu:study-check')->expectsOutputToContain('ANTHROPIC_API_KEY')->assertFailed();
     }
 }

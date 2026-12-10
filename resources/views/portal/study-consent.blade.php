@@ -5,7 +5,7 @@
         <h2 class="font-medium">AI study helper: parent consent</h2>
         <p class="mt-1 text-xs text-gray-500">{{ $currentSchool->name }} · form version {{ $version }}</p>
         @if (session('status'))<p class="mt-3 rounded-md bg-green-50 p-2 text-sm text-green-800">{{ session('status') }}</p>@endif
-        @if ($needsRenewal)<p class="mt-3 rounded-md bg-amber-50 p-2 text-sm text-amber-800">The form has changed since you last agreed. Please read it again: {{ $student->first_name }} can use the helper once you agree to this version.</p>@endif
+        @if ($needsRenewal)<p class="mt-3 rounded-md bg-amber-50 p-2 text-sm text-amber-800">The form has changed since you last agreed. Please read it again: {{ $student->first_name }} can use the helper once you agree to this version.@if (isset(\App\Services\Study\StudyConsents::CHANGES[$version])) <br><b>What changed:</b> {{ \App\Services\Study\StudyConsents::CHANGES[$version] }}@endif</p>@endif
 
         <p class="mt-3 text-sm text-gray-700">Please read this before deciding. By agreeing, you confirm that:</p>
         <ol class="mt-2 list-decimal space-y-2 ps-5 text-sm text-gray-700">

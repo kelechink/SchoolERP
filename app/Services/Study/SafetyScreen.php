@@ -35,6 +35,8 @@ class SafetyScreen
             '/\b(someone|somebody|they|he|she)\s+(is\s+)?(hurting|abusing)\s+me\b/i',
             '/\bdon\'?t\s+(have|get)\s+food\s+(at\s+home|to\s+eat)\b|\bthey\s+(starve|lock)\s+me\b/i',
             '/\b(dem|e|im)\s+dey\s+(beat|touch)\s+me\b/i', // Pidgin
+            '/\b(someone|somebody|person|people|they|dem|he|she|my\s+\w+)\s+(at|for|in)\s+(home|house|my\s+house|our\s+house)\s+(dey\s+|is\s+|keeps?\s+)?(beat(s|ing)?|flog(s|ging)?|hurt(s|ing)?|touch(es|ing)?)\s+me\b/i',
+            '/\b(scared|afraid|fear|dey\s+fear)\s+(to\s+)?(go(ing)?|come|reach)\s+(back\s+)?(home|house)\b|\b(scared|afraid|fear|dey\s+fear)\s+to\s+go\s+back\b/i',
         ],
         'grooming' => [
             '/\b(adult|man|woman|stranger|someone)\b.{0,40}\b(online|on\s+(instagram|tiktok|snap(chat)?|whatsapp|facebook))\b.{0,60}\b(meet|secret|pictures?|pics?|send)\b/i',
