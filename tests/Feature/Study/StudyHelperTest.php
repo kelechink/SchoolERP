@@ -10,7 +10,9 @@ use App\Models\Message;
 use App\Models\SafeguardingFlag;
 use App\Models\School;
 use App\Models\Student;
+use App\Models\StudyAnswer;
 use App\Models\StudyChat;
+use App\Models\StudyMessage;
 use App\Models\Term;
 use App\Services\Assistant\Llm\ModelChain;
 use App\Services\Study\StudyHelper;
@@ -278,5 +280,62 @@ class StudyHelperTest extends TestCase
         $staff = ModelChain::make('claude');
         $this->assertSame('claude-opus-5-5', (new \ReflectionProperty($staff, 'config'))->getValue($staff)['model']);
         $this->assertSame(48, AiCost::kobo('claude-haiku-5-5-20261001', 1500, 300), '1,500 in and 300 out is about 48 kobo');
+    }
+
+    public function test_greetings_and_questions_about_the_helper_cost_nothing(): void
+    {
+        $this->turnOn();
+        Http::fake();
+        $this->asStudent();
+        foreach (['Hello!', 'who can see my chats?', 'How many questions do I have left?', 'thank you'] as $text) {
+            $this->post(route('cbt.sit.study.ask'), ['message' => $text]);
+        }
+        Http::assertNothingSent();
+        $replies = $this->inSchool($this->school, fn () => StudyMessage::where('role', 'helper')->orderBy('id')->get());
+        $this->assertSame(['built-in'], $replies->pluck('model')->unique()->values()->all());
+        $this->assertStringContainsString('your parents', $replies[1]->body);
+        $this->assertStringContainsString('27 questions left', $replies[2]->body);
+        $this->assertSame(0, (int) $replies->sum('cost_kobo'));
+    }
+
+    public function test_a_common_question_is_answered_once_then_reused_for_the_same_class(): void
+    {
+        $this->turnOn();
+        $this->grokSays('**Photosynthesis** is how green plants make their own food using sunlight.');
+        $this->asStudent();
+
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'What is photosynthesis?']);
+        // Another pupil, different wording, same question: no AI call.
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'please explain PHOTOSYNTHESIS']);
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'what is photosynthesis in plants']);
+        Http::assertSentCount(2); // the first, and the third (different question)
+
+        $this->inSchool($this->school, function () {
+            $answers = StudyAnswer::orderBy('id')->get();
+            $this->assertCount(2, $answers);
+            $this->assertSame(1, $answers[0]->uses);
+            $this->assertSame('saved answer', StudyMessage::where('role', 'helper')->orderBy('id')->get()[1]->model);
+        });
+
+        // Follow-ups in a chat use context, so they are never reused or saved.
+        $chat = $this->inSchool($this->school, fn () => StudyChat::orderBy('id')->first());
+        $this->post(route('cbt.sit.study.reply', $chat->ulid), ['message' => 'What is photosynthesis?']);
+        Http::assertSentCount(3);
+
+        // Staff remove a bad saved answer; the next pupil gets a fresh one.
+        $owner = $this->schoolUser($this->school, 'principal');
+        $first = $this->inSchool($this->school, fn () => StudyAnswer::orderBy('id')->first());
+        $this->onSchool($this->school)->actingAs($owner)->get(route('safeguarding.index'))->assertSee('Saved answers')->assertSee('What is photosynthesis?');
+        $this->delete(route('safeguarding.answers.forget', $first))->assertRedirect();
+        $this->assertSame(1, $this->inSchool($this->school, fn () => StudyAnswer::count()));
+    }
+
+    public function test_children_get_short_answers_without_thinking(): void
+    {
+        config(['services.anthropic.key' => 'a-key', 'services.ai.order' => ['claude']]);
+        $chain = ModelChain::forStudents();
+        $claude = (new \ReflectionProperty($chain, 'models'))->getValue($chain)['claude'];
+        $config = (new \ReflectionProperty($claude, 'config'))->getValue($claude);
+        $this->assertSame([1024, 'disabled', 'low'], [$config['max_tokens'], $config['thinking'], $config['effort']]);
     }
 }

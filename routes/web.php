@@ -191,6 +191,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/', [Study\SafeguardingController::class, 'index'])->name('index');
         Route::put('/settings', [Study\SafeguardingController::class, 'settings'])->name('settings');
         Route::get('/chats/{chat}', [Study\SafeguardingController::class, 'chat'])->name('chat');
+        Route::delete('/answers/{studyAnswer}', [Study\SafeguardingController::class, 'forgetAnswer'])->name('answers.forget');
         Route::get('/{flag}', [Study\SafeguardingController::class, 'show'])->name('show');
         Route::post('/{flag}/review', [Study\SafeguardingController::class, 'review'])->name('review');
     });

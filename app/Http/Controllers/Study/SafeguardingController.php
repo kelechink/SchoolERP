@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Study;
 use App\Http\Controllers\Controller;
 use App\Models\SafeguardingFlag;
 use App\Models\SchoolClass;
+use App\Models\StudyAnswer;
 use App\Models\StudyChat;
 use App\Models\StudyMessage;
 use App\Services\Study\StudyHelper;
@@ -33,6 +34,9 @@ class SafeguardingController extends Controller
             'today' => StudyMessage::where('role', 'student')->where('created_at', '>=', now()->startOfDay())->count(),
             'canConfigure' => $request->user()->can('school.settings'),
             'spentMonth' => $this->helper->spentThisMonth(),
+            'savedAnswers' => StudyAnswer::orderByDesc('uses')->latest('updated_at')->take(20)->get(),
+            'savedCount' => StudyAnswer::count(),
+            'freeToday' => StudyMessage::where('role', 'helper')->whereIn('model', ['saved answer', 'built-in'])->where('created_at', '>=', now()->startOfDay())->count(),
         ]);
     }
 
@@ -82,5 +86,14 @@ class SafeguardingController extends Controller
         activity()->causedBy($request->user())->event('study_helper_settings')->withProperties($data)->log('Changed the study helper settings');
 
         return redirect()->route('safeguarding.index')->with('status', 'Study helper settings saved.');
+    }
+
+    /** A wrong or unsuitable saved answer is removed so it is never reused; the next pupil gets a fresh one. */
+    public function forgetAnswer(Request $request, StudyAnswer $studyAnswer): RedirectResponse
+    {
+        $studyAnswer->delete();
+        activity()->causedBy($request->user())->event('study_answer_removed')->withProperties(['question' => $studyAnswer->question])->log('Removed a saved study helper answer');
+
+        return back()->with('status', 'Saved answer removed. The next pupil who asks gets a fresh answer.');
     }
 }

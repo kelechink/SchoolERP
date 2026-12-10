@@ -39,6 +39,24 @@
         </section>
 
         <section class="surface p-5">
+            <h2 class="text-sm font-semibold text-gray-900">Saved answers</h2>
+            <p class="mt-1 text-sm text-gray-600">Common opening questions are answered from earlier answers for the same class, at no AI cost. Greetings and questions about the helper are answered from built-in text. Free answers today: <b>{{ $freeToday }}</b> · saved answers: <b>{{ $savedCount }}</b>. Remove any answer that is wrong or unsuitable.</p>
+            <ul class="mt-3 divide-y divide-gray-100 text-sm">
+                @forelse ($savedAnswers as $saved)
+                    <li class="flex items-start justify-between gap-3 py-2">
+                        <div class="min-w-0">
+                            <div class="font-medium text-gray-900">{{ $saved->question }} <span class="text-xs font-normal text-gray-500">· {{ $saved->level }} · reused {{ $saved->uses }} time{{ $saved->uses === 1 ? '' : 's' }}</span></div>
+                            <div class="mt-0.5 line-clamp-2 text-gray-600">{{ \Illuminate\Support\Str::limit($saved->answer, 220) }}</div>
+                        </div>
+                        <form method="POST" action="{{ route('safeguarding.answers.forget', $saved) }}" data-confirm="Remove this saved answer?">@csrf @method('DELETE')<button class="shrink-0 text-xs text-red-600 hover:underline">Remove</button></form>
+                    </li>
+                @empty
+                    <li class="py-2 text-gray-500">None yet. Answers are saved as pupils ask new questions.</li>
+                @endforelse
+            </ul>
+        </section>
+
+        <section class="surface p-5">
             <h2 class="text-sm font-semibold text-gray-900">Study helper settings</h2>
             <p class="mt-1 text-sm text-gray-600">AI spent this month: <b>{{ \App\Support\Money::format($spentMonth) }}</b> of {{ \App\Support\Money::format($settings['monthly_budget_naira'] * 100) }}.</p>
             @if ($canConfigure)

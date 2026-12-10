@@ -74,7 +74,7 @@ class ModelChain
     {
         return match ($key) {
             // Children get the low-cost model; staff features use the configured one.
-            'claude' => new ClaudeModel($students ? ['model' => config('services.anthropic.study_model')] + config('services.anthropic') : config('services.anthropic')),
+            'claude' => new ClaudeModel($students ? ['model' => config('services.anthropic.study_model'), 'max_tokens' => 1024, 'thinking' => 'disabled', 'effort' => 'low'] + config('services.anthropic') : config('services.anthropic')),
             'gemini' => new GeminiModel(config('services.gemini')),
             'grok' => new OpenAiCompatibleModel(config('services.grok'), 'Grok'),
             'groq' => new OpenAiCompatibleModel(config('services.groq'), 'Groq'),

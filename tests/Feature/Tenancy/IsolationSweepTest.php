@@ -43,6 +43,7 @@ use App\Models\PlatformInvoice;
 use App\Models\ReportBatch;
 use App\Models\ResultPublication;
 use App\Models\ResultSummary;
+use App\Models\SafeguardingFlag;
 use App\Models\SchemeOfWork;
 use App\Models\School;
 use App\Models\SchoolClass;
@@ -55,6 +56,8 @@ use App\Models\StockCount;
 use App\Models\StockDelivery;
 use App\Models\StoreOrder;
 use App\Models\Student;
+use App\Models\StudyAnswer;
+use App\Models\StudyChat;
 use App\Models\Subject;
 use App\Models\Supplier;
 use App\Models\SupportMessage;
@@ -69,6 +72,7 @@ use App\Services\StandardStructure;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -89,10 +93,11 @@ class IsolationSweepTest extends TestCase
         return [
             'user' => fn () => User::first(),
             'student' => fn () => Student::first(),
-            'campus' => fn () => app(\App\Support\Tenancy\CurrentSchool::class)->get()->slug, // another school, by its slug
+            'campus' => fn () => app(CurrentSchool::class)->get()->slug, // another school, by its slug
             'guardian' => fn () => Guardian::first(),
-            'chat' => fn () => \App\Models\StudyChat::first(),
-            'flag' => fn () => \App\Models\SafeguardingFlag::first(),
+            'chat' => fn () => StudyChat::first(),
+            'flag' => fn () => SafeguardingFlag::first(),
+            'studyAnswer' => fn () => StudyAnswer::first(),
             'staff' => fn () => Staff::first(),
             'term' => fn () => Term::first(),
             'section' => fn () => Section::first(),
@@ -166,9 +171,10 @@ class IsolationSweepTest extends TestCase
             $arm = ClassArm::first();
             $student = Student::create(['admission_no' => 'B1', 'first_name' => 'Bee', 'last_name' => 'Student', 'gender' => 'male']);
             $student->enrollIn($arm, $term->academicSession);
-            $chat = \App\Models\StudyChat::create(['student_id' => $student->id, 'last_message_at' => now()]);
+            $chat = StudyChat::create(['student_id' => $student->id, 'last_message_at' => now()]);
             $said = $chat->messages()->create(['role' => 'student', 'body' => 'B private chat']);
-            \App\Models\SafeguardingFlag::create(['student_id' => $student->id, 'study_message_id' => $said->id, 'severity' => 'concern', 'category' => 'bullying']);
+            SafeguardingFlag::create(['student_id' => $student->id, 'study_message_id' => $said->id, 'severity' => 'concern', 'category' => 'bullying']);
+            StudyAnswer::create(['level' => 'JSS 1', 'question_key' => 'b school', 'question' => 'B question', 'answer' => 'B answer']);
             ResultSummary::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'student_id' => $student->id, 'total' => 50, 'average' => 50, 'subjects_count' => 1, 'position' => 1, 'out_of' => 1, 'verify_code' => 'BSCHOOLCODE']);
             ResultPublication::for($term, $arm)->update(['status' => 'published']);
             // Fees: an item, an invoice and a payment with evidence.
@@ -270,7 +276,7 @@ class IsolationSweepTest extends TestCase
     public function test_every_school_route_with_a_record_returns_404_for_another_schools_record(): void
     {
         // Hundreds of requests from one user: rate limits would answer 429 before the school check runs.
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
         // Every module on, so a module gate cannot hide a missing school check.
         $schoolA = $this->createSchool(['plan' => 'complete']);
         $schoolB = $this->createSchool(['plan' => 'complete']);

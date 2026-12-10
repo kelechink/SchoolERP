@@ -47,7 +47,7 @@ class StudyHelper
 
     public const CONCERN_NOTE = "\n\n(If anyone is being unkind to you, please tell a teacher or a grown-up you trust. You don't have to deal with it alone.)";
 
-    public function __construct(private CurrentSchool $current, private SafetyScreen $screen, private Messenger $messenger) {}
+    public function __construct(private CurrentSchool $current, private SafetyScreen $screen, private Messenger $messenger, private QuickAnswers $quick) {}
 
     public function settings(): array
     {
@@ -155,6 +155,19 @@ class StudyHelper
             $this->flag($student, $mine, 'concern', $check['category']);
         }
 
+        // No tokens needed: built-in answers about the helper, then a saved answer to the same opening question.
+        $settings = $this->settings();
+        if ($check['result'] !== 'concern' && ($quick = $this->quick->builtIn($check['text'], $settings, max(0, (int) $settings['daily_limit'] - $this->usedToday($student))))) {
+            return $chat->messages()->create(['role' => 'helper', 'body' => $quick, 'model' => 'built-in']);
+        }
+        $level = $student->currentEnrollment?->classArm?->schoolClass?->name ?? 'unknown';
+        $opening = $check['result'] === 'ok' && $chat->messages()->where('role', 'student')->count() === 1;
+        if ($opening && ($saved = $this->quick->find($level, $check['text']))) {
+            $saved->increment('uses');
+
+            return $chat->messages()->create(['role' => 'helper', 'body' => $saved->answer, 'model' => 'saved answer']);
+        }
+
         $model = $this->model();
         try {
             $turn = $model->turn($this->instructions($student), $this->history($chat, $check['text']), []);
@@ -176,6 +189,9 @@ class StudyHelper
         $answer = $chat->messages()->create([
             'role' => 'helper', 'body' => mb_substr($reply, 0, 4000).($check['result'] === 'concern' ? self::CONCERN_NOTE : ''),
         ] + $this->usage($turn));
+        if ($opening) {
+            $this->quick->remember($level, $check['text'], $answer->body);
+        }
         $this->watchBudget();
 
         return $answer;
@@ -216,7 +232,7 @@ TXT;
     /** Recent turns of this chat for context (notices left out). */
     private function history(StudyChat $chat, string $latest): array
     {
-        $rows = $chat->messages()->whereIn('role', ['student', 'helper'])->whereNull('screen')->latest('id')->skip(1)->take(10)->get()->reverse();
+        $rows = $chat->messages()->whereIn('role', ['student', 'helper'])->whereNull('screen')->latest('id')->skip(1)->take(6)->get()->reverse(); // the last few turns are enough context
         $messages = $rows->map(fn ($m) => ['role' => $m->role === 'student' ? 'user' : 'assistant', 'content' => $m->body])->values()->all();
         // Providers need turns to alternate, starting with the pupil.
         while ($messages && $messages[0]['role'] !== 'user') {

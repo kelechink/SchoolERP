@@ -27,16 +27,25 @@ class ClaudeModel implements AssistantModel
 
     private function create(array $system, array $messages, array $tools = [], ?string $effort = null): BetaMessage
     {
-        return $this->client()->beta->messages->create(
-            maxTokens: 16000,
-            messages: $messages,
-            model: $this->config['model'],
-            system: $system,
-            tools: $tools ?: null,
-            outputConfig: ['effort' => $effort ?? $this->config['effort'] ?? 'low'],
-            fallbacks: 'default',
-            betas: ['server-side-fallback-2026-07-01'],
-        );
+        $args = [
+            'maxTokens' => (int) ($this->config['max_tokens'] ?? 16000),
+            'messages' => $messages,
+            'model' => $this->config['model'],
+            'system' => $system,
+            'tools' => $tools ?: null,
+            'outputConfig' => ['effort' => $effort ?? $this->config['effort'] ?? 'low'],
+        ];
+        // Short tutoring answers need no thinking: it saves output tokens (Haiku accepts this at effort high or below).
+        if (($this->config['thinking'] ?? null) === 'disabled') {
+            $args['thinking'] = ['type' => 'disabled'];
+        }
+        // Server-side refusal fallback: Opus and Fable have one; Haiku does not, so it is not asked for.
+        if (preg_match('/^claude-(opus|fable)-/', (string) $this->config['model'])) {
+            $args['fallbacks'] = 'default';
+            $args['betas'] = ['server-side-fallback-2026-07-01'];
+        }
+
+        return $this->client()->beta->messages->create(...$args);
     }
 
     public function turn(string $system, array $messages, array $tools): ModelTurn

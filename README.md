@@ -1373,3 +1373,13 @@ The default Claude model is now Haiku 5.5 (`ASSISTANT_MODEL`), about 40 times ch
 - Each answer's cost is saved (`study_messages.cost_kobo`) from the price list in `services.ai.prices` and `AI_NAIRA_PER_DOLLAR`. Free providers count as ₦0. Update the exchange rate as it moves.
 
 Tests: `tests/Feature/Study/StudyHelperTest.php`, `tests/Feature/Assistant/AiProvidersTest.php`.
+
+### Spending tokens only when needed
+
+The study helper answers without calling the AI whenever it can:
+
+1. **Built-in answers (free):** greetings, thanks, "who are you", "who can see my chats", "how many questions do I have left" and opening hours come from fixed text (`App\Services\Study\QuickAnswers::builtIn`).
+2. **Saved answers (free):** the first answer to an opening question is saved for that class level. When another pupil in the same class level opens a chat with the same question (wording, word order, capitals and plurals ignored), they get the saved answer and no tokens are used. Only clean opening questions are saved; follow-ups depend on the conversation and always go to the AI. Saved answers are kept for 180 days. On the Safeguarding page, staff see the most reused answers and can **remove** any that are wrong. Free answers still count towards the daily question limit.
+3. **Smaller paid calls:** children's calls go to Claude Haiku with thinking off, low effort, at most 1,024 output tokens and only the last 6 messages as context. The safety rules are sent as a cached prompt block.
+
+Server-side refusal fallback is only requested for Opus and Fable models; Haiku has none.
