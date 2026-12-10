@@ -21,9 +21,10 @@ class SafeguardingFlag extends Model
         'drugs' => 'Drugs or alcohol',
         'grooming' => 'Contact from a stranger',
         'unsafe_reply' => 'AI reply held back',
+        'reported_answer' => 'Answer reported by the pupil',
     ];
 
-    protected $fillable = ['student_id', 'study_message_id', 'severity', 'category', 'status', 'review_note', 'reviewed_by', 'reviewed_at'];
+    protected $fillable = ['student_id', 'study_message_id', 'severity', 'category', 'detail', 'status', 'review_note', 'reviewed_by', 'reviewed_at'];
 
     protected function casts(): array
     {

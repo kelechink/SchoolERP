@@ -1381,6 +1381,13 @@ The study helper answers without calling the AI whenever it can:
 
 1. **Built-in answers (free):** greetings, thanks, "who are you", "who can see my chats", "how many questions do I have left" and opening hours come from fixed text (`App\Services\Study\QuickAnswers::builtIn`).
 2. **Saved answers (free):** the first answer to an opening question is saved for that class level. When another pupil in the same class level opens a chat with the same question (wording, word order, capitals and plurals ignored), they get the saved answer and no tokens are used. Only clean opening questions are saved; follow-ups depend on the conversation and always go to the AI. Saved answers are kept for 180 days. On the Safeguarding page, staff see the most reused answers and can **remove** any that are wrong. Free answers still count towards the daily question limit.
+
+**Report this answer.** Under each helper reply, the pupil can press **Report this answer** and pick a reason: "It looks wrong", "I don't understand it" or "It upset me or is not right for school", with an optional note. This:
+- raises a safeguarding flag (`reported_answer`, severity concern, so no WhatsApp or email alert) that shows the pupil's reason and the whole chat, with the reply marked;
+- deletes any saved answer with the same text straight away, so no other pupil gets it while it is checked;
+- marks the reply as reported, so it can be reported only once and the pupil sees "You reported this answer".
+
+The route is `cbt.sit.study.report` and allows 10 a minute. Tests: `test_a_pupil_reports_an_answer_and_its_saved_copy_is_forgotten` in `tests/Feature/Study/StudyHelperTest.php`.
 3. **Smaller paid calls:** children's calls go to Claude Haiku with thinking off, low effort, at most 1,024 output tokens and only the last 6 messages as context. The safety rules are sent as a cached prompt block.
 
 Server-side refusal fallback is only requested for Opus and Fable models; Haiku has none.

@@ -67,6 +67,26 @@ class StudentStudyController extends Controller
         return redirect()->route('cbt.sit.study.chat', $current->ulid)->withFragment('latest');
     }
 
+    /** "Report this answer": the pupil says what is wrong with one helper reply. */
+    public function report(Request $request, string $chat): RedirectResponse
+    {
+        StudyChat::where('ulid', $chat)->firstOrFail();
+        $student = $this->student($request);
+        $current = StudyChat::where('student_id', $student->id)->where('ulid', $chat)->firstOrFail();
+        $data = $request->validate([
+            'message' => ['required', 'integer'],
+            'reason' => ['required', 'in:'.implode(',', array_keys(StudyHelper::REPORT_REASONS))],
+            'note' => ['nullable', 'string', 'max:250'],
+        ]);
+        $message = $current->messages()->where('role', 'helper')->findOrFail($data['message']);
+        if ($message->screen !== 'reported' && $message->model !== 'safety') {
+            $this->helper->report($message, $student, $data['reason'], $data['note'] ?? null);
+        }
+
+        return redirect()->route('cbt.sit.study.chat', $current->ulid)->withFragment('latest')
+            ->with('status', 'Thank you. A teacher will look at that answer. Ask your teacher if you still need help with it.');
+    }
+
     /** The pupil picks the language explanations come in (kept for this sign-in). */
     public function language(Request $request): RedirectResponse
     {

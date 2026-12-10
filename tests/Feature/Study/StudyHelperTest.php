@@ -349,6 +349,42 @@ class StudyHelperTest extends TestCase
         $this->assertSame(1, $this->inSchool($this->school, fn () => StudyAnswer::count()));
     }
 
+    public function test_a_pupil_reports_an_answer_and_its_saved_copy_is_forgotten(): void
+    {
+        $this->turnOn();
+        $this->grokSays('Photosynthesis happens in the roots at night.');
+        $this->asStudent()->post(route('cbt.sit.study.ask'), ['message' => 'What is photosynthesis?']);
+        [$chat, $reply] = $this->inSchool($this->school, fn () => [StudyChat::sole(), StudyMessage::where('role', 'helper')->sole()]);
+        $this->assertSame(1, $this->inSchool($this->school, fn () => StudyAnswer::count()));
+
+        $this->get(route('cbt.sit.study.chat', $chat->ulid))->assertSee('Report this answer');
+        // Only helper replies in the pupil's own chat.
+        $mine = $this->inSchool($this->school, fn () => StudyMessage::where('role', 'student')->sole());
+        $this->post(route('cbt.sit.study.report', $chat->ulid), ['message' => $mine->id, 'reason' => 'wrong'])->assertNotFound();
+        $this->post(route('cbt.sit.study.report', $chat->ulid), ['message' => $reply->id, 'reason' => 'nonsense'])->assertSessionHasErrors('reason');
+
+        $this->post(route('cbt.sit.study.report', $chat->ulid), ['message' => $reply->id, 'reason' => 'wrong', 'note' => 'My teacher said leaves'])
+            ->assertRedirect()->assertSessionHas('status');
+        $this->post(route('cbt.sit.study.report', $chat->ulid), ['message' => $reply->id, 'reason' => 'wrong']); // twice is once
+        $this->get(route('cbt.sit.study.chat', $chat->ulid))->assertSee('You reported this answer');
+
+        $flag = $this->inSchool($this->school, function () use ($reply) {
+            $this->assertSame(0, StudyAnswer::count());
+            $this->assertSame('reported', $reply->fresh()->screen);
+
+            return SafeguardingFlag::sole();
+        });
+        $this->assertSame(['reported_answer', 'concern', 'It looks wrong: My teacher said leaves (saved answer removed)'], [$flag->category, $flag->severity, $flag->detail]);
+        Mail::assertNothingQueued(); // not an emergency
+
+        // The next pupil asking the same thing gets a fresh answer from the AI, not the reported one.
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'What is photosynthesis?']);
+        $this->assertNotSame('saved answer', $this->inSchool($this->school, fn () => StudyMessage::where('role', 'helper')->latest('id')->first()->model));
+
+        $this->actingAs($this->schoolUser($this->school, 'principal'))->get(route('safeguarding.show', $flag))
+            ->assertOk()->assertSee('Answer reported by the pupil')->assertSee('My teacher said leaves')->assertSee('reported by the pupil');
+    }
+
     public function test_children_get_short_answers_without_thinking(): void
     {
         config(['services.anthropic.key' => 'a-key', 'services.ai.order' => ['claude']]);

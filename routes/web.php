@@ -160,6 +160,7 @@ Route::middleware(['tenant', 'module:cbt', 'throttle:240,1,cbt'])->prefix('cbt')
         Route::post('/study/language', [Study\StudentStudyController::class, 'language'])->name('study.language');
         Route::get('/study/{chat}', [Study\StudentStudyController::class, 'show'])->name('study.chat');
         Route::post('/study/{chat}', [Study\StudentStudyController::class, 'ask'])->middleware('throttle:12,1,study')->name('study.reply');
+        Route::post('/study/{chat}/report', [Study\StudentStudyController::class, 'report'])->middleware('throttle:10,1')->name('study.report');
     });
 });
 

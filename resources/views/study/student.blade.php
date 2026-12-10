@@ -24,6 +24,7 @@
         Never share your phone number, address or passwords. If something is worrying you, talk to a teacher or a grown-up you trust.
     </p>
 
+    @if (session('status'))<p class="mt-4 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</p>@endif
     @if (session('error'))<p class="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ session('error') }}</p>@endif
 
     <div class="mt-5 grid gap-4 sm:grid-cols-[11rem,1fr]">
@@ -37,7 +38,7 @@
         <section class="flex min-h-[24rem] flex-col rounded-xl bg-gray-50 p-4 ring-1 ring-gray-200">
             <div class="flex-1">
                 @if ($chat)
-                    @include('study._messages', ['messages' => $chat->messages])
+                    @include('study._messages', ['messages' => $chat->messages, 'reportTo' => route('cbt.sit.study.report', $chat->ulid)])
                 @else
                     <div class="grid h-full place-items-center text-center text-sm text-gray-500">
                         <div>

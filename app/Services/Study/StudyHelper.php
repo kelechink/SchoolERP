@@ -8,6 +8,7 @@ use App\Models\LessonNote;
 use App\Models\SafeguardingFlag;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\StudyAnswer;
 use App\Models\StudyChat;
 use App\Models\StudyMessage;
 use App\Models\User;
@@ -352,6 +353,31 @@ TXT;
 
             return $carry;
         }, []));
+    }
+
+    public const REPORT_REASONS = [
+        'wrong' => 'It looks wrong',
+        'confusing' => "I don't understand it",
+        'upsetting' => 'It upset me or is not right for school',
+    ];
+
+    /**
+     * The pupil reports a helper reply. Safeguarding staff see it with the
+     * whole chat, and any saved copy of the answer is forgotten at once so no
+     * other pupil gets it while it is checked.
+     */
+    public function report(StudyMessage $message, Student $student, string $reason, ?string $note = null): SafeguardingFlag
+    {
+        $forgotten = StudyAnswer::where('answer', $message->body)->get();
+        $forgotten->each->delete();
+        $message->update(['screen' => 'reported']);
+        $detail = self::REPORT_REASONS[$reason].($note ? ': '.mb_substr(trim($note), 0, 250) : '')
+            .($forgotten->isNotEmpty() ? ' (saved answer removed)' : '');
+        $flag = SafeguardingFlag::create(['student_id' => $student->id, 'study_message_id' => $message->id, 'severity' => 'concern',
+            'category' => 'reported_answer', 'detail' => mb_substr($detail, 0, 400)]);
+        activity()->performedOn($student)->event('study_answer_reported')->withProperties(['reason' => $reason, 'saved_removed' => $forgotten->count()])->log('Pupil reported a study helper answer');
+
+        return $flag;
     }
 
     private function flag(Student $student, StudyMessage $message, string $severity, string $category): SafeguardingFlag
