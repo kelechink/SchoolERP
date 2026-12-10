@@ -1329,3 +1329,12 @@ Figuraid staff sometimes need to see exactly what a school sees. In the back off
 - Under **Sign-in and security**, the proprietor sees the last 10 visits and can **turn support visits off** (setting `support_access`). With it off, the back office asks them to share their screen instead.
 
 Code: `App\Services\Security\SupportAccess`, `App\Http\Middleware\GuardSupportSession`. Tests: `tests/Feature/Auth/SupportAccessTest.php`.
+
+## Morning alerts: payments waiting for approval, low stock
+
+`figureedu:daily-alerts` runs at 07:15 (Lagos) for every active school and stays silent when there is nothing to do.
+
+- **Bank payments waiting for approval**: everyone with `payments.approve` (proprietor, bursar) gets an email, plus WhatsApp if they have a phone number. It shows the count, the total, how long the oldest has waited and up to 8 payments, with a button to the filtered payments list. It repeats every morning while anything waits, because parents are waiting for receipts.
+- **Low stock**: everyone with `inventory.manage` (storekeeper, proprietor) hears about active items at or below their reorder level, with out-of-stock items counted separately. To avoid nagging, it is sent when the list changes, and again each Monday while items stay low. Items with a reorder level of 0 are ignored.
+
+Run it by hand with `php artisan figureedu:daily-alerts --school=demo`. Tests: `tests/Feature/Alerts/DailyAlertsTest.php`.

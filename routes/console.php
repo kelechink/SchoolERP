@@ -36,3 +36,6 @@ Schedule::command('figureedu:insights')->weeklyOn(1, '06:30')->timezone('Africa/
 
 // AI study helper: old chats are deleted (flagged ones are kept until followed up).
 Schedule::command('figureedu:study-prune')->dailyAt('03:00')->timezone('Africa/Lagos');
+
+// Morning nudges for approvers and storekeepers.
+Schedule::command('figureedu:daily-alerts')->dailyAt('07:15')->timezone('Africa/Lagos')->withoutOverlapping();
