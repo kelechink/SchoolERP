@@ -96,6 +96,9 @@ return [
         'results' => ['name' => 'Results published', 'body' => '{student}\'s {term} results are ready. Log in to see them: {link} {school}'],
         'store_receipt' => ['name' => 'Store order paid', 'body' => 'Order {order} paid: {amount}. Pickup code {code}: show it at the school store to collect {student}\'s items. {school}'],
         'store_collected' => ['name' => 'Store order collected', 'body' => 'Order {order} was {status}. Thank you. {school}'],
+        'payslip_ready' => ['name' => 'Payslip ready', 'body' => 'Hello {name}, your payslip for {month} is ready. Net pay: {net}. View it here: {link} {school}'],
+        'appraisal_shared' => ['name' => 'Appraisal shared with staff', 'body' => 'Hello {name}, your appraisal for {term} is ready to read and acknowledge: {link} {school}'],
+        'staff_query' => ['name' => 'Staff query or commendation', 'body' => 'Hello {name}, you have a new {kind} from the school: "{subject}". Read it here: {link} {school}'],
         'bus_boarded' => ['name' => 'Boarded the bus', 'body' => '{student} boarded the school bus ({bus}) at {time}. {school}'],
         'bus_approaching' => ['name' => 'Bus approaching', 'body' => 'The school bus ({bus}) is approaching {stop}. {school}'],
         'bus_dropped' => ['name' => 'Dropped off', 'body' => '{student} was dropped off at {stop} at {time}. {school}'],
@@ -143,6 +146,11 @@ return [
         'messaging_channel' => 'whatsapp', // whatsapp first, SMS as fallback; or sms first
         'absence_alerts' => true,
         'fee_reminders' => true,
+        'payroll' => [
+            'late_deduction_kobo' => 50_000, // ₦500 for each day late; 0 to switch off
+            'deduct_absence' => true,         // a day's pay for each unexplained absence
+            'pension_percent' => 8,           // employee pension contribution
+        ],
         'fee_reminder_interval_days' => 7, // at most one reminder per family per this many days     // set by Figuraid when the school's settlement account is verified
     ],
 
@@ -152,6 +160,21 @@ return [
     'traits' => [
         'affective' => ['Punctuality', 'Neatness', 'Politeness', 'Honesty', 'Relationship with others', 'Self-control', 'Attentiveness', 'Perseverance'],
         'psychomotor' => ['Handwriting', 'Verbal fluency', 'Sports and games', 'Handling of tools', 'Drawing and painting', 'Musical skills'],
+    ],
+
+    /*
+    | PAYE: annual taxable income bands (kobo, upper limit) and rates (%),
+    | following the Nigeria Tax Act 2025 bands in force from January 2026.
+    | Pension is deducted before tax. Check with the school's tax adviser and
+    | change the bands here if the law changes.
+    */
+    'paye_bands' => [
+        [80_000_000, 0],       // first ₦800,000
+        [300_000_000, 15],     // next ₦2.2m
+        [1_200_000_000, 18],   // next ₦9m
+        [2_500_000_000, 21],   // next ₦13m
+        [5_000_000_000, 23],   // next ₦25m
+        [null, 25],            // above ₦50m
     ],
 
     'trait_scale' => [5 => 'Excellent', 4 => 'Very good', 3 => 'Good', 2 => 'Fair', 1 => 'Poor'],

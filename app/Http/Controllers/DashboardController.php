@@ -34,8 +34,11 @@ class DashboardController extends Controller
             'clock' => $staff ? StaffAttendance::where(['staff_id' => $staff->id, 'date' => $today])->first() : null,
             'work' => array_values(array_filter([
                 $school->hasModule('assignments') && $user->canAny(['assignments.create', 'assignments.view']) ? ['Assignments', route('assignments.index'), 'Homework set for your classes'] : null,
-                $school->hasModule('staff_attendance') && $user->canAny(['lesson_notes.submit', 'lesson_notes.review']) ? ['Lesson notes', route('lesson-notes.index'), 'Weekly notes and reviews'] : null,
+                $school->hasModule('staff_attendance') && $user->canAny(['lesson_notes.submit', 'lesson_notes.review']) ? ['Lesson plans', route('schemes.index'), 'Schemes of work, weekly notes and reviews'] : null,
                 $school->hasModule('staff_attendance') && ($staff || $user->can('leave.approve')) ? ['Leave', route('leave.index'), 'Apply for leave or decide requests'] : null,
+                $school->hasModule('payroll') && $user->can('payroll.manage') ? ['Payroll', route('payroll.index'), 'Salaries, loans and the monthly payroll'] : null,
+                $school->hasModule('payroll') && $staff ? ['My payslips', route('payslips.mine'), 'Payslips and loan balances'] : null,
+                $school->hasModule('payroll') && ($staff || $user->can('appraisals.manage')) ? ['Appraisals', route('appraisals.index'), 'Termly appraisals, queries and commendations'] : null,
                 $school->hasModule('staff_attendance') && $user->can('staff_attendance.manage') ? ['Staff attendance', route('staff-attendance.sheet'), 'Who is in today'] : null,
                 $school->hasModule('inventory') && $user->canAny(['inventory.view', 'store.pickup']) ? ['Store and inventory', $user->can('inventory.view') ? route('inventory.index') : route('store.pickup'), 'Stock, store orders and pickups'] : null,
                 $school->hasModule('bus_tracking') && $user->can('transport.drive') ? ['My bus', route('bus.index'), 'Start a trip and mark children on and off'] : null,

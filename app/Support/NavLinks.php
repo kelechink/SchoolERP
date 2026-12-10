@@ -42,6 +42,7 @@ class NavLinks
             $user->canAny(['inventory.view', 'store.pickup']) && $on('inventory') ? ['Store', $user->can('inventory.view') ? route('inventory.index') : route('store.pickup'), ['inventory.*', 'store.*'], 'box'] : null,
             $user->can('transport.manage') && $on('bus_tracking') && \Route::has('transport.index') ? ['Transport', route('transport.index'), 'transport.*', 'bus'] : null,
             $user->can('transport.drive') && $on('bus_tracking') && \Route::has('bus.index') ? ['My bus', route('bus.index'), 'bus.*', 'bus'] : null,
+            $user->can('payroll.manage') && $on('payroll') ? ['Payroll', route('payroll.index'), ['payroll.*'], 'money'] : null,
             $user->can('messages.view') && $on('communication') ? ['Messages', route('messages.index'), 'messages.*', 'chat'] : null,
             $user->can('assistant.inbox') && $on('ai_assistant') ? ['Parent inbox', route('assistant.inbox'), 'assistant.*', 'sparkle'] : null,
         ]));

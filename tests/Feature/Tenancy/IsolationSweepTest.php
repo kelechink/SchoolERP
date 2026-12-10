@@ -4,6 +4,7 @@ namespace Tests\Feature\Tenancy;
 
 use App\Models\AiConversation;
 use App\Models\AiMessage;
+use App\Models\Appraisal;
 use App\Models\Assignment;
 use App\Models\Bus;
 use App\Models\BusAssignment;
@@ -30,6 +31,8 @@ use App\Models\LeaveRequest;
 use App\Models\LessonNote;
 use App\Models\MessageOptOut;
 use App\Models\Payment;
+use App\Models\PayrollRun;
+use App\Models\Payslip;
 use App\Models\PlatformInvoice;
 use App\Models\ReportBatch;
 use App\Models\ResultPublication;
@@ -40,6 +43,8 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\SiteVisit;
 use App\Models\Staff;
+use App\Models\StaffLoan;
+use App\Models\StaffQuery;
 use App\Models\StockCount;
 use App\Models\StockDelivery;
 use App\Models\StoreOrder;
@@ -115,6 +120,11 @@ class IsolationSweepTest extends TestCase
             'bus' => fn () => Bus::first(),
             'busTrip' => fn () => BusTrip::first(),
             'scheme' => fn () => SchemeOfWork::first(),
+            'run' => fn () => PayrollRun::first(),
+            'payslip' => fn () => Payslip::first(),
+            'loan' => fn () => StaffLoan::first(),
+            'appraisal' => fn () => Appraisal::first(),
+            'query' => fn () => StaffQuery::first(),
             'stockCount' => fn () => StockCount::first(),
             'inventoryRequest' => fn () => InventoryRequest::first(),
             'bookList' => fn () => (string) ClassBookList::first()?->id,
@@ -149,6 +159,12 @@ class IsolationSweepTest extends TestCase
             Assignment::create(['class_arm_id' => $arm->id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'title' => 'B work', 'attachment_path' => 'x.pdf', 'attachment_name' => 'x.pdf']);
             LeaveRequest::create(['staff_id' => $teacher->id, 'type' => 'sick', 'starts_on' => today(), 'ends_on' => today()]);
             LessonNote::create(['staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'week_starting' => today(), 'topic' => 'B', 'content' => 'B']);
+            // Milestone 10: payroll and appraisals.
+            $run = PayrollRun::create(['month' => '2026-10-01', 'status' => 'approved']);
+            Payslip::create(['payroll_run_id' => $run->id, 'staff_id' => $teacher->id, 'basic_kobo' => 1, 'gross_kobo' => 1, 'deductions_kobo' => 0, 'net_kobo' => 1]);
+            StaffLoan::create(['staff_id' => $teacher->id, 'amount_kobo' => 100, 'monthly_kobo' => 10, 'balance_kobo' => 100]);
+            Appraisal::create(['staff_id' => $teacher->id, 'term_id' => Term::current()->id]);
+            StaffQuery::create(['staff_id' => $teacher->id, 'kind' => 'query', 'subject' => 'B', 'details' => 'B']);
             SchemeOfWork::create(['term_id' => Term::current()->id, 'staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id]);
             MessageOptOut::create(['phone' => '+2348030000001']);
             // Milestone 6: a support ticket with a message, a visit and a FigureEdu invoice.

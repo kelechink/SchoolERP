@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -62,6 +63,16 @@ class Staff extends Model
     public function classArms(): HasMany
     {
         return $this->hasMany(ClassArm::class, 'class_teacher_id');
+    }
+
+    public function pay(): HasOne
+    {
+        return $this->hasOne(StaffPay::class);
+    }
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(StaffLoan::class);
     }
 
     public function fullName(): string

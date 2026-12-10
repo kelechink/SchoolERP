@@ -646,3 +646,47 @@ These messages skip quiet hours (they are time-critical) but still respect STOP.
 - route setup;
 - the add-on charge and the module switch;
 - pruning.
+
+## Milestone 10a: Payroll and appraisals
+
+Payroll and appraisals are in the Complete plan (module `payroll`).
+
+**Salaries** (`/payroll/salaries`, `payroll.manage`: proprietor, bursar, finance manager)
+- Each staff member has a basic salary and up to ten named allowances (housing, transport, responsibility…), with pension and PAYE switched on or off for that person.
+- Bank details are encrypted in the database. Only people with `staff.bank` (proprietor, bursar, finance manager) can see or change them. Everyone else sees the salary only.
+
+**Loans and salary advances** (`/payroll/loans`): each is recovered a fixed amount each month until cleared. A month's recovery never takes net pay below zero.
+
+**Monthly payroll** (`/payroll`)
+1. The bursar picks a month and calculates the payroll. Each payslip takes:
+   - gross pay: basic salary plus allowances;
+   - absence: a day's pay for each day marked absent on the staff attendance sheet, unless approved leave covers it;
+   - lateness: a fixed amount for each day late (₦500 by default);
+   - pension: 8% by default;
+   - PAYE on pay after pension, using the Nigeria Tax Act 2025 bands in `config/figureedu.php` (`paye_bands`);
+   - loan and advance repayments.
+2. The bursar can recalculate a draft run as often as needed. The run page compares salary cost with fees received that month.
+3. **The proprietor must approve the run** (`payroll.approve`). Before approval it cannot be paid and the bank schedule cannot be downloaded.
+4. The bursar downloads the bank schedule CSV for the bank's bulk upload, pays, then clicks "Mark paid". This reduces loan balances and sends each staff member a WhatsApp/SMS message that their payslip is ready.
+5. Staff see only their own payslips (PDF) at `/payslips`, and only for paid months, with their loan balances.
+6. The proprietor sets the lateness amount, pension rate and whether absences are deducted under Payroll → Deduction rules.
+7. People who left before the month began are not paid. People who left during the month are paid for that month.
+
+**Appraisals** (`/appraisals`): the principal or proprietor (`appraisals.manage`) appraises anyone, and a head of department appraises their own team. Nobody appraises themselves.
+- The form shows the term in figures, worked out automatically:
+  - attendance, lateness and absences;
+  - approved leave;
+  - lesson notes submitted and how many were on time;
+  - how many of their class subjects have scores entered;
+  - assignments set;
+  - their classes' average result against last term;
+  - queries and commendations.
+- The appraiser rates seven areas from 1 to 5 and writes strengths and areas to improve.
+- Sharing sends the appraisal to the staff member and freezes the figures. The staff member reads it, adds a comment and acknowledges it.
+- **Queries and commendations:** the appraiser issues them, and the staff member is messaged. A query asks for a written response, which is kept on file.
+
+**Demo:**
+- every staff member has a salary and bank details;
+- two loans;
+- last month's payroll paid, this month's waiting for the proprietor's approval;
+- two appraisals (one acknowledged), a query and a commendation.

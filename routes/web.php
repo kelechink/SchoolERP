@@ -15,6 +15,7 @@ use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Inventory;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\Payroll;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Results;
@@ -434,6 +435,40 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'show'])->name('schemes.show');
         Route::put('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'update'])->name('schemes.update');
         Route::post('/schemes-of-work/{scheme}/review', [StaffArea\SchemeOfWorkController::class, 'review'])->name('schemes.review');
+    });
+
+    // Milestone 10: payroll and appraisals
+    Route::middleware(['module:payroll'])->group(function () {
+        Route::prefix('payroll')->name('payroll.')->group(function () {
+            Route::middleware('can:payroll.manage')->group(function () {
+                Route::get('/', [Payroll\PayrollController::class, 'index'])->name('index');
+                Route::post('/', [Payroll\PayrollController::class, 'prepare'])->name('prepare');
+                Route::get('/salaries', [Payroll\PayrollController::class, 'salaries'])->name('salaries');
+                Route::get('/salaries/{staff}', [Payroll\PayrollController::class, 'editSalary'])->name('salary.edit');
+                Route::put('/salaries/{staff}', [Payroll\PayrollController::class, 'updateSalary'])->name('salary.update');
+                Route::get('/loans', [Payroll\PayrollController::class, 'loans'])->name('loans');
+                Route::post('/loans', [Payroll\PayrollController::class, 'storeLoan'])->name('loans.store');
+                Route::post('/loans/{loan}/clear', [Payroll\PayrollController::class, 'clearLoan'])->name('loans.clear');
+                Route::get('/runs/{run}', [Payroll\PayrollController::class, 'show'])->name('show');
+                Route::post('/runs/{run}/paid', [Payroll\PayrollController::class, 'paid'])->name('paid');
+                Route::get('/runs/{run}/bank-schedule', [Payroll\PayrollController::class, 'bankSchedule'])->middleware('can:staff.bank')->name('bank');
+            });
+            Route::middleware('can:payroll.approve')->group(function () {
+                Route::post('/runs/{run}/approve', [Payroll\PayrollController::class, 'approve'])->name('approve');
+                Route::post('/runs/{run}/reopen', [Payroll\PayrollController::class, 'reopen'])->name('reopen');
+                Route::put('/settings', [Payroll\PayrollController::class, 'settings'])->name('settings');
+            });
+        });
+        Route::get('/payslips', [Payroll\PayrollController::class, 'mine'])->name('payslips.mine');
+        Route::get('/payslips/{payslip}', [Payroll\PayrollController::class, 'payslip'])->name('payslips.show');
+        Route::get('/appraisals', [Payroll\AppraisalController::class, 'index'])->name('appraisals.index');
+        Route::post('/appraisals/staff/{staff}', [Payroll\AppraisalController::class, 'open'])->name('appraisals.open');
+        Route::get('/appraisals/{appraisal}', [Payroll\AppraisalController::class, 'show'])->name('appraisals.show');
+        Route::put('/appraisals/{appraisal}', [Payroll\AppraisalController::class, 'update'])->name('appraisals.update');
+        Route::post('/appraisals/{appraisal}/acknowledge', [Payroll\AppraisalController::class, 'acknowledge'])->name('appraisals.acknowledge');
+        Route::post('/queries', [Payroll\AppraisalController::class, 'storeQuery'])->name('queries.store');
+        Route::get('/queries/{query}', [Payroll\AppraisalController::class, 'showQuery'])->name('queries.show');
+        Route::post('/queries/{query}/respond', [Payroll\AppraisalController::class, 'respond'])->name('queries.respond');
     });
 
     // Milestone 6: term close and promotion
