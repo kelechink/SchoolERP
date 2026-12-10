@@ -71,6 +71,7 @@ class NavLinks
             $user->can('users.view') ? ['Users', route('users.index'), 'users.*', 'key'] : null,
             $user->can('audit.view') ? ['Audit log', route('audit.index'), 'audit.*', 'list'] : null,
             $user->can('school.settings') ? ['Billing', route('billing.index'), 'billing.*', 'receipt'] : null,
+            $user->can('data.export') ? ['Download school data', route('data-export.show'), 'data-export.*', 'box'] : null,
         ]));
 
         return ['main' => $main, 'more' => $more];

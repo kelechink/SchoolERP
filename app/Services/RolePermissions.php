@@ -11,7 +11,7 @@ class RolePermissions
 {
     public const MAP = [
         'proprietor' => [
-            'school.settings', 'departments.manage', 'users.view', 'users.manage', 'roles.manage', 'audit.view', 'dashboard.view',
+            'school.settings', 'data.export', 'departments.manage', 'users.view', 'users.manage', 'roles.manage', 'audit.view', 'dashboard.view',
             'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
             'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
             'results.review', 'results.publish', 'results.override', 'reports.print',
@@ -58,6 +58,7 @@ class RolePermissions
             'users.manage' => 'Manage user accounts',
             'roles.manage' => 'Manage roles',
             'audit.view' => 'Read the audit log',
+            'data.export' => "Download all the school's data",
             'dashboard.view' => 'See the school dashboard',
             'imports.run' => 'Import students and staff from Excel',
             'session.manage' => 'Close terms and promote students to the next session',

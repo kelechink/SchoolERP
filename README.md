@@ -1472,3 +1472,7 @@ Two more spreadsheet imports, next to students and staff (`/import/{type}`, `imp
 - **Past results** (`/import/results`, needs `results.override`; link on the Results page). Columns: `admission_no`, `term` (1–3), `subject` (name or code), `ca`, `exam`. Only earlier terms of the current session are accepted, so a school starting in second term can bring in first term. The CA is shared across the section's CA columns by their weight (CA 33 over two CAs of 20 → 16.5 and 16.5). Each class's imported term is then worked out (totals, grades, positions) and published as history, so third-term reports, the year's average and promotion include it. Importing again replaces those scores.
 
 Tests: `tests/Feature/People/MigrationImportTest.php`.
+
+## Download all school data
+
+Menu → **Download school data** (`data.export`, proprietor only; asks for the password again; 5 downloads an hour). It produces a ZIP with one CSV per table: every table with a `school_id`, the two student link tables, `school.csv` and `user_roles.csv`, plus a README explaining how the files link and that `_kobo` columns are in kobo. Left out: passwords, login codes, practice and CBT PINs, two-step login secrets, WhatsApp keys, gateway payloads, and internal tables (sign-in devices, GPS pings, AI search index, webhook receipts). Each download is in the audit log. `App\Services\DataExport\SchoolDataExport`; test `tests/Feature/Setup/DataExportTest.php` checks that another school's rows and the secrets never appear.

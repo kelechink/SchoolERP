@@ -16,6 +16,7 @@ use App\Http\Controllers\Campus;
 use App\Http\Controllers\Cbt;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataExportController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
 use App\Http\Controllers\GuardianController;
@@ -709,6 +710,12 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::post('/departments/{department}/members', [DepartmentController::class, 'members'])->name('departments.members');
             Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
         });
+    });
+
+    // Full data export (proprietor; asks for the password again).
+    Route::middleware(['can:data.export', 'password.confirm'])->group(function () {
+        Route::get('/data-export', [DataExportController::class, 'show'])->name('data-export.show');
+        Route::post('/data-export', [DataExportController::class, 'download'])->middleware('throttle:5,60')->name('data-export.download');
     });
 
     Route::middleware('can:imports.run')->prefix('import')->name('imports.')->group(function () {
