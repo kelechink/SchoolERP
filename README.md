@@ -1348,3 +1348,27 @@ Outside local development, every response carries a strict policy (`App\Http\Mid
 - `form-action` allows this site, the platform's subdomains (campus switching, support visits) and Paystack checkout.
 
 `HostResolutionTest` checks that each inline script on real pages carries the header's nonce, and scans every view for inline handlers or scripts without a nonce. A new view that breaks the rule fails the build.
+
+## AI costs: low-cost Claude for children, free providers for staff, spending caps
+
+**Which AI does what**
+
+| Use | Providers, in order | Why |
+|---|---|---|
+| Student study helper | Claude Haiku 5.5 only (`STUDY_MODEL`) | Claude's terms allow under-18 use with safeguards and it does not train on inputs. About ₦0.50 a question (1,500 tokens in, 300 out, at $0.10/$0.50 per million and ₦1,600 to the dollar). |
+| Staff and parent features | Groq → Gemini → Mistral → Grok → Claude (`AI_PROVIDERS`) | Free tiers first, Claude Haiku as the paid fallback, then the offline stand-in. Children's names are masked before any call. |
+
+The default Claude model is now Haiku 5.5 (`ASSISTANT_MODEL`), about 40 times cheaper than Opus. Set it to `claude-sonnet-5-5` or `claude-opus-5-5` if a school wants stronger staff features.
+
+**Free providers added** (both OpenAI-compatible, used only for staff features):
+
+- **Groq**: free tier at console.groq.com (`GROQ_API_KEY`). Its services agreement says inputs are not used for training. It stays off for children (`GROQ_ALLOWS_MINORS=false`) until Groq confirms under-18 use in writing.
+- **Mistral**: free "Experiment" plan at console.mistral.ai (`MISTRAL_API_KEY`). The free plan may train on requests unless you opt out in its Admin Console; set `MISTRAL_TRAINING_OPT_OUT=true` once you have. It is never used for children.
+
+**Spending caps (Safeguarding → Settings)**
+
+- **AI allowance per student per day** (default ₦20, about 40 questions): when used up the student sees "You have used today's study time". This sits alongside the daily question limit.
+- **School AI budget per month** (default ₦20,000): the proprietor is emailed at 80% and at 100%. At 100% the helper shows "resting until next month" until the limit is raised.
+- Each answer's cost is saved (`study_messages.cost_kobo`) from the price list in `services.ai.prices` and `AI_NAIRA_PER_DOLLAR`. Free providers count as ₦0. Update the exchange rate as it moves.
+
+Tests: `tests/Feature/Study/StudyHelperTest.php`, `tests/Feature/Assistant/AiProvidersTest.php`.

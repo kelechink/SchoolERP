@@ -32,6 +32,7 @@ class SafeguardingController extends Controller
             'available' => $this->helper->model() !== null,
             'today' => StudyMessage::where('role', 'student')->where('created_at', '>=', now()->startOfDay())->count(),
             'canConfigure' => $request->user()->can('school.settings'),
+            'spentMonth' => $this->helper->spentThisMonth(),
         ]);
     }
 
@@ -71,6 +72,8 @@ class SafeguardingController extends Controller
             'to_hour' => ['required', 'integer', 'between:1,24', 'gt:from_hour'],
             'parents_can_read' => ['boolean'],
             'keep_days' => ['required', 'integer', 'between:7,365'],
+            'child_daily_naira' => ['required', 'integer', 'between:1,5000'],
+            'monthly_budget_naira' => ['required', 'integer', 'between:100,10000000'],
         ]);
         $data['enabled'] = $request->boolean('enabled');
         $data['parents_can_read'] = $request->boolean('parents_can_read');

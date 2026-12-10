@@ -160,4 +160,26 @@ class AiProvidersTest extends TestCase
         $this->assertSame('Ada Obi improved; Bayo Lawal needs help. Pupil 9 unknown.', $p->restore('Pupil 1 improved; Pupil 2 needs help. Pupil 9 unknown.'));
         $this->assertInstanceOf(OfflineModel::class, ModelChain::make('gemini') instanceof GeminiModel ? new OfflineModel : null);
     }
+
+    public function test_groq_and_mistral_serve_staff_but_never_children(): void
+    {
+        config(['services.groq.key' => 'gq', 'services.mistral.key' => 'ms', 'services.gemini.key' => null, 'services.grok.key' => null,
+            'services.groq.allows_minors' => false, 'services.ai.order' => ['groq', 'mistral', 'claude']]);
+        Http::fake([
+            'https://api.groq.com/openai/v1/chat/completions' => Http::response(['error' => ['message' => 'rate limited']], 429),
+            'https://api.mistral.ai/v1/chat/completions' => Http::response(['choices' => [['message' => ['content' => 'Mistral here.'], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 9, 'completion_tokens' => 3]]),
+        ]);
+
+        $chain = ModelChain::general();
+        $this->assertSame(['groq', 'mistral', 'offline'], $chain->providers());
+        $this->assertSame('Mistral here.', $chain->write('Rules', 'Hello'));
+        $this->assertSame('mistral-small-latest', $chain->name());
+
+        // Mistral's free plan may train on requests; Groq's age rules are unconfirmed: neither serves children.
+        $this->assertTrue(ModelChain::providers()['mistral']['trains_on_inputs']);
+        $this->assertNull(ModelChain::forStudents());
+        config(['services.mistral.training_opt_out' => true]);
+        $this->assertFalse(ModelChain::providers()['mistral']['trains_on_inputs']);
+        $this->assertNull(ModelChain::forStudents(), 'Mistral is still not cleared for under-18s');
+    }
 }

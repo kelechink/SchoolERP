@@ -3,6 +3,7 @@
 namespace Tests\Feature\Study;
 
 use App\Mail\SafeguardingAlert;
+use App\Mail\StaffDigest;
 use App\Models\ClassArm;
 use App\Models\Guardian;
 use App\Models\Message;
@@ -11,7 +12,9 @@ use App\Models\School;
 use App\Models\Student;
 use App\Models\StudyChat;
 use App\Models\Term;
+use App\Services\Assistant\Llm\ModelChain;
 use App\Services\Study\StudyHelper;
+use App\Support\AiCost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -185,9 +188,10 @@ class StudyHelperTest extends TestCase
         $this->assertSame('reviewed', $flag->fresh()->status);
 
         // The principal reads chats but only the proprietor changes settings.
-        $this->put(route('safeguarding.settings'), ['daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30])->assertForbidden();
+        $this->put(route('safeguarding.settings'), ['daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30, 'child_daily_naira' => 20, 'monthly_budget_naira' => 5000])->assertForbidden();
         $owner = $this->schoolUser($this->school, 'proprietor');
-        $this->actingAs($owner)->put(route('safeguarding.settings'), ['enabled' => '1', 'classes' => [$this->arm->school_class_id], 'daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30])->assertRedirect();
+        $this->actingAs($owner)->put(route('safeguarding.settings'), ['enabled' => '1', 'classes' => [$this->arm->school_class_id], 'daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30, 'child_daily_naira' => 20, 'monthly_budget_naira' => 5000])->assertRedirect();
+        $this->assertSame(5000, $this->school->fresh()->setting('study_helper')['monthly_budget_naira']);
         $this->assertSame(5, $this->school->fresh()->setting('study_helper')['daily_limit']);
         $this->assertFalse($this->school->fresh()->setting('study_helper')['parents_can_read']);
 
@@ -222,5 +226,57 @@ class StudyHelperTest extends TestCase
             $this->assertNull(StudyChat::find($old->id));
             $this->assertNotNull(StudyChat::find($flagged->id));
         });
+    }
+
+    public function test_each_child_has_a_daily_ai_allowance(): void
+    {
+        // A made-up price so each answer costs ₦192: 100 tokens in, 20 out at $1,000/M, ₦1,600 to the dollar.
+        config(['services.ai.prices' => ['grok-4-latest' => [1000, 1000]], 'services.ai.naira_per_dollar' => 1600]);
+        $this->turnOn(['child_daily_naira' => 300]);
+        $this->grokSays('Let us try it together.');
+        $this->asStudent();
+
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'What is a noun?']);
+        $this->assertSame(19200, $this->inSchool($this->school, fn () => app(StudyHelper::class)->spentToday($this->ada->fresh())));
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'And a verb?']);
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'And an adverb?'])->assertSessionHas('error', fn ($e) => str_contains($e, "today's study time"));
+        Http::assertSentCount(2);
+
+        // A new day, a new allowance.
+        Carbon::setTestNow(Carbon::parse('2026-12-11 10:00', 'Africa/Lagos'));
+        $this->assertNull($this->reason());
+    }
+
+    public function test_the_school_monthly_budget_stops_the_helper_and_tells_the_owner(): void
+    {
+        config(['services.ai.prices' => ['grok-4-latest' => [1000, 1000]], 'services.ai.naira_per_dollar' => 1600]);
+        $owner = $this->schoolUser($this->school, 'proprietor', ['email' => 'owner@school.test']);
+        $this->turnOn(['monthly_budget_naira' => 300, 'child_daily_naira' => 5000]);
+        $this->grokSays('Good thinking.');
+        $this->asStudent();
+
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'What is a noun?']);
+        Mail::assertNotQueued(StaffDigest::class);
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'And a verb?']);
+        Mail::assertQueued(StaffDigest::class, fn ($m) => $m->hasTo('owner@school.test') && str_contains($m->heading, "used this month's AI budget"));
+        $this->assertStringContainsString('resting until next month', $this->reason());
+
+        $this->onSchool($this->school)->actingAs($owner)->get(route('safeguarding.index'))->assertSee('AI spent this month')->assertSee('₦384');
+
+        // Next month it opens again.
+        Carbon::setTestNow(Carbon::parse('2027-01-04 10:00', 'Africa/Lagos'));
+        $this->assertNull($this->reason());
+    }
+
+    public function test_children_get_the_low_cost_claude_model(): void
+    {
+        config(['services.anthropic.key' => 'a-key', 'services.anthropic.model' => 'claude-opus-5-5', 'services.anthropic.study_model' => 'claude-haiku-5-5', 'services.ai.order' => ['claude']]);
+        $chain = ModelChain::forStudents();
+        $claude = (new \ReflectionProperty($chain, 'models'))->getValue($chain)['claude'];
+        $this->assertSame('claude-haiku-5-5', (new \ReflectionProperty($claude, 'config'))->getValue($claude)['model']);
+
+        $staff = ModelChain::make('claude');
+        $this->assertSame('claude-opus-5-5', (new \ReflectionProperty($staff, 'config'))->getValue($staff)['model']);
+        $this->assertSame(48, AiCost::kobo('claude-haiku-5-5-20261001', 1500, 300), '1,500 in and 300 out is about 48 kobo');
     }
 }

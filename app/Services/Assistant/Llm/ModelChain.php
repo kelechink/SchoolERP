@@ -19,6 +19,10 @@ class ModelChain
                 'trains_on_inputs' => (bool) config('services.gemini.free_tier'), 'allows_minors' => false],
             'grok' => ['label' => 'Grok (xAI)', 'configured' => (bool) config('services.grok.key'), 'model' => (string) config('services.grok.model'),
                 'trains_on_inputs' => (bool) config('services.grok.data_sharing'), 'allows_minors' => (bool) config('services.grok.allows_minors')],
+            'groq' => ['label' => 'Groq', 'configured' => (bool) config('services.groq.key'), 'model' => (string) config('services.groq.model'),
+                'trains_on_inputs' => false, 'allows_minors' => (bool) config('services.groq.allows_minors')],
+            'mistral' => ['label' => 'Mistral', 'configured' => (bool) config('services.mistral.key'), 'model' => (string) config('services.mistral.model'),
+                'trains_on_inputs' => ! config('services.mistral.training_opt_out'), 'allows_minors' => false],
         ];
     }
 
@@ -35,19 +39,19 @@ class ModelChain
      */
     public static function forStudents(): ?AssistantModel
     {
-        $chain = self::build(fn ($p) => $p['allows_minors'] && ! $p['trains_on_inputs'], false);
+        $chain = self::build(fn ($p) => $p['allows_minors'] && ! $p['trains_on_inputs'], false, students: true);
 
         return $chain->providers() === [] ? null : $chain;
     }
 
-    private static function build(callable $allowed, bool $withOffline = true): FallbackModel
+    private static function build(callable $allowed, bool $withOffline = true, bool $students = false): FallbackModel
     {
         $providers = self::providers();
         $models = [];
         foreach ((array) config('services.ai.order') as $key) {
             $p = $providers[$key] ?? null;
             if ($p && $p['configured'] && $allowed($p)) {
-                $models[$key] = self::make($key);
+                $models[$key] = self::make($key, $students);
             }
         }
         if ($withOffline) {
@@ -57,12 +61,15 @@ class ModelChain
         return new FallbackModel($models);
     }
 
-    public static function make(string $key): AssistantModel
+    public static function make(string $key, bool $students = false): AssistantModel
     {
         return match ($key) {
-            'claude' => new ClaudeModel(config('services.anthropic')),
+            // Children get the low-cost model; staff features use the configured one.
+            'claude' => new ClaudeModel($students ? ['model' => config('services.anthropic.study_model')] + config('services.anthropic') : config('services.anthropic')),
             'gemini' => new GeminiModel(config('services.gemini')),
             'grok' => new OpenAiCompatibleModel(config('services.grok'), 'Grok'),
+            'groq' => new OpenAiCompatibleModel(config('services.groq'), 'Groq'),
+            'mistral' => new OpenAiCompatibleModel(config('services.mistral'), 'Mistral'),
         };
     }
 }

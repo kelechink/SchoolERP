@@ -55,7 +55,9 @@ return [
     // Milestone 7: the school assistant. Without a key it falls back to simple built-in answers.
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('ASSISTANT_MODEL', 'claude-opus-5-5'),
+        // Haiku: the low-cost Claude model, used by default (about 40x cheaper than Opus).
+        'model' => env('ASSISTANT_MODEL', 'claude-haiku-5-5'),
+        'study_model' => env('STUDY_MODEL', 'claude-haiku-5-5'), // student study helper
         'effort' => env('ASSISTANT_EFFORT', 'low'), // parent chat: short answers; raise for harder work
         'timeout' => (int) env('ASSISTANT_TIMEOUT', 60),
         // Anthropic permits products for minors when the operator adds the
@@ -65,7 +67,36 @@ return [
 
     // Which AI providers to try, in order. Ones without a key are skipped.
     'ai' => [
-        'order' => array_filter(array_map('trim', explode(',', env('AI_PROVIDERS', 'gemini,grok,claude')))),
+        // Staff features try the free providers first and fall back to Claude.
+        'order' => array_filter(array_map('trim', explode(',', env('AI_PROVIDERS', 'groq,gemini,mistral,grok,claude')))),
+        // US dollars per million tokens [input, output], for the spending caps. Free providers cost 0.
+        'prices' => [
+            'claude-haiku-5-5' => [0.10, 0.50],
+            'claude-sonnet-5-5' => [2.00, 10.00],
+            'claude-opus-5-5' => [4.00, 20.00],
+        ],
+        'naira_per_dollar' => (float) env('AI_NAIRA_PER_DOLLAR', 1600), // update as the exchange rate moves
+    ],
+
+    // Groq (OpenAI-compatible, free tier). Key: https://console.groq.com/keys
+    // Its services agreement says customer inputs are not used for training.
+    // Off for children unless Groq confirms in writing that under-18 use is allowed.
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+        'model' => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+        'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
+        'timeout' => (int) env('GROQ_TIMEOUT', 60),
+        'allows_minors' => (bool) env('GROQ_ALLOWS_MINORS', false),
+    ],
+
+    // Mistral (OpenAI-compatible, free "Experiment" plan). Key: https://console.mistral.ai
+    // The free plan may train on requests unless you opt out in the Admin Console.
+    'mistral' => [
+        'key' => env('MISTRAL_API_KEY'),
+        'model' => env('MISTRAL_MODEL', 'mistral-small-latest'),
+        'base_url' => env('MISTRAL_BASE_URL', 'https://api.mistral.ai/v1'),
+        'timeout' => (int) env('MISTRAL_TIMEOUT', 60),
+        'training_opt_out' => (bool) env('MISTRAL_TRAINING_OPT_OUT', false), // true once opted out in the Admin Console
     ],
 
     // Google Gemini. Free key: https://aistudio.google.com/apikey

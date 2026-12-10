@@ -40,6 +40,7 @@
 
         <section class="surface p-5">
             <h2 class="text-sm font-semibold text-gray-900">Study helper settings</h2>
+            <p class="mt-1 text-sm text-gray-600">AI spent this month: <b>{{ \App\Support\Money::format($spentMonth) }}</b> of {{ \App\Support\Money::format($settings['monthly_budget_naira'] * 100) }}.</p>
             @if ($canConfigure)
                 <form method="POST" action="{{ route('safeguarding.settings') }}" class="mt-3 space-y-4 text-sm">@csrf @method('PUT')
                     <label class="flex items-center gap-2"><input type="checkbox" name="enabled" value="1" @checked($settings['enabled']) class="rounded border-gray-300 text-indigo-600"> <b>Turn on the study helper</b></label>
@@ -57,12 +58,17 @@
                         <x-field name="to_hour" type="number" label="Until (hour)" :value="$settings['to_hour']" />
                         <x-field name="keep_days" type="number" label="Keep chats (days)" :value="$settings['keep_days']" />
                     </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <x-field name="child_daily_naira" type="number" label="AI allowance per student per day (₦)" :value="$settings['child_daily_naira']" />
+                        <x-field name="monthly_budget_naira" type="number" label="School AI budget per month (₦)" :value="$settings['monthly_budget_naira']" />
+                    </div>
+                    <p class="text-xs text-gray-500">A typical question costs about ₦0.50 with the low-cost Claude model. You are emailed at 80% of the monthly budget and when it runs out; students then see "resting until next month".</p>
                     <label class="flex items-center gap-2"><input type="checkbox" name="parents_can_read" value="1" @checked($settings['parents_can_read']) class="rounded border-gray-300 text-indigo-600"> Parents can read their child's chats</label>
                     <p class="text-xs text-gray-500">Each child also needs a parent to switch it on in the parent app. Flagged chats are kept until they are followed up.</p>
                     <x-primary-button>Save</x-primary-button>
                 </form>
             @else
-                <p class="mt-2 text-sm text-gray-600">{{ $settings['enabled'] ? 'On' : 'Off' }} · {{ count($settings['classes']) }} classes · {{ $settings['daily_limit'] }} questions a day, {{ $settings['from_hour'] }}:00–{{ $settings['to_hour'] }}:00. The proprietor changes these.</p>
+                <p class="mt-2 text-sm text-gray-600">{{ $settings['enabled'] ? 'On' : 'Off' }} · {{ count($settings['classes']) }} classes · {{ $settings['daily_limit'] }} questions and ₦{{ $settings['child_daily_naira'] }} of AI a day per student, {{ $settings['from_hour'] }}:00–{{ $settings['to_hour'] }}:00. The proprietor changes these.</p>
             @endif
         </section>
     </div>

@@ -3,6 +3,7 @@
 namespace App\Services\Study;
 
 use App\Mail\SafeguardingAlert;
+use App\Mail\StaffDigest;
 use App\Models\SafeguardingFlag;
 use App\Models\Student;
 use App\Models\StudyChat;
@@ -10,10 +11,14 @@ use App\Models\StudyMessage;
 use App\Models\User;
 use App\Services\Assistant\Llm\AssistantModel;
 use App\Services\Assistant\Llm\ModelChain;
+use App\Services\Assistant\Llm\ModelTurn;
 use App\Services\Messaging\Messenger;
+use App\Support\AiCost;
+use App\Support\Money;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -29,7 +34,8 @@ use Throwable;
  */
 class StudyHelper
 {
-    public const DEFAULTS = ['enabled' => false, 'classes' => [], 'daily_limit' => 30, 'from_hour' => 6, 'to_hour' => 21, 'parents_can_read' => true, 'keep_days' => 90];
+    public const DEFAULTS = ['enabled' => false, 'classes' => [], 'daily_limit' => 30, 'from_hour' => 6, 'to_hour' => 21, 'parents_can_read' => true, 'keep_days' => 90,
+        'child_daily_naira' => 20, 'monthly_budget_naira' => 20000];
 
     private const MAX_LENGTH = 600;
 
@@ -67,6 +73,8 @@ class StudyHelper
             $this->model() === null => 'The study helper is resting at the moment. Please try again later.',
             ! $this->withinHours($s) => "The study helper is open from {$s['from_hour']}:00 to {$s['to_hour']}:00.",
             $this->usedToday($student) >= (int) $s['daily_limit'] => "You have used today's {$s['daily_limit']} questions. Come back tomorrow!",
+            $this->spentToday($student) >= (int) $s['child_daily_naira'] * 100 => "You have used today's study time. Come back tomorrow!",
+            $this->spentThisMonth() >= (int) $s['monthly_budget_naira'] * 100 => 'The study helper is resting until next month. Your school can raise its monthly limit.',
             default => null,
         };
     }
@@ -77,6 +85,51 @@ class StudyHelper
 
         return StudyMessage::where('role', 'student')->where('created_at', '>=', $start)
             ->whereIn('study_chat_id', StudyChat::where('student_id', $student->id)->select('id'))->count();
+    }
+
+    /** Kobo spent on this student's answers today. */
+    public function spentToday(Student $student): int
+    {
+        $start = Carbon::now(config('figureedu.timezone'))->startOfDay()->utc();
+
+        return (int) StudyMessage::where('created_at', '>=', $start)
+            ->whereIn('study_chat_id', StudyChat::where('student_id', $student->id)->select('id'))->sum('cost_kobo');
+    }
+
+    /** Kobo the whole school has spent on the study helper this calendar month. */
+    public function spentThisMonth(): int
+    {
+        $start = Carbon::now(config('figureedu.timezone'))->startOfMonth()->utc();
+
+        return (int) StudyMessage::where('created_at', '>=', $start)->sum('cost_kobo');
+    }
+
+    /** Tell the people who set the budget when 80% and then all of it is used (once each a month). */
+    private function watchBudget(): void
+    {
+        $budget = (int) $this->settings()['monthly_budget_naira'] * 100;
+        $spent = $this->spentThisMonth();
+        $school = $this->current->get();
+        foreach ([100, 80] as $level) {
+            if ($budget > 0 && $spent * 100 >= $budget * $level) {
+                $key = 'study-budget:'.$school->id.':'.now(config('figureedu.timezone'))->format('Ym').':'.$level;
+                if (Cache::add($key, true, now()->addDays(32))) {
+                    $heading = $level === 100 ? 'The study helper has used this month\'s AI budget' : 'The study helper has used 80% of this month\'s AI budget';
+                    $lines = ['Spent so far: '.Money::format($spent).' of '.Money::format($budget).'.',
+                        $level === 100 ? 'Students will see "resting until next month" until you raise the limit.' : 'At 100%, students will see "resting until next month".'];
+                    foreach ($this->owners() as $owner) {
+                        Mail::to($owner->email)->queue(new StaffDigest($heading, $lines, route('safeguarding.index'), 'Study helper settings'));
+                    }
+                }
+
+                return;
+            }
+        }
+    }
+
+    private function owners()
+    {
+        return User::where('is_active', true)->whereNotNull('email')->get()->filter(fn (User $u) => $u->can('school.settings'));
     }
 
     /** Handle one message from a student; returns the reply saved. */
@@ -113,16 +166,27 @@ class StudyHelper
         }
 
         if ($reply === '' || $turn->stopReason === 'refusal' || ! $this->screen->screenReply($reply)) {
-            $held = $chat->messages()->create(['role' => 'helper', 'body' => self::HELD_REPLY, 'model' => $turn->model, 'screen' => 'held']);
+            $held = $chat->messages()->create(['role' => 'helper', 'body' => self::HELD_REPLY, 'screen' => 'held'] + $this->usage($turn));
             $this->flag($student, $mine, 'concern', 'unsafe_reply');
+            $this->watchBudget();
 
             return $held;
         }
 
-        return $chat->messages()->create([
+        $answer = $chat->messages()->create([
             'role' => 'helper', 'body' => mb_substr($reply, 0, 4000).($check['result'] === 'concern' ? self::CONCERN_NOTE : ''),
-            'model' => mb_substr($turn->model, 0, 40), 'input_tokens' => $turn->usage['input'] ?? 0, 'output_tokens' => $turn->usage['output'] ?? 0,
-        ]);
+        ] + $this->usage($turn));
+        $this->watchBudget();
+
+        return $answer;
+    }
+
+    private function usage(ModelTurn $turn): array
+    {
+        $in = (int) ($turn->usage['input'] ?? 0);
+        $out = (int) ($turn->usage['output'] ?? 0);
+
+        return ['model' => mb_substr((string) $turn->model, 0, 40), 'input_tokens' => $in, 'output_tokens' => $out, 'cost_kobo' => AiCost::kobo($turn->model, $in, $out)];
     }
 
     /** The rules the AI works under. The child is described by class only. */

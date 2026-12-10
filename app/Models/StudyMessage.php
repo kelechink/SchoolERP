@@ -12,7 +12,7 @@ class StudyMessage extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['study_chat_id', 'role', 'body', 'screen', 'model', 'input_tokens', 'output_tokens'];
+    protected $fillable = ['study_chat_id', 'role', 'body', 'screen', 'model', 'input_tokens', 'output_tokens', 'cost_kobo'];
 
     public function chat(): BelongsTo
     {
