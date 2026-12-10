@@ -10,11 +10,12 @@
             Auth::user()->canAny(['attendance.take', 'attendance.manage']) && $currentSchool?->hasModule('attendance') ? ['Attendance', route('attendance.index'), 'attendance.*'] : null,
             Auth::user()->canAny(['results.enter', 'results.review']) ? ['Results', route('results.home'), 'results.*'] : null,
             Auth::user()->can('fees.view') ? ['Fees', route('fees.invoices'), 'fees.*'] : null,
+            Auth::user()->canAny(['inventory.view', 'store.pickup']) && $currentSchool?->hasModule('inventory') ? ['Store', Auth::user()->can('inventory.view') ? route('inventory.index') : route('store.pickup'), ['inventory.*', 'store.*']] : null,
             Auth::user()->can('messages.view') && $currentSchool?->hasModule('communication') ? ['Messages', route('messages.index'), 'messages.*'] : null,
-            Auth::user()->can('setup.manage') ? ['Setup', route('setup.index'), 'setup.*'] : null,
         ]));
     // Less frequent pages live in the user menu so the top bar fits.
     $menuLinks = $isPlatform ? [] : array_values(array_filter([
+        Auth::user()->can('setup.manage') ? ['School setup', route('setup.index')] : null,
         Auth::user()->can('assistant.inbox') && $currentSchool?->hasModule('ai_assistant') ? ['Parent inbox (AI assistant)', route('assistant.inbox')] : null,
         Auth::user()->can('users.view') ? ['Users', route('users.index')] : null,
         Auth::user()->can('audit.view') ? ['Audit log', route('audit.index')] : null,
@@ -36,7 +37,7 @@
                 </div>
 
                 <!-- Navigation Links -->
-                <div class="hidden space-x-6 sm:-my-px sm:ms-8 sm:flex" data-tour="main-nav">
+                <div class="hidden space-x-4 xl:space-x-6 sm:-my-px sm:ms-6 sm:flex" data-tour="main-nav">
                     @foreach ($links as [$label, $url, $pattern])
                         <x-nav-link :href="$url" :active="request()->routeIs($pattern)">{{ $label }}</x-nav-link>
                     @endforeach

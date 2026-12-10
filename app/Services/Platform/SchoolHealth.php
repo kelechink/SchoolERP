@@ -7,6 +7,7 @@ use App\Models\InvoiceLine;
 use App\Models\School;
 use App\Models\Score;
 use App\Models\SiteVisit;
+use App\Models\StoreOrder;
 use App\Models\SupportTicket;
 use App\Models\TeacherAssignment;
 use App\Models\Term;
@@ -52,6 +53,8 @@ class SchoolHealth
                 'fees' => ['collected' => (int) ($fees->collected ?? 0), 'expected' => (int) ($fees->expected ?? 0)],
                 'open_tickets' => SupportTicket::where('status', '!=', 'resolved')->count(),
                 'open_handovers' => HandoverTicket::where('status', 'open')->count(),
+                // Usage only: how many store orders, never their value (stock and sales stay private to the school).
+                'store_orders' => $school->hasModule('inventory') ? StoreOrder::where('created_at', '>=', now()->subDays(30))->count() : null,
                 'days_since_visit' => $lastVisit ? (int) now()->startOfDay()->diffInDays($lastVisit, true) : null,
             ];
         });

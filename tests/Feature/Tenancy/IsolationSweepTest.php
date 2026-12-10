@@ -6,14 +6,19 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\Assignment;
 use App\Models\ClassArm;
+use App\Models\ClassBookList;
 use App\Models\Concerns\BelongsToSchool;
 use App\Models\Department;
 use App\Models\FeeItem;
 use App\Models\GradingScale;
 use App\Models\Guardian;
 use App\Models\HandoverTicket;
+use App\Models\InventoryCategory;
+use App\Models\InventoryItem;
+use App\Models\InventoryRequest;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\ItemVariant;
 use App\Models\KnowledgeDocument;
 use App\Models\KnowledgeItem;
 use App\Models\LeaveRequest;
@@ -29,6 +34,9 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\SiteVisit;
 use App\Models\Staff;
+use App\Models\StockCount;
+use App\Models\StockDelivery;
+use App\Models\StoreOrder;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\SupportMessage;
@@ -89,6 +97,13 @@ class IsolationSweepTest extends TestCase
             'knowledgeItem' => fn () => KnowledgeItem::first(),
             'document' => fn () => KnowledgeDocument::first(),
             'gap' => fn () => (string) UnansweredQuestion::first()?->id,
+            'storeOrder' => fn () => StoreOrder::first(),
+            'inventoryItem' => fn () => InventoryItem::first(),
+            'itemVariant' => fn () => ItemVariant::first(),
+            'stockDelivery' => fn () => StockDelivery::first(),
+            'stockCount' => fn () => StockCount::first(),
+            'inventoryRequest' => fn () => InventoryRequest::first(),
+            'bookList' => fn () => (string) ClassBookList::first()?->id,
             'platformInvoice' => fn () => PlatformInvoice::where('school_id', app(CurrentSchool::class)->id())->first()?->ulid,
         ];
     }
@@ -135,6 +150,16 @@ class IsolationSweepTest extends TestCase
             KnowledgeItem::create(['category' => 'faq', 'title' => 'B', 'body' => 'B', 'status' => 'published']);
             KnowledgeDocument::create(['title' => 'B', 'path' => 'x.txt', 'original_name' => 'x.txt']);
             UnansweredQuestion::create(['question' => 'B?']);
+            // Milestone 8: catalogue, a delivery, a stocktake, a book list, an order and a request.
+            $keeper = User::factory()->create();
+            $category = InventoryCategory::create(['name' => 'Books B']);
+            $item = InventoryItem::create(['inventory_category_id' => $category->id, 'name' => 'B book']);
+            $variant = $item->variants()->create(['label' => 'Standard', 'price_kobo' => 100]);
+            StockDelivery::create(['received_on' => today(), 'received_by' => $keeper->id]);
+            StockCount::create(['started_by' => $keeper->id]);
+            ClassBookList::create(['term_id' => $term->id, 'school_class_id' => $arm->school_class_id, 'inventory_item_id' => $item->id]);
+            $order = StoreOrder::create(['number' => 'ORD/B/1', 'status' => 'paid', 'payment_method' => 'cash', 'total_kobo' => 100, 'pickup_code' => 'BBBBBBBB', 'paid_at' => now()]);
+            InventoryRequest::create(['kind' => 'price', 'item_variant_id' => $variant->id, 'store_order_id' => $order->id, 'payload' => [], 'requested_by' => $keeper->id]);
             ReportBatch::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'status' => 'done', 'path' => 'x.pdf', 'count' => 1]);
             $arm = ClassArm::first();
             $arm->update(['class_teacher_id' => $teacher->id]);

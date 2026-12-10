@@ -15,23 +15,23 @@ class RolePermissions
             'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
             'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
             'results.review', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'inventory.manage', 'inventory.approve', 'store.pickup',
         ],
         'principal' => [
             'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'departments.manage', 'students.view', 'students.manage',
             'students.sensitive', 'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage',
             'results.enter', 'results.review', 'results.approve', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage',
+            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view',
         ],
         'bursar' => [
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox', 'inventory.view', 'inventory.approve',
         ],
         // Finance department: the finance manager heads it; accountants keep the
         // ledgers; cashiers take payments at the bursary window.
         'finance_manager' => [
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank', 'audit.view',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox', 'inventory.view', 'inventory.approve',
         ],
         'accountant' => ['students.view', 'guardians.view', 'fees.view', 'fees.manage', 'payments.record', 'leave.apply', 'staff_attendance.self'],
         'cashier' => ['students.view', 'fees.view', 'payments.record', 'leave.apply', 'staff_attendance.self'],
@@ -42,7 +42,7 @@ class RolePermissions
         ],
         'class_teacher' => ['results.enter', 'results.class_teacher', 'students.view', 'attendance.take', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
         'subject_teacher' => ['results.enter', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
-        'storekeeper' => ['leave.apply', 'staff_attendance.self'],
+        'storekeeper' => ['inventory.view', 'inventory.manage', 'store.pickup', 'leave.apply', 'staff_attendance.self'],
         'parent' => ['portal.view'],
         'student' => [],
     ];
@@ -105,6 +105,12 @@ class RolePermissions
             'fees.manage' => 'Set fees, discounts and raise invoices',
             'payments.record' => 'Record cash, transfer and POS payments',
             'payments.approve' => "Approve other people's recorded payments",
+        ],
+        'Inventory and store' => [
+            'inventory.view' => 'See stock, store orders and the inventory reports',
+            'inventory.manage' => 'Keep the catalogue, receive deliveries, record losses, stocktakes and counter sales',
+            'store.pickup' => 'Hand over store orders and take payment at the store',
+            'inventory.approve' => 'Approve price changes, refunds and issues to staff; reconcile store cash',
         ],
     ];
 

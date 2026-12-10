@@ -13,6 +13,7 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\Inventory;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\ProfileController;
@@ -275,6 +276,71 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::post('/gaps/{gap}/dismiss', [Assistant\KnowledgeController::class, 'dismissGap'])->whereNumber('gap')->name('gaps.dismiss');
             Route::get('/settings', [Assistant\SettingsController::class, 'edit'])->name('settings');
             Route::put('/settings', [Assistant\SettingsController::class, 'update'])->name('settings.update');
+        });
+    });
+
+    // Milestone 8: the school store in the parent portal
+    Route::middleware(['module:parent_portal', 'module:inventory', 'can:portal.view'])->prefix('parent/store')->name('portal.store')->group(function () {
+        Route::get('/', [Portal\StoreController::class, 'index']);
+        Route::post('/checkout', [Portal\StoreController::class, 'checkout'])->middleware('throttle:20,1')->name('.checkout');
+        Route::get('/callback', [Portal\StoreController::class, 'callback'])->name('.callback');
+        Route::get('/orders/{storeOrder}', [Portal\StoreController::class, 'show'])->name('.order');
+        Route::post('/orders/{storeOrder}/pay', [Portal\StoreController::class, 'pay'])->middleware('throttle:10,1')->name('.pay');
+        Route::post('/orders/{storeOrder}/cancel', [Portal\StoreController::class, 'cancel'])->name('.cancel');
+    });
+
+    // Milestone 8: inventory (staff side)
+    Route::middleware(['module:inventory', 'can:inventory.view'])->prefix('inventory')->name('inventory.')->group(function () {
+        Route::get('/', [Inventory\OverviewController::class, 'index'])->name('index');
+        Route::get('/export', [Inventory\OverviewController::class, 'export'])->name('export');
+        Route::get('/movements', [Inventory\StockController::class, 'movements'])->name('movements');
+        Route::get('/items', [Inventory\CatalogueController::class, 'index'])->name('items');
+        Route::get('/items/{inventoryItem}', [Inventory\CatalogueController::class, 'show'])->name('items.show');
+        Route::get('/book-lists', [Inventory\CatalogueController::class, 'bookLists'])->name('book-lists');
+        Route::get('/deliveries', [Inventory\StockController::class, 'deliveries'])->name('deliveries');
+        Route::get('/deliveries/{stockDelivery}/invoice', [Inventory\StockController::class, 'invoiceFile'])->name('deliveries.invoice');
+        Route::get('/counts', [Inventory\StockController::class, 'counts'])->name('counts');
+        Route::get('/counts/{stockCount}', [Inventory\StockController::class, 'showCount'])->name('counts.show');
+        Route::get('/approvals', [Inventory\ApprovalController::class, 'index'])->name('approvals');
+
+        Route::middleware('can:inventory.manage')->group(function () {
+            Route::post('/items', [Inventory\CatalogueController::class, 'store'])->name('items.store');
+            Route::put('/items/{inventoryItem}', [Inventory\CatalogueController::class, 'update'])->name('items.update');
+            Route::post('/items/{inventoryItem}/variants', [Inventory\CatalogueController::class, 'storeVariant'])->name('variants.store');
+            Route::put('/variants/{itemVariant}', [Inventory\CatalogueController::class, 'updateVariant'])->name('variants.update');
+            Route::post('/categories', [Inventory\CatalogueController::class, 'storeCategory'])->name('categories.store');
+            Route::post('/suppliers', [Inventory\CatalogueController::class, 'storeSupplier'])->name('suppliers.store');
+            Route::post('/book-lists', [Inventory\CatalogueController::class, 'storeBookList'])->name('book-lists.store');
+            Route::delete('/book-lists/{bookList}', [Inventory\CatalogueController::class, 'destroyBookList'])->whereNumber('bookList')->name('book-lists.destroy');
+            Route::post('/deliveries', [Inventory\StockController::class, 'storeDelivery'])->name('deliveries.store');
+            Route::post('/stock-out', [Inventory\StockController::class, 'stockOut'])->name('stock-out');
+            Route::post('/counts', [Inventory\StockController::class, 'startCount'])->name('counts.store');
+            Route::put('/counts/{stockCount}', [Inventory\StockController::class, 'updateCount'])->name('counts.update');
+            Route::post('/counts/{stockCount}/close', [Inventory\StockController::class, 'closeCount'])->name('counts.close');
+        });
+
+        Route::middleware('can:inventory.approve')->group(function () {
+            Route::post('/deliveries/{stockDelivery}/pay', [Inventory\StockController::class, 'paySupplier'])->name('deliveries.pay');
+            Route::post('/approvals/{inventoryRequest}', [Inventory\ApprovalController::class, 'decide'])->name('approvals.decide');
+            Route::post('/cash', [Inventory\ApprovalController::class, 'reconcile'])->name('cash.reconcile');
+        });
+    });
+
+    // Milestone 8: the store counter (orders, pickup, counter sales)
+    Route::middleware(['module:inventory'])->prefix('store')->name('store.')->group(function () {
+        Route::get('/orders', [Inventory\OrderController::class, 'index'])->name('orders');
+        Route::get('/orders/{storeOrder}', [Inventory\OrderController::class, 'show'])->name('orders.show');
+        Route::post('/orders/{storeOrder}/refund', [Inventory\OrderController::class, 'refund'])->name('orders.refund');
+        Route::middleware('can:store.pickup')->group(function () {
+            Route::get('/pickup', [Inventory\PickupController::class, 'show'])->name('pickup');
+            Route::post('/pickup/sync', [Inventory\PickupController::class, 'sync'])->middleware('throttle:60,1')->name('pickup.sync');
+            Route::post('/orders/{storeOrder}/payment', [Inventory\OrderController::class, 'recordPayment'])->name('orders.payment');
+            Route::post('/orders/{storeOrder}/collect', [Inventory\OrderController::class, 'collect'])->name('orders.collect');
+            Route::post('/orders/{storeOrder}/cancel', [Inventory\OrderController::class, 'cancel'])->name('orders.cancel');
+        });
+        Route::middleware('can:inventory.manage')->group(function () {
+            Route::get('/counter', [Inventory\OrderController::class, 'counter'])->name('counter');
+            Route::post('/counter', [Inventory\OrderController::class, 'counterSale'])->name('counter.store');
         });
     });
 

@@ -1,8 +1,8 @@
 // FigureEdu service worker: network first; if the network fails, serve the
 // last copy of a page that works offline (register and score grid) and the
 // built assets. Nothing else is cached, so private pages are not kept.
-const CACHE = 'figureedu-v1';
-const OFFLINE_PAGES = [/^\/attendance\/[^/]+$/, /^\/results\/grid\//];
+const CACHE = 'figureedu-v2';
+const OFFLINE_PAGES = [/^\/attendance\/[^/]+$/, /^\/results\/grid\//, /^\/store\/pickup$/];
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(

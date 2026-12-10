@@ -104,7 +104,7 @@ class DatabaseSeeder extends Seeder
         $school = $provisioner->provision([
             'name' => 'Demo Academy Abuja',
             'slug' => 'demo',
-            'plan' => 'plus',
+            'plan' => 'complete',
             'email' => 'info@demoacademy.test',
             'phone' => '+2348030000000',
             'address' => 'Plot 12, Gwarinpa, Abuja',
@@ -132,5 +132,6 @@ class DatabaseSeeder extends Seeder
         $this->call(DemoSchoolSeeder::class);
         $this->goLiveDemo($school, $current);
         $this->assistantDemo($school, $current);
+        $current->run($school, fn () => $this->call(StoreDemoSeeder::class));
     }
 }

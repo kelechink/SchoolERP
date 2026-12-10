@@ -21,6 +21,12 @@
         <p class="bg-white rounded-lg p-4 text-sm">No children are linked to this phone number. Please contact the school.</p>
     @endforelse
 
+    @if ($currentSchool->hasModule('inventory') && $children->isNotEmpty())
+        <a href="{{ route('portal.store') }}" class="block bg-white rounded-lg shadow-sm p-4 hover:ring-2 ring-indigo-200">
+            <span class="font-medium">School store</span><span class="block text-sm text-gray-600">Books, uniforms and supplies for your child's class. Pay online and collect at school.</span>
+        </a>
+    @endif
+
     @if ($messages->isNotEmpty())
         <section class="bg-white rounded-lg shadow-sm p-4" data-tour="school-messages">
             <h2 class="font-medium mb-2">Recent messages from the school</h2>

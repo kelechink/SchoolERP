@@ -188,7 +188,7 @@ class DemoSchoolSeeder extends Seeder
         // Non-teaching staff without logins.
         foreach ([['Mr.', 'Aliyu', 'Shehu', 'Driver', 'Transport'], ['Mr.', 'Peter', 'Okoro', 'Security', 'Facilities'],
             ['Mrs.', 'Rose', 'Eze', 'Cleaner', 'Facilities'], ['Mr.', 'Hassan', 'Garba', 'Storekeeper', 'Store']] as [$t, $f, $l, $j, $d]) {
-            $make($t, $f, $l, $j, $d);
+            $make($t, $f, $l, $j, $d, $j === 'Storekeeper' ? ['storekeeper'] : []);
         }
 
         return $teachers;

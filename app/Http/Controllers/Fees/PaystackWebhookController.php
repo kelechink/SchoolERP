@@ -7,8 +7,10 @@ use App\Models\DedicatedAccount;
 use App\Models\Payment;
 use App\Models\PlatformInvoice;
 use App\Models\School;
+use App\Models\StoreOrder;
 use App\Models\WebhookEvent;
 use App\Services\Fees\PaymentRecorder;
+use App\Services\Inventory\SchoolStore;
 use App\Services\Payments\Paystack;
 use App\Services\Platform\PlatformBilling;
 use App\Support\Tenancy\CurrentSchool;
@@ -56,6 +58,14 @@ class PaystackWebhookController extends Controller
                 $billing->markPaid($platformInvoice, $reference);
             }
             $log->update(['outcome' => 'platform_invoice', 'school_id' => $platformInvoice->school_id]);
+
+            return response()->json(['status' => 'ok']);
+        }
+
+        // A parent paying for a school store order.
+        if ($storeOrder = StoreOrder::withoutGlobalScope(SchoolScope::class)->where('reference', $reference)->first()) {
+            $current->run(School::findOrFail($storeOrder->school_id), fn () => app(SchoolStore::class)->confirmOnline($reference, (int) $data['amount'], $data));
+            $log->update(['outcome' => 'store_order', 'school_id' => $storeOrder->school_id]);
 
             return response()->json(['status' => 'ok']);
         }

@@ -93,6 +93,8 @@ return [
         'fee_reminder' => ['name' => 'Fee reminder', 'body' => 'Dear parent, {student} has an outstanding fee balance of {balance} at {school}.{instalment} Pay securely here: {link}. Reply STOP to stop reminders.'],
         'receipt' => ['name' => 'Payment receipt', 'body' => 'Payment received: {amount} for {student}, receipt {receipt}. Balance: {balance}. Thank you. {school}'],
         'results' => ['name' => 'Results published', 'body' => '{student}\'s {term} results are ready. Log in to see them: {link} {school}'],
+        'store_receipt' => ['name' => 'Store order paid', 'body' => 'Order {order} paid: {amount}. Pickup code {code}: show it at the school store to collect {student}\'s items. {school}'],
+        'store_collected' => ['name' => 'Store order collected', 'body' => 'Order {order} was {status}. Thank you. {school}'],
         'assignment' => ['name' => 'New assignment', 'body' => 'New {subject} assignment for {student}: {title}{due}. {school}'],
     ],
 

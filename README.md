@@ -503,3 +503,75 @@ the principal) and a morning summary. Sign in as `principal@demo.test` and
 open "Parent inbox".
 
 **Tests**: `tests/Feature/Assistant`.
+
+## Milestone 8: Inventory and school store
+
+Complete plan (`inventory` module). Staff side at `/inventory` and
+`/store`; parents at `/parent/store`.
+
+**Inventory** (`inventory.view`; changes need `inventory.manage`)
+
+- Items by category (textbooks, uniforms, sportswear, stationery,
+  utilities and consumables), with variants for size, class or colour,
+  cost, selling price, SKU, reorder level, shelf location and a photo.
+- Stock in: deliveries from suppliers with quantity, cost, the supplier's
+  invoice (PDF or photo) and what is still owed. The bursar records
+  supplier payments.
+- Stock out: damages and write-offs (with a reason), and issues to a
+  department or staff member, which leave the store only once the bursar
+  approves them.
+- Stocktakes: a snapshot of what the system expects, counts entered per
+  shelf, and on closing each difference is recorded as an adjustment.
+- Class book lists per term, checked against stock.
+- **Rules.** Stock on hand changes only through `StockLedger`. Each change
+  locks the row, refuses to go below zero, and writes a `stock_movements`
+  row with the user who made it. The columns are unsigned, so the database
+  refuses negative stock too. Price changes, refunds, issues to staff and
+  "add to fees" requests wait for `inventory.approve` (proprietor, bursar,
+  finance manager).
+
+**Proprietor view** (`/inventory`): stock on hand, book availability,
+inventory value, purchases and supplier debt, sales and collections
+(including pay-at-pickup takings by storekeeper and day), profit by item,
+category and term, usage by department, losses and alerts (low or out of
+stock, short for next term's book lists, slow movers, paid orders not
+collected after 14 days). The views can be filtered by category, class and
+dates. Numbers link to the movements behind them, and every view exports to
+Excel and PDF.
+
+**School store** (parent portal)
+
+1. The parent sees their child's class book list first, then the items
+   for that class (class-specific variants only show for it).
+2. They pay online (Paystack; the webhook and the callback both confirm
+   it, once), pay at pickup (the items are held for 7 days), or ask for the
+   order to go on the term's fees invoice (the bursar approves, and a line
+   is added to the invoice). Online orders are held for an hour while the
+   parent pays. `figureedu:store-holds` (hourly) releases holds that ran
+   out.
+3. A paid order gets a pickup code and QR code, and a WhatsApp/SMS receipt
+   is sent.
+4. At the **pickup desk** (`/store/pickup`, `store.pickup`) the storekeeper
+   scans the QR code (on phones whose browser can read QR codes) or types
+   the code, takes payment if it is due, and hands over all or part of the
+   order. The page works offline: that day's orders are on the phone, each
+   hand-over is queued and synced once, and on the phone a code that has
+   been used is refused at once. Stock falls on collection, and the parent
+   is told.
+5. A pickup code works until everything on the order has been collected;
+   after that it is refused.
+
+Counter sales (`/store/counter`) are for children buying in person. Store
+cash is reconciled daily by the bursar against each storekeeper's takings
+(`/inventory/approvals`). The storekeeper role sees only the store and
+inventory. The back office sees only how many orders a school has had
+(health page), not stock values or sales.
+
+**Demo data**: textbooks for JSS 1 to 3 with book lists, uniforms in four
+sizes, sportswear, stationery and consumables. There is a part-paid
+delivery and parent orders in every state, with one uncollected after 14
+days. There are also counter sales today, chalk issued to Sciences, a
+damaged shirt and a price change waiting for the bursar. Storekeeper login:
+`hassan.garba@demo.test`. The demo school is now on the Complete plan.
+
+**Tests**: `tests/Feature/Inventory`.

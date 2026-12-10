@@ -4,7 +4,7 @@
 @endphp
 <x-page title="School health" width="max-w-full">
     <p class="text-sm text-gray-600">Last login by role, scores entered against what is expected this term, fees collected against invoiced, open requests and days since the last visit. Red means it needs a call.</p>
-    <x-table :headers="['School', ...array_map(fn ($r) => 'Last login: '.str_replace('_', ' ', $r), $roles), 'Score sheets started', 'Fees collected', 'Open tickets', 'Parent handovers', 'Since visit']">
+    <x-table :headers="['School', ...array_map(fn ($r) => 'Last login: '.str_replace('_', ' ', $r), $roles), 'Score sheets started', 'Fees collected', 'Open tickets', 'Parent handovers', 'Store orders (30 days)', 'Since visit']">
         @foreach ($rows as $r)
             @php($grids = $pct($r['grids']['started'], $r['grids']['expected']))
             @php($fees = $pct($r['fees']['collected'], $r['fees']['expected']))
@@ -19,6 +19,7 @@
                 <td @class(['p-3 whitespace-nowrap', 'text-red-700' => $fees !== null && $fees < 40])>{{ \App\Support\Money::format($r['fees']['collected']) }} / {{ \App\Support\Money::format($r['fees']['expected']) }}{{ $fees !== null ? " ({$fees}%)" : '' }}</td>
                 <td @class(['p-3', 'text-red-700' => $r['open_tickets'] > 0])>{{ $r['open_tickets'] }}</td>
                 <td class="p-3">{{ $r['open_handovers'] }}</td>
+                <td class="p-3">{{ $r['store_orders'] ?? '–' }}</td>
                 <td @class(['p-3', 'text-red-700' => $r['days_since_visit'] === null || $r['days_since_visit'] > 35])>{{ $r['days_since_visit'] === null ? 'no visit' : $r['days_since_visit'].' days' }}</td>
             </tr>
         @endforeach

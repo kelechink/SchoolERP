@@ -18,3 +18,6 @@ Schedule::command('figureedu:platform-billing')->dailyAt('09:00')->timezone('Afr
 
 // Milestone 7: assistant morning run before staff arrive (reminders wait for quiet hours to end).
 Schedule::command('figureedu:assistant-morning')->dailyAt('06:45')->timezone('Africa/Lagos')->withoutOverlapping();
+
+// Milestone 8: release stock held for store orders that were not paid in time.
+Schedule::command('figureedu:store-holds')->hourly()->withoutOverlapping();
