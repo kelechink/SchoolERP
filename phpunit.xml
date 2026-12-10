@@ -34,6 +34,8 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PAYSTACK_SECRET_KEY" value="sk_test_figureedu"/>
         <env name="PULSE_ENABLED" value="false"/>
+        <env name="PLATFORM_REQUIRE_2FA" value="false"/>
+        <env name="TWO_FACTOR_REQUIRED_DEFAULT" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
     </php>

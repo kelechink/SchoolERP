@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Security\TwoFactor;
+
 return [
     /*
     | The platform domain. Schools live at {slug}.{domain}; the Figuraid back
@@ -167,7 +169,18 @@ return [
     | Per-school settings and their defaults (stored in schools.settings).
     | These follow the PRD's open questions; each school can change them.
     */
+    /*
+    | Account security. Platform staff always need two-step sign-in in
+    | production; schools choose which roles must use it (finance roles by
+    | default). Both can be relaxed by env for local demos and tests.
+    */
+    'security' => [
+        'platform_two_factor' => (bool) env('PLATFORM_REQUIRE_2FA', true),
+        'support_minutes' => 30, // how long a support visit to a school lasts
+    ],
+
     'school_settings' => [
+        'two_factor_roles' => env('TWO_FACTOR_REQUIRED_DEFAULT', true) ? TwoFactor::RECOMMENDED_ROLES : [],
         'admission_prefix' => null,        // null = derived from the slug
         'staff_prefix' => 'STF',
         'positions_enabled' => true,       // class/subject positions on report cards

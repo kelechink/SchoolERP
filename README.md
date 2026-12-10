@@ -1192,3 +1192,51 @@ nursery and primary pupils, 5 staff) to the Demo Academy Group. Sign in as
 `proprietor@demo.test` / `password123` and use the Campus picker.
 
 Tests: `tests/Feature/GoLive/MultiCampusTest.php`.
+
+## Security: two-step sign-in, new-device alerts, signing out elsewhere
+
+Everyone signed in can open **Sign-in and security** from their user menu
+(`/account/security`). It works on school addresses and on the back office.
+
+### Two-step sign-in (authenticator app)
+
+After the password, the person types a 6-digit code from Google
+Authenticator, Microsoft Authenticator or Authy. Codes follow RFC 6238 and are
+checked against the RFC's own test values. Each code works once, so a code
+someone watched being typed can't be reused.
+
+- **Setup:** scan the QR code (or type the key), then enter a code to confirm.
+  Eight one-use **recovery codes** are shown once.
+- **Storage:** secrets are encrypted in the database. Recovery codes are kept
+  only as hashes.
+- **Lockout:** five wrong codes send the person back to the password step.
+- **Trusted devices:** ticking "Don't ask again on this device for 30 days"
+  stores a token tied to that browser. Copying the cookie to another browser
+  doesn't work.
+- **Lost phone:** anyone who can manage users can press **Reset (lost phone)**
+  on the person's user page. The reset is logged, and the person sets it up
+  again at their next sign-in.
+
+### Who must use it
+
+- **Platform staff:** always, when `PLATFORM_REQUIRE_2FA=true`. That is the
+  default in `.env.example`.
+- **School staff:** each school picks the roles on the security page. The
+  default (`TWO_FACTOR_REQUIRED_DEFAULT=true`) is proprietor, bursar, finance
+  manager and accountant.
+- **Enforcement:** someone in a required role is sent to the security page
+  until they turn it on.
+- **Demo:** the demo `.env` turns both off so you can explore freely.
+
+### New devices and signing out elsewhere
+
+- **New-device email:** each browser a person signs in from is remembered. The
+  first sign-in from a new one sends an email with the browser, time and
+  internet address, plus a link to the security page. The very first device
+  doesn't trigger an email.
+- **Where you're signed in:** the security page lists open sessions and known
+  devices.
+- **Sign out of all other devices:** needs the password. It ends every other
+  session, invalidates remember-me cookies and stops trusting all devices.
+
+Tests: `tests/Feature/Auth/TwoFactorTest.php`.

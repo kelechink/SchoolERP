@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
@@ -181,6 +182,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+    Route::post('/users/{user}/reset-two-factor', [SecurityController::class, 'reset'])->name('users.reset-two-factor');
 
     Route::get('/audit-log', AuditLogController::class)->name('audit.index');
 
