@@ -588,6 +588,18 @@ damaged shirt and a price change waiting for the bursar. Storekeeper login:
   - Upload up to 200 files at once, each named by admission number. `GHS-2026-0001.jpg`, `GHS_2026_0001.jpg` and `ghs-2026-0001.jpg` all match `GHS/2026/0001`. Files that match nobody are listed back to you.
   - On photo day, pick a class and tap each child's tile to take a photo with the phone camera. The photo is shrunk to 600 px in the browser before upload, and the old photo is deleted.
 
+## Lesson planning: schemes of work and weekly lesson notes
+
+Teaching staff plan in two layers, both under **Lesson plans** (`/schemes-of-work` and `/lesson-notes`):
+
+- **Termly scheme of work.** One scheme per class and subject per term, written by the teacher who teaches it.
+  - It covers one row per week (topic, objectives, resources). The number of weeks comes from the term's start and end dates.
+  - Teachers can start from last session's approved scheme for the same term, then edit it.
+  - "Submit for approval" sends it to the reviewer. Once approved it can no longer be edited. A returned scheme comes back with the reviewer's note, and the teacher fixes and resubmits it.
+- **Weekly lesson notes.** When a teacher picks the class, subject and week, the topic and objectives fill in from the approved scheme for that week. Each note records its scheme week, and the review screen shows what was planned beside what was written.
+- **Who approves.** The head of the teacher's department (Staff → Departments → head) reviews both schemes and weekly notes for their department. The principal or anyone with `lesson_notes.review` can review any of them. Nobody can approve their own.
+- **Demo:** the seeded school has two approved schemes and one waiting for review.
+
 ## Milestone 9: Bus tracking (add-on)
 
 Bus tracking is an add-on module (`bus_tracking`), switched on per school in the back office. It costs ₦15,000 per active bus per term (`figureedu.billing.bus_per_term_kobo`). This is added to the school's FigureEdu invoice as an add-on line, and the founding discount does not apply to it.

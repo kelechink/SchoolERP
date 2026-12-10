@@ -1,19 +1,37 @@
-<x-page title="Lesson notes" width="max-w-5xl">
+<x-page title="Weekly lesson notes" width="max-w-5xl">
+    @include('lesson-notes._tabs')
     @if ($pairs->isNotEmpty())
-        <x-card title="Submit a lesson note">
-            <form method="POST" action="{{ route('lesson-notes.store') }}" class="space-y-3">
+        <x-card title="Submit a lesson note" subtitle="The topic and objectives come from your approved scheme of work for that week; change them if the class is ahead or behind.">
+            <form method="POST" action="{{ route('lesson-notes.store') }}" class="space-y-3"
+                x-data="noteForm(@js($plan), @js($termStart), @js($pairs->keys()->first()), @js(now()->startOfWeek()->toDateString()))" x-init="fill()">
                 @csrf
                 <div class="grid sm:grid-cols-2 gap-3">
-                    <x-select name="pair" label="Class and subject" :options="$pairs->all()" />
-                    <x-field name="week_starting" label="Week starting" type="date" :value="now()->startOfWeek()->toDateString()" required />
+                    <x-select name="pair" label="Class and subject" :options="$pairs->all()" x-model="pair" x-on:change="fill()" />
+                    <x-field name="week_starting" label="Week starting" type="date" :value="now()->startOfWeek()->toDateString()" x-model="week" x-on:change="fill()" required />
                 </div>
-                <x-field name="topic" label="Topic" required />
-                <x-field name="objectives" label="Objectives" type="textarea" />
+                <p class="text-sm" :class="planned ? 'text-green-700' : 'text-gray-500'" x-text="planned ? 'Week ' + weekNo + ' of your scheme: ' + planned.topic : (weekNo ? 'Week ' + weekNo + ': no approved scheme of work for this class yet.' : '')"></p>
+                <x-field name="topic" label="Topic" x-model="topic" required />
+                <x-field name="objectives" label="Objectives" type="textarea" x-model="objectives" />
                 <x-field name="content" label="Lesson plan" type="textarea" required />
                 <x-primary-button>Submit</x-primary-button>
             </form>
         </x-card>
     @endif
+    @push('scripts')
+    <script>
+        function noteForm(plan, termStart, pair, week) {
+            return {
+                plan, pair, week, topic: '', objectives: '', planned: null, weekNo: null,
+                fill() {
+                    this.weekNo = termStart && this.week ? Math.floor((new Date(this.week) - new Date(termStart)) / 6048e5) + 1 : null;
+                    const p = (this.plan[this.pair] || {})[this.weekNo] || null;
+                    if (p && (!this.topic || this.planned)) { this.topic = p.topic; this.objectives = p.objectives || ''; }
+                    this.planned = p;
+                },
+            };
+        }
+    </script>
+    @endpush
     @if ($reviewer)
         <form method="GET" class="flex gap-2"><x-select name="status" :options="['submitted' => 'Waiting for review', 'approved' => 'Approved', 'returned' => 'Returned']" placeholder="All" :value="request('status')" onchange="this.form.submit()" /></form>
     @endif

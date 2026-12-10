@@ -429,6 +429,11 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/lesson-notes/{note}', [StaffArea\LessonNoteController::class, 'show'])->name('lesson-notes.show');
         Route::put('/lesson-notes/{note}', [StaffArea\LessonNoteController::class, 'update'])->name('lesson-notes.update');
         Route::post('/lesson-notes/{note}/review', [StaffArea\LessonNoteController::class, 'review'])->name('lesson-notes.review');
+        Route::get('/schemes-of-work', [StaffArea\SchemeOfWorkController::class, 'index'])->name('schemes.index');
+        Route::post('/schemes-of-work', [StaffArea\SchemeOfWorkController::class, 'store'])->middleware('can:lesson_notes.submit')->name('schemes.store');
+        Route::get('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'show'])->name('schemes.show');
+        Route::put('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'update'])->name('schemes.update');
+        Route::post('/schemes-of-work/{scheme}/review', [StaffArea\SchemeOfWorkController::class, 'review'])->name('schemes.review');
     });
 
     // Milestone 6: term close and promotion

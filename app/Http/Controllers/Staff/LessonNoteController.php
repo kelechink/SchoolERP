@@ -4,30 +4,50 @@ namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
 use App\Models\LessonNote;
+use App\Models\SchemeOfWork;
 use App\Models\Staff;
-use App\Models\TeacherAssignment;
+use App\Models\Term;
+use App\Services\Teaching\LessonPlanning;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
-/** Weekly lesson notes: teachers submit, the principal approves or returns with a note. */
+/**
+ * Weekly lesson notes: teachers submit one per class, subject and week; the
+ * head of their department or the principal approves it or returns it with
+ * a note. The week's topic comes from the approved scheme of work.
+ */
 class LessonNoteController extends Controller
 {
+    public function __construct(private LessonPlanning $planning) {}
+
     public function index(Request $request): View
     {
         $me = Staff::where('user_id', $request->user()->id)->first();
-        $reviewer = $request->user()->can('lesson_notes.review');
+        $reviewer = $this->planning->isReviewer($request->user());
+        $term = Term::current();
+        $pairs = $this->planning->pairs($me);
+
+        // Approved scheme topics, so the form can fill in this week's topic.
+        $plan = $term && $me ? SchemeOfWork::with('weeks')->where(['term_id' => $term->id, 'status' => 'approved'])->get()
+            ->filter(fn ($s) => $pairs->has($s->school_class_id.'|'.$s->subject_id))
+            ->mapWithKeys(fn ($s) => [$s->school_class_id.'|'.$s->subject_id => $s->weeks->mapWithKeys(fn ($w) => [$w->week => ['topic' => $w->topic, 'objectives' => $w->objectives]])]) : collect();
+
+        $notes = LessonNote::with(['staff', 'schoolClass', 'subject'])
+            ->where(function ($q) use ($me, $reviewer, $request) {
+                $q->where('staff_id', $me?->id ?? 0);
+                if ($reviewer) {
+                    $q->orWhere(fn ($r) => $this->planning->reviewable($r, $request->user()));
+                }
+            })
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->latest('week_starting')->latest('id')->paginate(30)->withQueryString();
 
         return view('lesson-notes.index', [
-            'me' => $me,
-            'pairs' => $me ? TeacherAssignment::with(['classArm.schoolClass', 'subject'])->where('staff_id', $me->id)->get()
-                ->unique(fn ($t) => $t->classArm->school_class_id.'|'.$t->subject_id)
-                ->mapWithKeys(fn ($t) => [$t->classArm->school_class_id.'|'.$t->subject_id => $t->classArm->schoolClass->name.' · '.$t->subject->name]) : collect(),
-            'notes' => LessonNote::with(['staff', 'schoolClass', 'subject'])
-                ->when(! $reviewer, fn ($q) => $q->where('staff_id', $me?->id ?? 0))
-                ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-                ->latest('week_starting')->latest('id')->paginate(30)->withQueryString(),
-            'reviewer' => $reviewer,
+            'me' => $me, 'pairs' => $pairs, 'notes' => $notes, 'reviewer' => $reviewer, 'plan' => $plan,
+            'term' => $term, 'thisWeek' => $term ? $this->planning->weekOf($term, now()) : null,
+            'termStart' => $term?->starts_on?->startOfWeek()->toDateString(),
         ]);
     }
 
@@ -41,13 +61,14 @@ class LessonNoteController extends Controller
             'objectives' => ['nullable', 'string', 'max:2000'],
             'content' => ['required', 'string', 'max:20000'],
         ]);
-        [$classId, $subjectId] = array_map('intval', explode('|', $data['pair']) + [0, 0]);
-        abort_unless(TeacherAssignment::where(['staff_id' => $me->id, 'subject_id' => $subjectId])
-            ->whereHas('classArm', fn ($q) => $q->where('school_class_id', $classId))->exists(), 403);
+        abort_unless($this->planning->pairs($me)->has($data['pair']), 403);
+        [$classId, $subjectId] = array_map('intval', explode('|', $data['pair']));
+        $term = Term::current();
 
         LessonNote::create([
             'staff_id' => $me->id, 'school_class_id' => $classId, 'subject_id' => $subjectId,
-            'week_starting' => $data['week_starting'], 'topic' => $data['topic'], 'objectives' => $data['objectives'] ?? null,
+            'week_starting' => $data['week_starting'], 'week_no' => $term ? $this->planning->weekOf($term, Carbon::parse($data['week_starting'])) : null,
+            'topic' => $data['topic'], 'objectives' => $data['objectives'] ?? null,
             'content' => $data['content'], 'status' => 'submitted',
         ]);
 
@@ -56,14 +77,19 @@ class LessonNoteController extends Controller
 
     public function show(Request $request, LessonNote $note): View
     {
-        abort_unless($request->user()->can('lesson_notes.review') || $note->staff->user_id === $request->user()->id, 403);
+        $note->load(['staff', 'schoolClass', 'subject', 'reviewer']);
+        abort_unless($note->staff->user_id === $request->user()->id || $this->planning->canReview($request->user(), $note->staff), 403);
+        $term = Term::current();
+        $planned = $term && $note->week_no ? SchemeOfWork::where(['term_id' => $term->id, 'school_class_id' => $note->school_class_id, 'subject_id' => $note->subject_id])
+            ->first()?->weeks()->where('week', $note->week_no)->first() : null;
 
-        return view('lesson-notes.show', ['note' => $note->load(['staff', 'schoolClass', 'subject', 'reviewer'])]);
+        return view('lesson-notes.show', ['note' => $note, 'planned' => $planned,
+            'canReview' => $note->status === 'submitted' && $this->planning->canReview($request->user(), $note->staff)]);
     }
 
     public function review(Request $request, LessonNote $note): RedirectResponse
     {
-        abort_unless($request->user()->can('lesson_notes.review'), 403);
+        abort_unless($note->status === 'submitted' && $this->planning->canReview($request->user(), $note->staff), 403);
         $data = $request->validate(['status' => ['required', 'in:approved,returned'], 'review_note' => ['nullable', 'required_if:status,returned', 'string', 'max:2000']]);
         $note->update($data + ['reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
 

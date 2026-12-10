@@ -19,6 +19,7 @@ use App\Models\LeaveRequest;
 use App\Models\LessonNote;
 use App\Models\Message;
 use App\Models\Payment;
+use App\Models\SchemeOfWork;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Score;
@@ -395,6 +396,18 @@ class DemoSchoolSeeder extends Seeder
                     'content' => "Introduction (10 min): recap of last week.\nPresentation (20 min): worked examples on the board.\nEvaluation (10 min): five short questions.",
                     'status' => $status, 'review_note' => $status === 'returned' ? 'Please add a class activity and the instructional materials.' : null,
                     'reviewed_at' => $status === 'submitted' ? null : $now]);
+            }
+        }
+
+        // Schemes of work: two approved, one waiting for the head of department.
+        $term = Term::current();
+        foreach ($teaching->unique(fn ($t) => $t->classArm->school_class_id.'|'.$t->subject_id)->take(3)->values() as $i => $t) {
+            $list = $topics[$t->subject->name];
+            $scheme = SchemeOfWork::firstOrCreate(['term_id' => $term->id, 'school_class_id' => $t->classArm->school_class_id, 'subject_id' => $t->subject_id],
+                ['staff_id' => $t->staff_id, 'status' => $i < 2 ? 'approved' : 'submitted', 'reviewed_at' => $i < 2 ? $now : null]);
+            foreach (range(1, 12) as $week) {
+                $topic = $week === 12 ? 'Revision and examination' : $list[($week - 1) % 3].($week > 3 ? ' (continued)' : '');
+                $scheme->weeks()->firstOrCreate(['week' => $week], ['topic' => $topic, 'objectives' => 'Pupils should be able to explain and apply '.strtolower($list[($week - 1) % 3]).'.']);
             }
         }
 

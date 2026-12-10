@@ -1,11 +1,12 @@
 <x-page :title="$note->topic" width="max-w-3xl">
     <x-card>
         <p class="text-sm text-gray-600">{{ $note->staff->fullName() }} · {{ $note->schoolClass->name }} · {{ $note->subject->name }} · week of {{ $note->week_starting->format('j M Y') }}</p>
+        @if ($planned)<p class="mt-2 rounded bg-gray-50 p-2 text-sm">Scheme of work, week {{ $note->week_no }}: <span class="font-medium">{{ $planned->topic }}</span></p>@endif
         @if ($note->objectives)<h3 class="font-medium mt-3">Objectives</h3><p class="whitespace-pre-line text-sm">{{ $note->objectives }}</p>@endif
         <h3 class="font-medium mt-3">Lesson plan</h3><p class="whitespace-pre-line text-sm">{{ $note->content }}</p>
         @if ($note->review_note)<p class="mt-3 rounded bg-amber-50 p-2 text-sm">Review: {{ $note->review_note }} — {{ $note->reviewer?->name }}</p>@endif
     </x-card>
-    @if ($note->status === 'submitted' && auth()->user()->can('lesson_notes.review'))
+    @if ($canReview)
         <x-card title="Review">
             <form method="POST" action="{{ route('lesson-notes.review', $note) }}" class="space-y-3">
                 @csrf

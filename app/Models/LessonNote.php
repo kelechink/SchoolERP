@@ -11,7 +11,7 @@ class LessonNote extends Model
 {
     use BelongsToSchool, HasPublicUlid;
 
-    protected $fillable = ['staff_id', 'school_class_id', 'subject_id', 'week_starting', 'topic', 'objectives', 'content', 'status', 'reviewed_by', 'reviewed_at', 'review_note'];
+    protected $fillable = ['staff_id', 'school_class_id', 'subject_id', 'week_starting', 'week_no', 'topic', 'objectives', 'content', 'status', 'reviewed_by', 'reviewed_at', 'review_note'];
 
     protected function casts(): array
     {

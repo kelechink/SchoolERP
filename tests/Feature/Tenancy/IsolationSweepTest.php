@@ -34,6 +34,7 @@ use App\Models\PlatformInvoice;
 use App\Models\ReportBatch;
 use App\Models\ResultPublication;
 use App\Models\ResultSummary;
+use App\Models\SchemeOfWork;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -113,6 +114,7 @@ class IsolationSweepTest extends TestCase
             'busAssignment' => fn () => (string) BusAssignment::first()?->id,
             'bus' => fn () => Bus::first(),
             'busTrip' => fn () => BusTrip::first(),
+            'scheme' => fn () => SchemeOfWork::first(),
             'stockCount' => fn () => StockCount::first(),
             'inventoryRequest' => fn () => InventoryRequest::first(),
             'bookList' => fn () => (string) ClassBookList::first()?->id,
@@ -147,6 +149,7 @@ class IsolationSweepTest extends TestCase
             Assignment::create(['class_arm_id' => $arm->id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'title' => 'B work', 'attachment_path' => 'x.pdf', 'attachment_name' => 'x.pdf']);
             LeaveRequest::create(['staff_id' => $teacher->id, 'type' => 'sick', 'starts_on' => today(), 'ends_on' => today()]);
             LessonNote::create(['staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'week_starting' => today(), 'topic' => 'B', 'content' => 'B']);
+            SchemeOfWork::create(['term_id' => Term::current()->id, 'staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id]);
             MessageOptOut::create(['phone' => '+2348030000001']);
             // Milestone 6: a support ticket with a message, a visit and a FigureEdu invoice.
             $ticket = SupportTicket::create(['subject' => 'B help', 'category' => 'other']);
