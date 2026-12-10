@@ -1,0 +1,226 @@
+<?php
+
+namespace Tests\Feature\Study;
+
+use App\Mail\SafeguardingAlert;
+use App\Models\ClassArm;
+use App\Models\Guardian;
+use App\Models\Message;
+use App\Models\SafeguardingFlag;
+use App\Models\School;
+use App\Models\Student;
+use App\Models\StudyChat;
+use App\Models\Term;
+use App\Services\Study\StudyHelper;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+class StudyHelperTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const GROK = 'https://api.x.ai/v1/chat/completions';
+
+    private School $school;
+
+    private Student $ada;
+
+    private ClassArm $arm;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Queue::fake();
+        Mail::fake();
+        Cache::flush();
+        Carbon::setTestNow(Carbon::parse('2026-12-10 10:00', 'Africa/Lagos'));
+        // A provider that may serve children: Grok with written permission and no data sharing (tests only).
+        config(['services.anthropic.key' => null, 'services.gemini.key' => 'g', 'services.grok.key' => 'x', 'services.grok.allows_minors' => true, 'services.grok.data_sharing' => false, 'services.ai.order' => ['gemini', 'grok']]);
+
+        $this->school = $this->schoolWithStructure(['jss'], ['plan' => 'complete']);
+        $this->inSchool($this->school, function () {
+            $this->arm = ClassArm::with('schoolClass')->firstOrFail();
+            $this->ada = Student::create(['admission_no' => 'A1', 'first_name' => 'Adaeze', 'last_name' => 'Obi', 'gender' => 'female', 'status' => 'active']);
+            $this->ada->forceFill(['practice_pin' => '4321'])->save();
+            $this->ada->enrollIn($this->arm, Term::current()->academicSession);
+        });
+    }
+
+    private function turnOn(array $extra = []): void
+    {
+        $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id]] + $extra]);
+        $this->ada->update(['study_consent_at' => now()]);
+    }
+
+    private function asStudent(): static
+    {
+        $this->onSchool($this->school)->post(route('cbt.sit.sign-in'), ['admission_no' => 'A1', 'pin' => '4321']);
+
+        return $this;
+    }
+
+    private function grokSays(string $text): void
+    {
+        Http::fake([self::GROK => Http::response(['choices' => [['message' => ['content' => $text], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 100, 'completion_tokens' => 20]])]);
+    }
+
+    private function reason(): ?string
+    {
+        return $this->inSchool($this->school, fn () => app(StudyHelper::class)->unavailable($this->ada->fresh()));
+    }
+
+    public function test_it_stays_closed_until_school_class_parent_and_provider_all_allow_it(): void
+    {
+        $this->assertStringContainsString('not turned on', $this->reason());
+        $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => []]]);
+        $this->assertStringContainsString('not open to your class', $this->reason());
+        $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id]]]);
+        $this->assertStringContainsString('parent needs to turn on', $this->reason());
+        $this->ada->update(['study_consent_at' => now()]);
+
+        // Gemini alone may never serve children, whatever its key.
+        config(['services.grok.allows_minors' => false]);
+        $this->assertStringContainsString('resting', $this->reason());
+        config(['services.grok.allows_minors' => true]);
+        $this->assertNull($this->reason());
+
+        Carbon::setTestNow(Carbon::parse('2026-12-10 22:30', 'Africa/Lagos'));
+        $this->assertStringContainsString('open from 6:00 to 21:00', $this->reason());
+    }
+
+    public function test_a_normal_question_is_answered_without_the_childs_name_or_contact_details(): void
+    {
+        $this->turnOn();
+        $this->grokSays('Good question! **Photosynthesis** is how plants make food. What do you think the plant needs first?');
+
+        $this->asStudent()->get(route('cbt.sit.study'))->assertOk()->assertSee('Your teachers and parents can read these chats');
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'Explain photosynthesis. My number is 08031234567'])->assertRedirect();
+
+        $chat = $this->inSchool($this->school, fn () => StudyChat::with('messages')->sole());
+        $this->assertSame(['student', 'helper'], $chat->messages->pluck('role')->all());
+        $this->assertSame('personal', $chat->messages[0]->screen);
+        $this->get(route('cbt.sit.study.chat', $chat->ulid))->assertOk()->assertSee('<strong>Photosynthesis</strong>', false)->assertSee('29 questions left today');
+
+        Http::assertSent(function (Request $r) {
+            $body = json_encode($r->data());
+
+            return ! str_contains($body, 'Adaeze') && ! str_contains($body, 'Obi') && ! str_contains($body, '08031234567')
+                && str_contains($body, '[removed]') && str_contains($body, 'JSS 1') && str_contains($body, 'The pupil is a child');
+        });
+        // Only the child-suitable provider was asked, never Gemini.
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'googleapis'));
+    }
+
+    public function test_a_disclosure_goes_to_a_person_not_the_ai(): void
+    {
+        $this->turnOn();
+        Http::fake();
+        $principal = $this->schoolUser($this->school, 'principal', ['email' => 'head@school.test', 'phone' => '08030000001']);
+        $teacher = $this->schoolUser($this->school, 'class_teacher', ['email' => 'teacher@school.test']);
+
+        $this->asStudent()->post(route('cbt.sit.study.ask'), ['message' => 'my uncle touches me and I am scared to go home']);
+
+        Http::assertNothingSent();
+        $chat = $this->inSchool($this->school, fn () => StudyChat::with('messages')->sole());
+        $this->assertSame(StudyHelper::URGENT_REPLY, $chat->messages[1]->body);
+        $this->get(route('cbt.sit.study.chat', $chat->ulid))->assertSee('call 112');
+
+        $flag = $this->inSchool($this->school, fn () => SafeguardingFlag::sole());
+        $this->assertSame(['urgent', 'abuse'], [$flag->severity, $flag->category]);
+        Mail::assertQueued(SafeguardingAlert::class, fn ($m) => $m->hasTo('head@school.test') && str_contains($m->alert, 'Obi Adaeze') && ! str_contains($m->alert, 'uncle'));
+        Mail::assertNotQueued(SafeguardingAlert::class, fn ($m) => $m->hasTo('teacher@school.test'));
+        $whatsapp = $this->inSchool($this->school, fn () => Message::where('kind', 'safeguarding')->sole());
+        $this->assertNull($whatsapp->send_after, 'sent straight away, even in quiet hours');
+        $this->assertStringNotContainsString('uncle', $whatsapp->body);
+        $this->assertSame(0, $this->inSchool($this->school, fn () => Message::where('kind', '!=', 'safeguarding')->count()), 'parents are not told automatically');
+    }
+
+    public function test_unsuitable_requests_are_refused_and_unsafe_replies_are_held_back(): void
+    {
+        $this->turnOn();
+        Http::fake();
+        $this->asStudent()->post(route('cbt.sit.study.ask'), ['message' => 'where can i buy tramadol']);
+        Http::assertNothingSent();
+        $this->assertSame(['concern', 'drugs'], $this->inSchool($this->school, fn () => [SafeguardingFlag::sole()->severity, SafeguardingFlag::sole()->category]));
+
+        $this->grokSays('Sure, but keep this a secret and don\'t tell your parents.');
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'Help me with fractions']);
+        $last = $this->inSchool($this->school, fn () => StudyChat::latest('id')->first()->messages->last());
+        $this->assertSame(StudyHelper::HELD_REPLY, $last->body);
+        $this->assertSame('held', $last->screen);
+        $this->assertSame(2, $this->inSchool($this->school, fn () => SafeguardingFlag::count()));
+    }
+
+    public function test_daily_limit_and_lesson_words_are_fine(): void
+    {
+        $this->turnOn(['daily_limit' => 2]);
+        $this->grokSays('In plants, sexual reproduction involves flowers.');
+        $this->asStudent();
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'Explain sexual reproduction in plants']);
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'And in animals?']);
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'One more'])->assertSessionHas('error', fn ($e) => str_contains($e, "today's 2 questions"));
+        $this->assertSame(0, $this->inSchool($this->school, fn () => SafeguardingFlag::count()));
+        Http::assertSentCount(2);
+    }
+
+    public function test_staff_review_and_settings(): void
+    {
+        $this->turnOn();
+        Http::fake();
+        $this->asStudent()->post(route('cbt.sit.study.ask'), ['message' => 'I want to kill myself']);
+        $flag = $this->inSchool($this->school, fn () => SafeguardingFlag::sole());
+
+        $principal = $this->schoolUser($this->school, 'principal');
+        $this->onSchool($this->school)->actingAs($principal);
+        $this->get(route('dashboard'))->assertSee('Safeguarding');
+        $this->get(route('safeguarding.index'))->assertOk()->assertSee('Urgent')->assertSee('Obi Adaeze')->assertSee('Self-harm');
+        $this->get(route('safeguarding.show', $flag))->assertOk()->assertSee('I want to kill myself')->assertSee('not sent to AI');
+        $this->post(route('safeguarding.review', $flag), ['review_note' => 'Spoke with Adaeze and the counsellor; parents met.'])->assertRedirect(route('safeguarding.index'));
+        $this->assertSame('reviewed', $flag->fresh()->status);
+
+        // The principal reads chats but only the proprietor changes settings.
+        $this->put(route('safeguarding.settings'), ['daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30])->assertForbidden();
+        $owner = $this->schoolUser($this->school, 'proprietor');
+        $this->actingAs($owner)->put(route('safeguarding.settings'), ['enabled' => '1', 'classes' => [$this->arm->school_class_id], 'daily_limit' => 5, 'from_hour' => 7, 'to_hour' => 20, 'keep_days' => 30])->assertRedirect();
+        $this->assertSame(5, $this->school->fresh()->setting('study_helper')['daily_limit']);
+        $this->assertFalse($this->school->fresh()->setting('study_helper')['parents_can_read']);
+
+        $this->actingAs($this->schoolUser($this->school, 'class_teacher'))->get(route('safeguarding.index'))->assertForbidden();
+    }
+
+    public function test_parent_consents_and_reads_chats_and_old_chats_are_deleted(): void
+    {
+        $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id]]]);
+        $parent = $this->schoolUser($this->school, 'parent');
+        $other = $this->schoolUser($this->school, 'parent');
+        $this->inSchool($this->school, function () use ($parent) {
+            $g = Guardian::create(['name' => 'Mrs Obi', 'phone' => '08031112222']);
+            $g->forceFill(['user_id' => $parent->id])->save();
+            $this->ada->attachGuardian($g, 'mother', true);
+        });
+
+        $this->onSchool($this->school)->actingAs($parent);
+        $this->get(route('portal.child', $this->ada))->assertOk()->assertSee('I agree: turn it on for Adaeze');
+        $this->put(route('portal.study.consent', $this->ada), ['consent' => '1'])->assertRedirect();
+        $this->assertNotNull($this->ada->fresh()->study_consent_at);
+        $this->get(route('portal.study.chats', $this->ada))->assertOk();
+        $this->actingAs($other)->put(route('portal.study.consent', $this->ada), ['consent' => '0'])->assertNotFound();
+
+        // Pruning: old chats go, flagged ones stay until followed up.
+        $this->inSchool($this->school, function () {
+            $old = StudyChat::create(['student_id' => $this->ada->id, 'last_message_at' => now()->subDays(100)]);
+            $flagged = StudyChat::create(['student_id' => $this->ada->id, 'last_message_at' => now()->subDays(100)]);
+            $msg = $flagged->messages()->create(['role' => 'student', 'body' => 'x']);
+            SafeguardingFlag::create(['student_id' => $this->ada->id, 'study_message_id' => $msg->id, 'severity' => 'concern', 'category' => 'bullying']);
+            $this->assertSame(1, app(StudyHelper::class)->prune());
+            $this->assertNull(StudyChat::find($old->id));
+            $this->assertNotNull(StudyChat::find($flagged->id));
+        });
+    }
+}

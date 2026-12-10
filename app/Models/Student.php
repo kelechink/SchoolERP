@@ -20,10 +20,12 @@ class Student extends Model
 
     public const STATUSES = ['active', 'withdrawn', 'transferred', 'graduated'];
 
+    protected $attributes = ['study_consent_at' => null, 'study_consent_guardian_id' => null];
+
     protected $fillable = [
         'admission_no', 'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth',
         'nin', 'nlin', 'medical_notes', 'address', 'previous_school', 'photo_path', 'status',
-        'admitted_on', 'left_on', 'left_reason',
+        'admitted_on', 'left_on', 'left_reason', 'study_consent_at', 'study_consent_guardian_id',
     ];
 
     protected $hidden = ['nin', 'nlin', 'medical_notes', 'practice_pin'];
@@ -47,6 +49,7 @@ class Student extends Model
             'date_of_birth' => 'date',
             'admitted_on' => 'date',
             'left_on' => 'date',
+            'study_consent_at' => 'datetime',
             // NDPA: identity numbers and medical notes are encrypted at rest.
             'nin' => 'encrypted',
             'nlin' => 'encrypted',

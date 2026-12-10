@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\SafeguardingFlag;
 use App\Models\School;
 use App\Models\User;
 use App\Services\Campus\CampusGroups;
@@ -58,6 +59,7 @@ class NavLinks
             $user->can('messages.view') && $on('communication') ? ['Messages', route('messages.index'), 'messages.*', 'chat'] : null,
             $user->canAny(['messages.view', 'chat.manage', 'results.enter']) && $on('communication') && \Route::has('chat.index')
                 ? ['Parent chat', route('chat.index'), 'chat.*', 'chat', $user->canAny(['chat.manage', 'messages.send']) ? app(ParentChat::class)->staffUnreadDirect($user) : 0] : null,
+            $user->can('safeguarding.review') && $on('study_helper') ? ['Safeguarding', route('safeguarding.index'), 'safeguarding.*', 'badge', SafeguardingFlag::where('status', 'open')->count()] : null,
             $user->can('assistant.inbox') && $on('ai_assistant') ? ['AI assistant', route('assistant.inbox'), 'assistant.*', 'sparkle'] : null,
         ]));
         $more = array_values(array_filter([

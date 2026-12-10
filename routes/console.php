@@ -33,3 +33,6 @@ Schedule::command('figureedu:chat-nudge')->everyFifteenMinutes()->withoutOverlap
 
 // AI insights: Monday morning briefing on students at risk and weak subjects.
 Schedule::command('figureedu:insights')->weeklyOn(1, '06:30')->timezone('Africa/Lagos')->withoutOverlapping();
+
+// AI study helper: old chats are deleted (flagged ones are kept until followed up).
+Schedule::command('figureedu:study-prune')->dailyAt('03:00')->timezone('Africa/Lagos');

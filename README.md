@@ -1291,3 +1291,28 @@ ANTHROPIC_API_KEY=...
   concerns you.
 
 Tests: `tests/Feature/Assistant/AiProvidersTest.php`.
+
+## AI study helper for students, with child-safety controls
+
+Students sign in on the CBT page (admission number and practice PIN) and open **Study helper**. It explains topics step by step and asks the student to try, rather than handing over homework answers. It is on the Complete plan (`study_helper` module) and stays closed until **all** of these allow it:
+
+1. The proprietor turns it on and picks the classes (**Safeguarding → Settings**).
+2. A parent agrees in the parent portal, on the child's page. Either parent can withdraw at any time.
+3. A child-suitable AI provider is configured. `ModelChain::forStudents()` only uses providers whose terms allow under-18 users and that do not train on inputs. Gemini's free tier fails both tests and is never used for children; Grok is off for children unless `XAI_ALLOWS_MINORS=true` and data sharing is off. Today that leaves Claude. With none, students see "the study helper is resting".
+4. It is within school-set hours (default 6:00–21:00) and the student has questions left today (default 30).
+
+### What protects the child
+
+| Layer | What it does |
+|---|---|
+| Screening before the AI | `SafetyScreen` checks every message, including Pidgin phrasing. Self-harm, abuse and grooming signs are **never sent to the AI**: the child gets a calm fixed reply (talk to a trusted adult, call 112) and the school is alerted. Sexual, violent, drug and bullying-writing requests are refused and flagged. Phone numbers, emails and addresses are replaced with `[removed]`. |
+| No identity sent | The AI sees only the class ("JSS 1"), never the child's name or school. |
+| Firm instructions | The model is told it is talking to a child, to stay on school subjects, never ask for personal details, never keep secrets, and to point to a trusted adult. |
+| Screening after the AI | Replies are checked too; anything unsafe (e.g. "keep this secret") is held back and flagged. |
+| People, not machines, respond | Urgent flags email and WhatsApp everyone with `safeguarding.review` (proprietor and principal) immediately, even in quiet hours. The alert says who and where, never what the child wrote. Parents are **not** told automatically: the school decides, because the risk may be at home. |
+| Openness | Students are told on screen that teachers and parents can read the chats. Safeguarding staff read all chats; parents read their own child's if the school allows. |
+| Limits and retention | Daily question limit, 12 per minute throttle, opening hours; chats are deleted after the keep period (default 90 days, `figureedu:study-prune` at 03:00), except chats with an open flag. |
+
+Staff work the **Safeguarding** page: open flags first, the message in context, and a review note when followed up. Every review is in the activity log.
+
+Tests: `tests/Feature/Study/StudyHelperTest.php`.

@@ -34,6 +34,7 @@ use App\Http\Controllers\Staff as StaffArea;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentPhotoController;
+use App\Http\Controllers\Study;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\Transport;
@@ -147,6 +148,14 @@ Route::middleware(['tenant', 'module:cbt', 'throttle:240,1,cbt'])->prefix('cbt')
     Route::get('/practice', [Cbt\SitController::class, 'practice'])->name('practice');
     Route::post('/practice/{attempt}', [Cbt\SitController::class, 'openPractice'])->name('practice.open');
     Route::post('/sign-out', [Cbt\SitController::class, 'signOut'])->name('sign-out');
+
+    // AI study helper (students): screened, limited, readable by the school.
+    Route::middleware('module:study_helper')->group(function () {
+        Route::get('/study', [Study\StudentStudyController::class, 'show'])->name('study');
+        Route::post('/study', [Study\StudentStudyController::class, 'ask'])->middleware('throttle:12,1,study')->name('study.ask');
+        Route::get('/study/{chat}', [Study\StudentStudyController::class, 'show'])->name('study.chat');
+        Route::post('/study/{chat}', [Study\StudentStudyController::class, 'ask'])->middleware('throttle:12,1,study')->name('study.reply');
+    });
 });
 
 // Milestone 7: WhatsApp Cloud API webhook (platform-wide; the school is found from the number).
@@ -172,6 +181,15 @@ Route::get('/campus/enter/{token}', [Campus\CampusController::class, 'enter'])->
 Route::middleware(['tenant', 'auth'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/group', [Campus\CampusController::class, 'dashboard'])->name('campus.dashboard');
+
+    // AI study helper: safeguarding alerts, transcripts and settings.
+    Route::middleware(['module:study_helper', 'can:safeguarding.review'])->prefix('safeguarding')->name('safeguarding.')->group(function () {
+        Route::get('/', [Study\SafeguardingController::class, 'index'])->name('index');
+        Route::put('/settings', [Study\SafeguardingController::class, 'settings'])->name('settings');
+        Route::get('/chats/{chat}', [Study\SafeguardingController::class, 'chat'])->name('chat');
+        Route::get('/{flag}', [Study\SafeguardingController::class, 'show'])->name('show');
+        Route::post('/{flag}/review', [Study\SafeguardingController::class, 'review'])->name('review');
+    });
     Route::post('/campuses/{campus}/switch', [Campus\CampusController::class, 'switch'])->middleware('throttle:20,1')->name('campus.switch');
     Route::get('/campuses/{campus}/arms', [Campus\CampusController::class, 'arms'])->name('campus.arms');
     Route::post('/students/{student}/transfer', [Campus\CampusController::class, 'transfer'])->middleware('module:students')->name('students.transfer');
@@ -331,6 +349,8 @@ Route::middleware(['tenant', 'auth'])->group(function () {
     Route::middleware(['module:parent_portal', 'can:portal.view'])->prefix('parent')->name('portal.')->group(function () {
         Route::get('/', [Portal\PortalController::class, 'home'])->name('home');
         Route::get('/children/{student}', [Portal\PortalController::class, 'child'])->name('child');
+        Route::put('/children/{student}/study-helper', [Portal\StudyConsentController::class, 'update'])->middleware('module:study_helper')->name('study.consent');
+        Route::get('/children/{student}/study-chats', [Portal\StudyConsentController::class, 'chats'])->middleware('module:study_helper')->name('study.chats');
         Route::get('/children/{student}/results/{term}', [Portal\PortalController::class, 'result'])->name('result');
         Route::get('/children/{student}/results/{term}/report-card', [Portal\PortalController::class, 'reportCard'])->name('report-card');
         Route::get('/receipts/{payment}', [Portal\PortalController::class, 'receipt'])->name('receipt');

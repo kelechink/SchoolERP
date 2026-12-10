@@ -15,13 +15,13 @@ class RolePermissions
             'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
             'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
             'results.review', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'inventory.manage', 'inventory.approve', 'store.pickup', 'transport.manage', 'payroll.manage', 'payroll.approve', 'appraisals.manage', 'admissions.manage', 'enquiries.manage', 'chat.manage',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'inventory.manage', 'inventory.approve', 'store.pickup', 'transport.manage', 'payroll.manage', 'payroll.approve', 'appraisals.manage', 'admissions.manage', 'enquiries.manage', 'chat.manage', 'safeguarding.review',
         ],
         'principal' => [
             'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'departments.manage', 'students.view', 'students.manage',
             'students.sensitive', 'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage',
             'results.enter', 'results.review', 'results.approve', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'transport.manage', 'appraisals.manage', 'admissions.manage', 'enquiries.manage', 'chat.manage',
+            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'transport.manage', 'appraisals.manage', 'admissions.manage', 'enquiries.manage', 'chat.manage', 'safeguarding.review',
         ],
         'bursar' => [
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank',
@@ -70,6 +70,7 @@ class RolePermissions
             'students.manage' => 'Admit and edit students',
             'admissions.manage' => 'Review online applications, book tests, make offers and admit',
             'chat.manage' => 'Post to every parent in the app, see every class channel and family thread, and remove posts',
+            'safeguarding.review' => 'Receive safeguarding alerts and read students\' AI study chats',
             'enquiries.manage' => 'Record enquiries from prospective parents and follow them up until they enrol',
             'students.sensitive' => 'See NIN, NLIN and medical notes',
             'guardians.view' => 'See parents',

@@ -7,7 +7,10 @@
             <h1 class="text-lg font-semibold">Hi {{ $student->first_name }}</h1>
             <p class="text-sm text-gray-600">Short quizzes on what you were taught this week. They don't count towards your results, so try your best and learn from the answers.</p>
         </div>
-        <form method="POST" action="{{ route('cbt.sit.sign-out') }}">@csrf<button class="text-sm text-gray-600 hover:underline">Sign out</button></form>
+        <div class="flex shrink-0 gap-3 text-sm">
+            @if ($currentSchool->hasModule('study_helper') && app(\App\Services\Study\StudyHelper::class)->settings()['enabled'])<a href="{{ route('cbt.sit.study') }}" class="font-medium text-indigo-700 hover:underline">Ask the study helper</a>@endif
+            <form method="POST" action="{{ route('cbt.sit.sign-out') }}">@csrf<button class="text-gray-600 hover:underline">Sign out</button></form>
+        </div>
     </div>
 
     <dl class="mt-5 grid grid-cols-3 gap-3 text-center">

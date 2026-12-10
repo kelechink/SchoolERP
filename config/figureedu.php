@@ -47,6 +47,7 @@ return [
         'payroll' => ['name' => 'Payroll and appraisals', 'plan' => 'complete'],
         'inventory' => ['name' => 'Inventory and school store', 'plan' => 'complete'],
         'ai_insights' => ['name' => 'AI insights', 'plan' => 'complete'],
+        'study_helper' => ['name' => 'AI study helper for students', 'plan' => 'complete'],
         'multi_branch' => ['name' => 'Multi-branch reports', 'plan' => 'complete'],
         'bus_tracking' => ['name' => 'Bus tracking', 'plan' => 'addon'],
         'website' => ['name' => 'School website', 'plan' => 'addon'],

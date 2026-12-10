@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Http\Controllers\Study;
+
+use App\Http\Controllers\Controller;
+use App\Models\SafeguardingFlag;
+use App\Models\SchoolClass;
+use App\Models\StudyChat;
+use App\Models\StudyMessage;
+use App\Services\Study\StudyHelper;
+use App\Support\Tenancy\CurrentSchool;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/** Staff with the safeguarding permission: alerts, transcripts and the study helper's settings. */
+class SafeguardingController extends Controller
+{
+    public function __construct(private StudyHelper $helper) {}
+
+    public function index(Request $request): View
+    {
+        $flags = SafeguardingFlag::with(['student', 'message'])->where('status', 'open')
+            ->orderByRaw("case severity when 'urgent' then 0 else 1 end")->latest('id')->get();
+
+        return view('study.safeguarding', [
+            'flags' => $flags,
+            'reviewed' => SafeguardingFlag::with(['student', 'reviewer'])->where('status', 'reviewed')->latest('reviewed_at')->take(15)->get(),
+            'chats' => StudyChat::with('student')->withCount('messages')->latest('last_message_at')->take(25)->get(),
+            'settings' => $this->helper->settings(),
+            'classes' => SchoolClass::orderBy('level')->get(),
+            'available' => $this->helper->model() !== null,
+            'today' => StudyMessage::where('role', 'student')->where('created_at', '>=', now()->startOfDay())->count(),
+            'canConfigure' => $request->user()->can('school.settings'),
+        ]);
+    }
+
+    public function show(SafeguardingFlag $flag): View
+    {
+        $flag->load('student', 'message.chat.messages', 'reviewer');
+        activity()->performedOn($flag->student)->event('safeguarding_viewed')->log('Opened a safeguarding flag');
+
+        return view('study.flag', ['flag' => $flag]);
+    }
+
+    public function chat(StudyChat $chat): View
+    {
+        $chat->load('student', 'messages');
+        activity()->performedOn($chat->student)->event('study_chat_viewed')->log('Read a study helper chat');
+
+        return view('study.chat', ['chat' => $chat]);
+    }
+
+    public function review(Request $request, SafeguardingFlag $flag): RedirectResponse
+    {
+        $data = $request->validate(['review_note' => ['required', 'string', 'max:2000']]);
+        $flag->update(['status' => 'reviewed', 'review_note' => $data['review_note'], 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
+        activity()->performedOn($flag->student)->event('safeguarding_reviewed')->withProperties(['flag' => $flag->ulid])->log('Safeguarding flag followed up');
+
+        return redirect()->route('safeguarding.index')->with('status', 'Recorded. Thank you for following this up.');
+    }
+
+    public function settings(Request $request, CurrentSchool $current): RedirectResponse
+    {
+        abort_unless($request->user()->can('school.settings'), 403);
+        $data = $request->validate([
+            'enabled' => ['boolean'],
+            'classes' => ['array'], 'classes.*' => ['integer'],
+            'daily_limit' => ['required', 'integer', 'between:1,200'],
+            'from_hour' => ['required', 'integer', 'between:0,23'],
+            'to_hour' => ['required', 'integer', 'between:1,24', 'gt:from_hour'],
+            'parents_can_read' => ['boolean'],
+            'keep_days' => ['required', 'integer', 'between:7,365'],
+        ]);
+        $data['enabled'] = $request->boolean('enabled');
+        $data['parents_can_read'] = $request->boolean('parents_can_read');
+        $data['classes'] = SchoolClass::whereIn('id', $data['classes'] ?? [])->pluck('id')->all();
+        $current->get()->putSettings(['study_helper' => $data]);
+        activity()->causedBy($request->user())->event('study_helper_settings')->withProperties($data)->log('Changed the study helper settings');
+
+        return redirect()->route('safeguarding.index')->with('status', 'Study helper settings saved.');
+    }
+}

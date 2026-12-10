@@ -91,6 +91,8 @@ class IsolationSweepTest extends TestCase
             'student' => fn () => Student::first(),
             'campus' => fn () => app(\App\Support\Tenancy\CurrentSchool::class)->get()->slug, // another school, by its slug
             'guardian' => fn () => Guardian::first(),
+            'chat' => fn () => \App\Models\StudyChat::first(),
+            'flag' => fn () => \App\Models\SafeguardingFlag::first(),
             'staff' => fn () => Staff::first(),
             'term' => fn () => Term::first(),
             'section' => fn () => Section::first(),
@@ -164,6 +166,9 @@ class IsolationSweepTest extends TestCase
             $arm = ClassArm::first();
             $student = Student::create(['admission_no' => 'B1', 'first_name' => 'Bee', 'last_name' => 'Student', 'gender' => 'male']);
             $student->enrollIn($arm, $term->academicSession);
+            $chat = \App\Models\StudyChat::create(['student_id' => $student->id, 'last_message_at' => now()]);
+            $said = $chat->messages()->create(['role' => 'student', 'body' => 'B private chat']);
+            \App\Models\SafeguardingFlag::create(['student_id' => $student->id, 'study_message_id' => $said->id, 'severity' => 'concern', 'category' => 'bullying']);
             ResultSummary::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'student_id' => $student->id, 'total' => 50, 'average' => 50, 'subjects_count' => 1, 'position' => 1, 'out_of' => 1, 'verify_code' => 'BSCHOOLCODE']);
             ResultPublication::for($term, $arm)->update(['status' => 'published']);
             // Fees: an item, an invoice and a payment with evidence.

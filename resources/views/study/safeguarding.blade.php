@@ -1,0 +1,80 @@
+<x-page title="Safeguarding" width="max-w-6xl">
+    <p class="text-sm text-gray-600">Alerts from the AI study helper and every student chat. Urgent alerts are also sent to you by email and WhatsApp the moment they happen. Opening a chat is recorded in the audit log.</p>
+
+    @unless ($available)
+        <p class="rounded-md bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">No AI provider suitable for children is connected, so students see "resting". Gemini and Grok are not used for students (their terms or data use); a Claude key is needed.</p>
+    @endunless
+
+    <section class="surface overflow-hidden">
+        <div class="border-b border-gray-100 px-5 py-3"><h2 class="text-sm font-semibold text-gray-900">Needs following up ({{ $flags->count() }})</h2></div>
+        <ul class="divide-y divide-gray-100 text-sm">
+            @forelse ($flags as $f)
+                <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                    <span class="flex items-center gap-2">
+                        <span @class(['rounded-full px-2 py-0.5 text-xs font-semibold', 'bg-red-600 text-white' => $f->severity === 'urgent', 'bg-amber-100 text-amber-800' => $f->severity !== 'urgent'])>{{ $f->severity === 'urgent' ? 'Urgent' : 'Concern' }}</span>
+                        <b>{{ $f->student->fullName() }}</b>
+                        <span class="text-gray-500">· {{ \App\Models\SafeguardingFlag::CATEGORIES[$f->category] ?? $f->category }} · {{ $f->created_at->diffForHumans() }}</span>
+                    </span>
+                    <a href="{{ route('safeguarding.show', $f) }}" class="btn btn-secondary text-xs">Open</a>
+                </li>
+            @empty
+                <li class="px-5 py-6 text-center text-gray-500">Nothing waiting. Good.</li>
+            @endforelse
+        </ul>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+        <section class="surface overflow-hidden">
+            <div class="border-b border-gray-100 px-5 py-3"><h2 class="text-sm font-semibold text-gray-900">Recent study chats</h2><p class="text-xs text-gray-500">{{ $today }} questions asked today</p></div>
+            <ul class="divide-y divide-gray-100 text-sm">
+                @forelse ($chats as $c)
+                    <li class="flex items-center justify-between gap-3 px-5 py-2.5">
+                        <a href="{{ route('safeguarding.chat', $c) }}" class="min-w-0 truncate hover:text-indigo-700"><b>{{ $c->student->fullName() }}</b> <span class="text-gray-500">· {{ $c->title }}</span></a>
+                        <span class="shrink-0 text-xs text-gray-500">{{ $c->messages_count }} · {{ $c->last_message_at?->diffForHumans() }}</span>
+                    </li>
+                @empty
+                    <li class="px-5 py-6 text-center text-gray-500">No chats yet.</li>
+                @endforelse
+            </ul>
+        </section>
+
+        <section class="surface p-5">
+            <h2 class="text-sm font-semibold text-gray-900">Study helper settings</h2>
+            @if ($canConfigure)
+                <form method="POST" action="{{ route('safeguarding.settings') }}" class="mt-3 space-y-4 text-sm">@csrf @method('PUT')
+                    <label class="flex items-center gap-2"><input type="checkbox" name="enabled" value="1" @checked($settings['enabled']) class="rounded border-gray-300 text-indigo-600"> <b>Turn on the study helper</b></label>
+                    <fieldset>
+                        <legend class="mb-1 font-medium text-gray-700">Classes that may use it</legend>
+                        <div class="grid grid-cols-3 gap-1">
+                            @foreach ($classes as $class)
+                                <label class="flex items-center gap-2"><input type="checkbox" name="classes[]" value="{{ $class->id }}" @checked(in_array($class->id, array_map('intval', $settings['classes']))) class="rounded border-gray-300 text-indigo-600"> {{ $class->name }}</label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <x-field name="daily_limit" type="number" label="Questions a day" :value="$settings['daily_limit']" />
+                        <x-field name="from_hour" type="number" label="Open from (hour)" :value="$settings['from_hour']" />
+                        <x-field name="to_hour" type="number" label="Until (hour)" :value="$settings['to_hour']" />
+                        <x-field name="keep_days" type="number" label="Keep chats (days)" :value="$settings['keep_days']" />
+                    </div>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="parents_can_read" value="1" @checked($settings['parents_can_read']) class="rounded border-gray-300 text-indigo-600"> Parents can read their child's chats</label>
+                    <p class="text-xs text-gray-500">Each child also needs a parent to switch it on in the parent app. Flagged chats are kept until they are followed up.</p>
+                    <x-primary-button>Save</x-primary-button>
+                </form>
+            @else
+                <p class="mt-2 text-sm text-gray-600">{{ $settings['enabled'] ? 'On' : 'Off' }} · {{ count($settings['classes']) }} classes · {{ $settings['daily_limit'] }} questions a day, {{ $settings['from_hour'] }}:00–{{ $settings['to_hour'] }}:00. The proprietor changes these.</p>
+            @endif
+        </section>
+    </div>
+
+    @if ($reviewed->isNotEmpty())
+        <section class="surface overflow-hidden">
+            <div class="border-b border-gray-100 px-5 py-3"><h2 class="text-sm font-semibold text-gray-900">Followed up</h2></div>
+            <ul class="divide-y divide-gray-100 text-sm">
+                @foreach ($reviewed as $f)
+                    <li class="px-5 py-2.5"><a href="{{ route('safeguarding.show', $f) }}" class="hover:text-indigo-700"><b>{{ $f->student->fullName() }}</b> · {{ \App\Models\SafeguardingFlag::CATEGORIES[$f->category] ?? $f->category }}</a> <span class="text-gray-500">· {{ $f->reviewer?->name }}, {{ $f->reviewed_at->format('j M') }}</span></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+</x-page>
