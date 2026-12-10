@@ -18,6 +18,12 @@
         @livewireStyles
     </head>
     <body class="font-sans antialiased">
+        @if ($supportVisit = request()->attributes->get('support_visit'))
+            <div class="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-amber-500 px-4 py-2 text-sm font-medium text-amber-950" role="status">
+                <span>Support visit as {{ $supportVisit->asUser?->name }}: read-only, ends {{ $supportVisit->expires_at->timezone('Africa/Lagos')->format('g:i a') }}. Reason: {{ \Illuminate\Support\Str::limit($supportVisit->reason, 80) }}</span>
+                <form method="POST" action="{{ route('support-access.end') }}">@csrf<button class="rounded bg-amber-950 px-3 py-1 text-xs font-semibold text-white hover:bg-black">End visit</button></form>
+            </div>
+        @endif
         <div class="min-h-screen bg-gray-50">
             @if ($navPosition === 'top')
                 @include('layouts.navigation', ['nav' => $nav, 'isPlatform' => $isPlatform])

@@ -12,6 +12,7 @@ use App\Services\ModuleCatalogue;
 use App\Services\Platform\PlatformBilling;
 use App\Services\Platform\SchoolHealth;
 use App\Services\SchoolProvisioner;
+use App\Services\Security\SupportAccess;
 use App\Support\Tenancy\CurrentSchool;
 use App\Support\Tenancy\SchoolScope;
 use Illuminate\Http\RedirectResponse;
@@ -71,6 +72,8 @@ class SchoolController extends Controller
             'school' => $school,
             'userCount' => $school->users()->count(),
             'whatsapp' => WhatsAppAccount::withoutGlobalScope(SchoolScope::class)->where('school_id', $school->id)->first(),
+            'supportOn' => app(SupportAccess::class)->allowed($school),
+            'supportUsers' => app(SupportAccess::class)->candidates($school),
         ]);
     }
 

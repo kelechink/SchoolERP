@@ -94,5 +94,33 @@
                 <x-primary-button class="mt-4">Save</x-primary-button>
             </form>
         </section>
+
+        <section class="surface p-6" id="support-visits">
+            <h2 class="text-sm font-semibold text-gray-900">Figuraid support visits</h2>
+            <p class="mt-1 text-sm text-gray-600">When you ask for help, our support team can open a <strong>read-only</strong> visit for up to {{ config('figureedu.security.support_minutes') }} minutes to see what you see. They must give a reason, cannot change anything, and you are emailed every time.</p>
+            <form method="POST" action="{{ route('security.support-access') }}" class="mt-4 flex items-center gap-3">@csrf @method('PUT')
+                <input type="hidden" name="support_access" value="0">
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="support_access" value="1" @checked($supportOn) class="rounded border-gray-300 text-indigo-600"> Allow support visits</label>
+                <x-secondary-button type="submit">Save</x-secondary-button>
+            </form>
+            <div class="mt-5 overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead><tr class="text-left text-xs uppercase tracking-wide text-gray-500"><th class="py-2 pe-4">When</th><th class="py-2 pe-4">Support person</th><th class="py-2 pe-4">Viewed as</th><th class="py-2 pe-4">Reason</th><th class="py-2">Status</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse ($visits as $visit)
+                            <tr>
+                                <td class="py-2 pe-4 whitespace-nowrap">{{ $visit->created_at->timezone('Africa/Lagos')->format('j M Y, g:i a') }}</td>
+                                <td class="py-2 pe-4">{{ $visit->admin?->name }}</td>
+                                <td class="py-2 pe-4">{{ $visit->asUser?->name }}</td>
+                                <td class="py-2 pe-4">{{ $visit->reason }} @if ($visit->ticket_ref)<span class="text-gray-500">({{ $visit->ticket_ref }})</span>@endif</td>
+                                <td class="py-2">{{ $visit->isLive() ? 'Open now' : 'Ended' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="py-3 text-gray-500">No support visits yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
     @endif
 </x-page>

@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 /** People whose role requires two-step sign-in must turn it on before doing anything else. */
 class EnsureTwoFactor
 {
-    private const ALLOWED = ['security.*', 'logout', 'two-factor.*', 'support.end'];
+    private const ALLOWED = ['security.*', 'logout', 'two-factor.*', 'support-access.end'];
 
     public function __construct(private TwoFactor $twoFactor) {}
 

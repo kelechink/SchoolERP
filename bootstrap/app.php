@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureTenant;
 use App\Http\Middleware\EnsureTwoFactor;
+use App\Http\Middleware\GuardSupportSession;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Resolve the school before sessions and route-model binding, so the
         // user provider and every bound model are already school-scoped.
-        $middleware->web(prepend: [ResolveTenant::class], append: [SecurityHeaders::class, EnsureTwoFactor::class]);
+        $middleware->web(prepend: [ResolveTenant::class], append: [SecurityHeaders::class, EnsureTwoFactor::class, GuardSupportSession::class]);
 
         // Provider webhooks are verified by signature, not CSRF tokens.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);

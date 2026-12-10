@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
+use App\Models\SupportSession;
 use App\Models\User;
 use App\Services\Security\Devices;
 use App\Services\Security\TwoFactor;
@@ -35,6 +36,8 @@ class SecurityController extends Controller
             'school' => $school,
             'canSetPolicy' => $school && $user->can('school.settings'),
             'policyRoles' => $school ? (array) $school->setting('two_factor_roles') : [],
+            'supportOn' => $school ? (bool) $school->setting('support_access', true) : null,
+            'visits' => $school && $user->can('school.settings') ? SupportSession::with(['admin', 'asUser'])->latest()->take(10)->get() : collect(),
         ]);
     }
 

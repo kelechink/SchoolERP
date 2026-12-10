@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\SecurityController;
+use App\Http\Controllers\Account\SupportVisitController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -53,5 +54,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/sign-out-others', 'signOutOthers')->name('sign-out-others');
         Route::delete('/devices/{device}', 'forgetDevice')->name('devices.forget');
         Route::put('/policy', 'policy')->name('policy');
+        Route::put('/support-access', [SupportVisitController::class, 'setting'])->name('support-access');
     });
 });

@@ -182,6 +182,7 @@ return [
 
     'school_settings' => [
         'two_factor_roles' => env('TWO_FACTOR_REQUIRED_DEFAULT', true) ? TwoFactor::RECOMMENDED_ROLES : [],
+        'support_access' => true,          // Figuraid support may open a read-only visit (always logged and notified)
         'admission_prefix' => null,        // null = derived from the slug
         'staff_prefix' => 'STF',
         'positions_enabled' => true,       // class/subject positions on report cards

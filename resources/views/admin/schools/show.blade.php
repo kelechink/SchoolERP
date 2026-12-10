@@ -12,6 +12,9 @@
             @if (session('status'))
                 <p class="rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</p>
             @endif
+            @if (session('error'))
+                <p class="rounded-md bg-red-50 p-3 text-sm text-red-800">{{ session('error') }}</p>
+            @endif
 
             <dl class="bg-white shadow-sm rounded-lg divide-y divide-gray-100 text-sm">
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Address</dt><dd class="sm:col-span-2">{{ $school->platformHost() }}</dd></div>
@@ -33,6 +36,25 @@
                     @else Single campus @endif</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Modules</dt><dd class="sm:col-span-2">{{ $school->modules->where('enabled', true)->map(fn ($m) => config('figureedu.modules.'.$m->module.'.name', $m->module))->join(', ') }}</dd></div>
             </dl>
+
+            <div class="bg-white shadow-sm rounded-lg p-6" id="support-access">
+                <h3 class="font-medium text-gray-900">Open a support visit</h3>
+                @if ($supportOn)
+                    <p class="mt-1 text-sm text-gray-600">See the school as one of its staff for {{ config('figureedu.security.support_minutes') }} minutes. Read-only: nothing can be saved. The proprietor is emailed your name and reason, and the visit is in the school's audit log.</p>
+                    <form method="POST" action="{{ route('admin.schools.support-access', $school) }}" target="_blank" class="mt-4 grid gap-3 sm:grid-cols-2">
+                        @csrf
+                        <label class="text-sm"><span class="text-gray-600">View as</span>
+                            <select name="as_user" class="input mt-1 w-full" required>@foreach ($supportUsers as $u)<option value="{{ $u->ulid }}">{{ $u->name }} · {{ $u->roles->pluck('name')->map(fn ($r) => config('figureedu.school_roles.'.$r, $r))->join(', ') }}</option>@endforeach</select></label>
+                        <label class="text-sm"><span class="text-gray-600">Ticket (optional)</span><input name="ticket_ref" class="input mt-1 w-full" maxlength="60" placeholder="e.g. T-1042"></label>
+                        <label class="text-sm sm:col-span-2"><span class="text-gray-600">Reason (the school reads this)</span><textarea name="reason" rows="2" class="input mt-1 w-full" minlength="15" maxlength="500" required placeholder="Bursar reports the term invoice total looks wrong for JSS 2."></textarea></label>
+                        <div class="sm:col-span-2"><x-primary-button>Open read-only visit</x-primary-button></div>
+                    </form>
+                    <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+                    <x-input-error :messages="$errors->get('as_user')" class="mt-2" />
+                @else
+                    <p class="mt-1 text-sm text-gray-600">This school has turned off support visits. Ask the proprietor to turn them on under Sign-in and security, or to share their screen.</p>
+                @endif
+            </div>
 
             <div class="bg-white shadow-sm rounded-lg p-6">
                 <h3 class="font-medium text-gray-900">Contracts</h3>

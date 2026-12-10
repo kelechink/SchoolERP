@@ -1316,3 +1316,16 @@ Students sign in on the CBT page (admission number and practice PIN) and open **
 Staff work the **Safeguarding** page: open flags first, the message in context, and a review note when followed up. Every review is in the activity log.
 
 Tests: `tests/Feature/Study/StudyHelperTest.php`.
+
+## Support visits: read-only, time-limited, with a reason
+
+Figuraid staff sometimes need to see exactly what a school sees. In the back office, open the school and use **Open a support visit**:
+
+- Pick the **staff** account to view as (never a parent or student account) and write a **reason** (at least 15 characters; the school reads it). A ticket number is optional.
+- The visit opens on the school's own address through a one-time link that works for 60 seconds and only on that school.
+- It is **read-only**: any save, upload or delete returns "Support visits are read-only". An amber banner shows who is being viewed, the reason, the end time and an **End visit** button.
+- It ends after `figureedu.security.support_minutes` (30) minutes, on **End visit**, or on sign-out, and the next page signs the visitor out.
+- Everyone with `school.settings` is **emailed** the support person's name, the account, the reason and the end time. The start and end go into the school's audit log; the back-office request goes into the platform audit log.
+- Under **Sign-in and security**, the proprietor sees the last 10 visits and can **turn support visits off** (setting `support_access`). With it off, the back office asks them to share their screen instead.
+
+Code: `App\Services\Security\SupportAccess`, `App\Http\Middleware\GuardSupportSession`. Tests: `tests/Feature/Auth/SupportAccessTest.php`.

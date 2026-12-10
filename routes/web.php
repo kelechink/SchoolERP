@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account;
 use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
@@ -59,6 +60,7 @@ Route::domain(config('figureedu.admin_subdomain').'.'.config('figureedu.domain')
         Route::get('/schools/{school}', [AdminSchoolController::class, 'show'])->name('schools.show');
         Route::get('/schools/{school}/edit', [AdminSchoolController::class, 'edit'])->name('schools.edit');
         Route::put('/schools/{school}', [AdminSchoolController::class, 'update'])->name('schools.update');
+        Route::post('/schools/{school}/support-access', [Admin\SupportAccessController::class, 'store'])->middleware('throttle:10,1')->name('schools.support-access');
         Route::post('/schools/{school}/link-owner', [AdminSchoolController::class, 'linkOwner'])->name('schools.link-owner');
         Route::post('/schools/{school}/domains', [AdminSchoolDomainController::class, 'store'])->name('schools.domains.store');
         Route::delete('/schools/{school}/domains/{domain}', [AdminSchoolDomainController::class, 'destroy'])
@@ -176,6 +178,8 @@ Route::get('/verify/{code}', Results\VerifyController::class)->middleware(['tena
 Route::get('/school-logo', [SchoolAssetController::class, 'logo'])->middleware('tenant')->name('school.logo');
 
 // Multi-campus: arrival end of a campus hop (one-time token, signs in here).
+Route::get('/support-access/enter/{token}', [Account\SupportVisitController::class, 'enter'])->middleware(['tenant', 'throttle:20,1'])->name('support-access.enter');
+Route::post('/support-access/end', [Account\SupportVisitController::class, 'end'])->middleware(['tenant', 'auth'])->name('support-access.end');
 Route::get('/campus/enter/{token}', [Campus\CampusController::class, 'enter'])->middleware(['tenant', 'throttle:20,1'])->name('campus.enter');
 
 Route::middleware(['tenant', 'auth'])->group(function () {
