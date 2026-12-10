@@ -7,6 +7,8 @@ use App\Http\Requests\Admin\SchoolRequest;
 use App\Models\School;
 use App\Models\WhatsAppAccount;
 use App\Services\ModuleCatalogue;
+use App\Services\Platform\PlatformBilling;
+use App\Services\Platform\SchoolHealth;
 use App\Services\SchoolProvisioner;
 use App\Support\Tenancy\SchoolScope;
 use Illuminate\Http\RedirectResponse;
@@ -15,17 +17,25 @@ use Illuminate\View\View;
 
 class SchoolController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, PlatformBilling $billing, SchoolHealth $health): View
     {
         $schools = School::query()
             ->withCount('users')
+            ->with(['accountManager', 'contracts', 'modules'])
             ->when($request->string('q')->trim()->value(), fn ($q, $term) => $q
                 ->where('name', 'like', "%{$term}%")->orWhere('slug', 'like', "%{$term}%"))
             ->orderBy('name')
             ->paginate(25)
             ->withQueryString();
 
-        return view('admin.schools.index', ['schools' => $schools]);
+        $rows = $schools->getCollection()->mapWithKeys(fn (School $s) => [$s->id => [
+            'students' => $billing->activeStudents($s),
+            'health' => $health->score($health->for($s)),
+            'renews_on' => $s->contracts->whereNotNull('renews_on')->sortBy('renews_on')->first()?->renews_on,
+            'addons' => $s->modules->where('enabled', true)->filter(fn ($m) => config('figureedu.modules.'.$m->module.'.plan') === 'addon')->map(fn ($m) => config('figureedu.modules.'.$m->module.'.name'))->values()->all(),
+        ]]);
+
+        return view('admin.schools.index', ['schools' => $schools, 'rows' => $rows]);
     }
 
     public function create(): View
@@ -52,7 +62,7 @@ class SchoolController extends Controller
 
     public function show(School $school): View
     {
-        $school->load(['domains', 'modules']);
+        $school->load(['domains', 'modules', 'accountManager', 'contracts' => fn ($q) => $q->with('uploader')->latest('signed_on')]);
 
         return view('admin.schools.show', [
             'school' => $school,

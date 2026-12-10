@@ -23,6 +23,16 @@
         <x-input-error :messages="$errors->get('plan')" class="mt-2" />
     </div>
     <div>
+        <x-input-label for="account_manager_id" value="Account manager" />
+        <select id="account_manager_id" name="account_manager_id" class="{{ $field }}">
+            <option value="">Not assigned</option>
+            @foreach (\App\Models\User::where('is_platform_admin', true)->whereNull('school_id')->orderBy('name')->get() as $admin)
+                <option value="{{ $admin->id }}" @selected((int) old('account_manager_id', $school->account_manager_id) === $admin->id)>{{ $admin->name }}</option>
+            @endforeach
+        </select>
+        <x-input-error :messages="$errors->get('account_manager_id')" class="mt-2" />
+    </div>
+    <div>
         <x-input-label for="email" value="School email" />
         <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $school->email)" />
         <x-input-error :messages="$errors->get('email')" class="mt-2" />

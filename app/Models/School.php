@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasPublicUlid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
@@ -22,7 +23,7 @@ class School extends Model
 
     protected $fillable = [
         'name', 'slug', 'plan', 'status', 'email', 'phone', 'address',
-        'logo_path', 'primary_colour', 'secondary_colour', 'setup_fee_status', 'is_founding', 'settings',
+        'logo_path', 'primary_colour', 'secondary_colour', 'setup_fee_status', 'is_founding', 'settings', 'account_manager_id',
     ];
 
     protected function casts(): array
@@ -41,6 +42,16 @@ class School extends Model
     public function modules(): HasMany
     {
         return $this->hasMany(SchoolModule::class);
+    }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(SchoolContract::class);
+    }
+
+    public function accountManager(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'account_manager_id');
     }
 
     public function users(): HasMany

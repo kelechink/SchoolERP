@@ -27,7 +27,12 @@ class NavLinks
                 ['Billing', route('admin.billing.index'), 'admin.billing.*', 'money'],
                 ['Tours', route('admin.tours.index'), 'admin.tours.*', 'help'],
                 ['Health', route('admin.health.index'), 'admin.health.*', 'chart'],
-            ], 'more' => []];
+                ['Usage and costs', route('admin.usage.index'), 'admin.usage.*', 'receipt'],
+                ['Contracts', route('admin.contracts.index'), 'admin.contracts.*', 'list'],
+            ], 'more' => [
+                ['Plans catalogue', route('admin.catalogue.edit'), 'admin.catalogue.*', 'cog'],
+                ['Platform audit log', route('admin.audit.index'), 'admin.audit.*', 'key'],
+            ]];
         }
 
         $on = fn (string $module) => $school?->hasModule($module) ?? false;

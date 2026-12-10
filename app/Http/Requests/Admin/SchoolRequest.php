@@ -42,6 +42,7 @@ class SchoolRequest extends FormRequest
             'secondary_colour' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'setup_fee_status' => ['required', Rule::in(['unpaid', 'paid', 'waived'])],
             'is_founding' => ['boolean'],
+            'account_manager_id' => ['nullable', Rule::exists('users', 'id')->where('is_platform_admin', true)->whereNull('school_id')],
         ];
 
         if ($creating) {
@@ -66,7 +67,7 @@ class SchoolRequest extends FormRequest
     {
         return $this->safe()->only([
             'name', 'slug', 'plan', 'email', 'phone', 'address', 'primary_colour',
-            'secondary_colour', 'setup_fee_status', 'is_founding', 'status',
+            'secondary_colour', 'setup_fee_status', 'is_founding', 'status', 'account_manager_id',
         ]);
     }
 }

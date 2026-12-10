@@ -37,6 +37,7 @@ use App\Http\Controllers\TourController;
 use App\Http\Controllers\Transport;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WhatsAppController;
+use App\Http\Middleware\RecordPlatformAction;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Route;
 
@@ -45,7 +46,7 @@ use Illuminate\Support\Facades\Route;
 | domain-specific routes win over the host-agnostic school routes below.
 */
 Route::domain(config('figureedu.admin_subdomain').'.'.config('figureedu.domain'))
-    ->middleware(['auth', 'platform'])
+    ->middleware(['auth', 'platform', RecordPlatformAction::class])
     ->name('admin.')
     ->group(function () {
         Route::redirect('/', '/schools')->name('home');
@@ -75,6 +76,15 @@ Route::domain(config('figureedu.admin_subdomain').'.'.config('figureedu.domain')
         Route::get('/health', [Admin\HealthController::class, 'index'])->name('health.index');
         Route::get('/tours/{tour}/edit', [Admin\TourController::class, 'edit'])->name('tours.edit');
         Route::put('/tours/{tour}', [Admin\TourController::class, 'update'])->name('tours.update');
+        // Milestone 10: back office completeness
+        Route::get('/catalogue', [Admin\CatalogueController::class, 'edit'])->name('catalogue.edit');
+        Route::put('/catalogue', [Admin\CatalogueController::class, 'update'])->name('catalogue.update');
+        Route::get('/usage', [Admin\UsageController::class, 'index'])->name('usage.index');
+        Route::get('/contracts', [Admin\ContractController::class, 'index'])->name('contracts.index');
+        Route::post('/schools/{school}/contracts', [Admin\ContractController::class, 'store'])->name('contracts.store');
+        Route::get('/schools/{school}/contracts/{contract}', [Admin\ContractController::class, 'download'])->scopeBindings()->name('contracts.download');
+        Route::delete('/schools/{school}/contracts/{contract}', [Admin\ContractController::class, 'destroy'])->scopeBindings()->name('contracts.destroy');
+        Route::get('/audit', [Admin\AuditController::class, 'index'])->name('audit.index');
     });
 
 /*

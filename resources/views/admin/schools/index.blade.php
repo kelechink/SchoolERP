@@ -18,19 +18,22 @@
             <div class="bg-white shadow-sm rounded-lg overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead class="bg-gray-50 text-left text-gray-500">
-                        <tr><th class="p-3">School</th><th class="p-3">Address</th><th class="p-3">Plan</th><th class="p-3">Status</th><th class="p-3 text-right">Users</th></tr>
+                        <tr><th class="p-3">School</th><th class="p-3">Plan and add-ons</th><th class="p-3 text-right">Students</th><th class="p-3">Renewal</th><th class="p-3">Health</th><th class="p-3">Account manager</th><th class="p-3">Status</th></tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @forelse ($schools as $school)
                             <tr>
-                                <td class="p-3"><a class="font-medium text-gray-900 hover:underline" href="{{ route('admin.schools.show', $school) }}">{{ $school->name }}</a></td>
-                                <td class="p-3 text-gray-600">{{ $school->platformHost() }}</td>
-                                <td class="p-3">{{ config('figureedu.plans.'.$school->plan.'.name') }}</td>
+                                @php($r = $rows[$school->id])
+                                <td class="p-3"><a class="font-medium text-gray-900 hover:underline" href="{{ route('admin.schools.show', $school) }}">{{ $school->name }}</a><div class="text-xs text-gray-500">{{ $school->platformHost() }} · {{ $school->users_count }} users</div></td>
+                                <td class="p-3">{{ config('figureedu.plans.'.$school->plan.'.name') }}@if ($school->is_founding) <span class="text-xs text-gray-500">founding</span>@endif<div class="text-xs text-gray-500">{{ $r['addons'] ? implode(', ', $r['addons']) : 'No add-ons' }}</div></td>
+                                <td class="p-3 text-right tabular-nums">{{ number_format($r['students']) }}</td>
+                                <td class="p-3 whitespace-nowrap {{ $r['renews_on']?->isPast() ? 'text-red-700' : ($r['renews_on']?->lte(today()->addDays(60)) ? 'text-amber-700' : '') }}">{{ $r['renews_on']?->format('j M Y') ?? '—' }}</td>
+                                <td class="p-3"><span class="inline-flex min-w-10 justify-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $r['health'] >= 70 ? 'bg-green-100 text-green-800' : ($r['health'] >= 45 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800') }}" title="Health score out of 100">{{ $r['health'] }}</span></td>
+                                <td class="p-3">{{ $school->accountManager?->name ?? '—' }}</td>
                                 <td class="p-3">{{ str_replace('_', ' ', $school->status) }}</td>
-                                <td class="p-3 text-right">{{ $school->users_count }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="p-3 text-gray-500">No schools yet.</td></tr>
+                            <tr><td colspan="7" class="p-3 text-gray-500">No schools yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

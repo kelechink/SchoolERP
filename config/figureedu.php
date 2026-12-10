@@ -75,6 +75,25 @@ return [
         'read_only_after_days' => 30, // unpaid this long after the due date
     ],
 
+    /*
+    | Messaging and AI allowances per active student per month, by plan, and
+    | what each unit costs Figuraid. The back office compares real usage
+    | with these to check pricing. Editable in the plans catalogue.
+    */
+    'usage' => [
+        'allowances' => [
+            'essentials' => ['sms' => 2, 'whatsapp' => 6, 'ai' => 0],
+            'plus' => ['sms' => 3, 'whatsapp' => 10, 'ai' => 4],
+            'complete' => ['sms' => 4, 'whatsapp' => 15, 'ai' => 8],
+        ],
+        'unit_costs_kobo' => [
+            'sms' => 450,        // per SMS page
+            'whatsapp' => 900,   // per template message (utility, Nigeria)
+            'ai_per_1k_tokens' => 1_200,
+        ],
+        'months_per_term' => 4,
+    ],
+
     'backups' => [
         'disk' => env('BACKUP_DISK', 'backups'),
         'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),

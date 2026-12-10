@@ -1055,3 +1055,67 @@ The **briefing** is about 170 words: the overall picture, the students most in n
 Drafts are stored separately (`class_teacher_draft`, `principal_draft`). They appear in amber boxes marked *AI draft*. The real comment, the one on the report card, changes only when a person saves. Saving clears the draft and records who approved it. If the model leaves a child out or is unavailable, a rule-based draft naming the child's strongest and weakest subject fills the gap. Each drafting run is written to the audit log.
 
 Tests are in `tests/Feature/Results/InsightsTest.php`.
+
+## Milestone 10f: Back office completeness
+
+The Figuraid back office (`admin.{domain}`) now covers everything the PRD lists.
+
+### Schools list
+
+Each school's row shows:
+- plan and add-ons, with founding schools marked;
+- active students;
+- the next contract renewal (amber within 60 days, red once past);
+- a **health score** out of 100;
+- the **account manager** (any platform admin, set on the school's edit form).
+
+The health score is built from the health view:
+
+| Signal | Points |
+|---|---|
+| Proprietor or principal logged in recently | up to 25 |
+| Score sheets started | up to 25 |
+| Fees collected | up to 25 |
+| Few open tickets | up to 15 |
+| A visit in the last 90 days | up to 10 |
+
+### Plans catalogue
+
+**Plans catalogue** edits the following without a code release:
+- plan names and prices per student per term;
+- the **module switches**, i.e. the lowest plan that includes each module, or add-on;
+- the founding-school discount and the bus add-on price;
+- messaging and AI allowances per student per month, and Figuraid's unit costs.
+
+How saved changes are applied:
+- Settings are stored in `platform_settings` and applied over `config/figureedu.php` at boot. Billing, provisioning and every price shown therefore read the same values.
+- New prices apply from the next invoice run.
+- Tick *Also update the modules of every existing school* to re-sync schools to their plan. Any add-ons a school has are kept.
+- Core modules (setup, students, staff, results, fees) cannot be made add-ons.
+
+### Usage and costs
+
+The **Usage and costs** page shows each school's month:
+- SMS, WhatsApp and AI replies sent, against the plan allowance (students × allowance per student);
+- cost to Figuraid at the catalogue's unit costs;
+- plan revenue for the month (price ÷ 4 months per term);
+- cost as a share of revenue, flagged above 25%.
+
+WhatsApp sent from a school's own connected number is billed to the school by Meta. It is counted but not costed. AI cost uses the token counts the assistant records for each reply.
+
+### Contracts
+
+Each school page has a **Contracts** panel for the signed service agreement, the data processing agreement and any other documents. Each record has a signed date, a renewal date, notes and an optional scan (PDF or image, 10 MB), kept in private storage.
+
+The **Contracts** page lists:
+- renewals due within 60 days or overdue;
+- schools missing either agreement;
+- every school's paperwork at a glance.
+
+Removing a contract deletes its file.
+
+### Platform audit log
+
+Every successful change made in the back office is recorded by `RecordPlatformAction` middleware: who, which action, which school, which fields changed (never their values, and never secrets), and the IP address. Controllers also log their own descriptive entries, for example the catalogue before and after. **Platform audit log** lists them with search. As in schools, entries cannot be edited or deleted. Impersonation is not built yet; when it is, it will log here too.
+
+Tests are in `tests/Feature/GoLive/BackOfficeTest.php`.

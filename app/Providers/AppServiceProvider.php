@@ -10,6 +10,7 @@ use App\Services\Fees\Balance;
 use App\Services\Messaging\Channels\LogChannel;
 use App\Services\Messaging\Channels\TermiiSmsChannel;
 use App\Services\Messaging\Channels\WhatsAppCloudChannel;
+use App\Services\Platform\Catalogue;
 use App\Services\Results\ReportCardData;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -36,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Plan prices, module tiers and allowances edited in the back office.
+        Catalogue::load();
 
         // Report cards show the outstanding fee balance.
         ReportCardData::$balanceResolver = fn ($student) => Balance::forStudent($student);

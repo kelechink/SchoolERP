@@ -59,4 +59,20 @@ class SchoolHealth
             ];
         });
     }
+
+    /**
+     * A 0–100 health score from the health row: leaders logging in, score
+     * entry under way, fees being collected, few open tickets, a recent visit.
+     */
+    public function score(array $row): int
+    {
+        $lastLeader = collect([$row['logins']['proprietor'] ?? null, $row['logins']['principal'] ?? null])->filter()->max();
+        $login = $lastLeader ? max(0, 25 - (int) now()->diffInDays($lastLeader, true)) : 0;
+        $grids = $row['grids']['expected'] > 0 ? min(1, $row['grids']['started'] / $row['grids']['expected']) * 25 : 12.5;
+        $fees = $row['fees']['expected'] > 0 ? min(1, $row['fees']['collected'] / $row['fees']['expected']) * 25 : 12.5;
+        $support = max(0, 15 - 5 * $row['open_tickets']);
+        $visit = $row['days_since_visit'] === null ? 0 : ($row['days_since_visit'] <= 90 ? 10 : 5);
+
+        return (int) round(min(100, $login + $grids + $fees + $support + $visit));
+    }
 }

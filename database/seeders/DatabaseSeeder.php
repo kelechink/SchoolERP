@@ -147,5 +147,12 @@ class DatabaseSeeder extends Seeder
         // AI insights: this week's briefing (offline model, so a rule-based summary).
         $school->modules()->updateOrCreate(['module' => 'ai_insights'], ['enabled' => true]);
         $current->run($school, fn () => app(WeeklyInsights::class)->run());
+
+        // Back office: account manager and contract records (paper copies, no scan uploaded yet).
+        $school->update(['account_manager_id' => $admin->id]);
+        $school->contracts()->createMany([
+            ['kind' => 'service_agreement', 'title' => 'Service agreement', 'signed_on' => today()->subMonths(11), 'renews_on' => today()->addMonth(), 'notes' => 'Paper copy in the Abuja office file.', 'uploaded_by' => $admin->id],
+            ['kind' => 'dpa', 'title' => 'Data processing agreement', 'signed_on' => today()->subMonths(11), 'renews_on' => today()->addMonth(), 'uploaded_by' => $admin->id],
+        ]);
     }
 }
