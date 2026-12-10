@@ -16,6 +16,7 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\Insights;
 use App\Http\Controllers\Inventory;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\Payroll;
@@ -233,6 +234,12 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::post('/staff/{staff}/exit', [StaffController::class, 'exit'])->name('staff.exit');
     });
 
+    // AI insights
+    Route::middleware(['module:ai_insights', 'can:results.review'])->prefix('insights')->name('insights.')->group(function () {
+        Route::get('/', [Insights\InsightsController::class, 'index'])->name('index');
+        Route::post('/refresh', [Insights\InsightsController::class, 'refresh'])->middleware('throttle:6,1')->name('refresh');
+    });
+
     // Milestone 3: results
     Route::middleware('module:results')->prefix('results')->name('results.')->group(function () {
         Route::get('/', Results\ResultsHome::class)->name('home');
@@ -243,6 +250,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::post('/sync', [Results\ScoreGridController::class, 'sync'])->middleware(['can:results.enter', 'throttle:60,1'])->name('sync');
         Route::get('/class/{arm}', [Results\ClassTeacherController::class, 'show'])->name('class');
         Route::put('/class/{arm}', [Results\ClassTeacherController::class, 'update'])->name('class.update');
+        Route::post('/class/{arm}/draft', [Results\ClassTeacherController::class, 'draft'])->middleware(['module:ai_insights', 'throttle:10,1'])->name('class.draft');
 
         Route::middleware('can:results.review')->group(function () {
             Route::get('/broadsheet/{arm}', [Results\BroadsheetController::class, 'show'])->name('broadsheet');
@@ -251,6 +259,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::get('/national-ca', [Results\NationalCaController::class, 'index'])->name('national-ca');
             Route::get('/national-ca/export', [Results\NationalCaController::class, 'export'])->name('national-ca.export');
             Route::put('/broadsheet/{arm}/comments', [Results\BroadsheetController::class, 'comments'])->name('comments');
+            Route::post('/broadsheet/{arm}/comments/draft', [Results\BroadsheetController::class, 'draftComments'])->middleware(['module:ai_insights', 'throttle:10,1'])->name('comments.draft');
             Route::post('/broadsheet/{arm}/approve', [Results\BroadsheetController::class, 'approve'])->name('approve');
             Route::post('/broadsheet/{arm}/publish', [Results\BroadsheetController::class, 'publish'])->name('publish');
             Route::post('/broadsheet/{arm}/reopen', [Results\BroadsheetController::class, 'reopen'])->name('reopen');

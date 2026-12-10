@@ -10,6 +10,7 @@ use App\Models\ResultSummary;
 use App\Models\Staff;
 use App\Models\Term;
 use App\Models\TraitRating;
+use App\Services\Insights\CommentDrafter;
 use App\Services\Results\CommentSuggester;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,22 @@ class ClassTeacherController extends Controller
             'traits' => config('figureedu.traits'),
             'suggester' => $suggester,
             'locked' => ResultPublication::isLocked($term->id, $arm->id),
+            'canDraft' => $request->user()->school->hasModule('ai_insights'),
         ]);
+    }
+
+    /** AI drafts for the class; they show in the comment boxes until the teacher saves. */
+    public function draft(Request $request, ClassArm $arm, CommentDrafter $drafter): RedirectResponse
+    {
+        $this->authorizeArm($request, $arm);
+        $term = Term::current();
+        abort_if($term === null || ResultPublication::isLocked($term->id, $arm->id), 422, 'Results are published.');
+
+        $result = $drafter->draft($term, $arm, 'class_teacher');
+
+        return back()->with('status', $result['drafted']
+            ? "Drafted {$result['drafted']} comments. Read each one, change what you like, then save the class to approve them."
+            : 'Compute the broadsheet first: drafts need each student\'s results.');
     }
 
     public function update(Request $request, ClassArm $arm): RedirectResponse
@@ -78,6 +94,7 @@ class ClassTeacherController extends Controller
                 ResultComment::updateOrCreate(['student_id' => $studentId, 'term_id' => $term->id], [
                     'class_teacher_comment' => $row['comment'] ?? null,
                     'class_teacher_user_id' => $request->user()->id,
+                    'class_teacher_draft' => null, // saving is the teacher's approval of any AI draft
                     'days_present' => $row['days_present'] ?? null,
                     'days_absent' => $row['days_absent'] ?? null,
                 ]);

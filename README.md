@@ -1026,3 +1026,32 @@ Schools name classes their own way (Year 7, Grade 6, JSS 1). Each class carries 
 - gives Senior Secondary the WAEC profile.
 
 Tests are in `tests/Feature/Results/CurriculumAndReportDesignTest.php`.
+
+## Milestone 10e: AI insights
+
+This is part of the Complete plan (module `ai_insights`). Principals, proprietors and anyone with `results.review` see **Insights** in the sidebar.
+
+### Weekly insight
+
+Every Monday at 06:30 Lagos time, `figureedu:insights` builds a snapshot for each school with the module. **Refresh now** on the page rebuilds the current week on demand. The figures are worked out in code; the AI only writes the briefing.
+
+| Signal | Source | Points |
+|---|---|---|
+| CA average below 40% (or below 50%) | This term's entered scores, as marks earned ÷ marks available | 3 (or 2) |
+| Down 10+ points on last term | Last term's result summary | 2 |
+| Attendance below 80% (or below 90%) | Last four weeks of attendance (late counts as present) | 2 (or 1) |
+| Practice quizzes below 40% | Last four weeks of weekly AI practice quizzes | 1 |
+| Three or more subjects below 40% | This term's scores | 1 |
+
+A student with **3 or more points** is *at risk* and listed with each reason. **Weak class subjects** are class and subject pairs averaging under 50% with at least three students scored. The page also shows every subject's school-wide average and practice-quiz results by subject.
+
+The **briefing** is about 170 words: the overall picture, the students most in need with the main reason, the weak class subjects and two or three actions for next week. The model is told to use only the figures given. Without an API key, or if the call fails, a rule-based summary is written instead, and the page says which was used. The dashboard's *Needs attention* board shows **Students at risk** with a link to the page.
+
+### AI-drafted comments, approved by a person
+
+- **Class teachers.** On *My class*, **✨ Draft comments with AI** writes one personal two-sentence comment per child. It uses their average and position, best and weakest subjects, behaviour ratings and days absent, all in one model call for the class.
+- **Principal.** On the broadsheet, **✨ Draft principal's comments with AI** does the same for the principal's one-line comment.
+
+Drafts are stored separately (`class_teacher_draft`, `principal_draft`). They appear in amber boxes marked *AI draft*. The real comment, the one on the report card, changes only when a person saves. Saving clears the draft and records who approved it. If the model leaves a child out or is unavailable, a rule-based draft naming the child's strongest and weakest subject fills the gap. Each drafting run is written to the audit log.
+
+Tests are in `tests/Feature/Results/InsightsTest.php`.

@@ -15,6 +15,7 @@ use App\Services\Assistant\Llm\AssistantModel;
 use App\Services\Assistant\Llm\OfflineModel;
 use App\Services\Assistant\MorningRun;
 use App\Services\Assistant\SchoolAssistant;
+use App\Services\Insights\WeeklyInsights;
 use App\Services\Platform\PlatformBilling;
 use App\Services\SchoolProvisioner;
 use App\Services\Support\SupportDesk;
@@ -143,5 +144,8 @@ class DatabaseSeeder extends Seeder
         $current->run($school, fn () => $this->call(ChatDemoSeeder::class));
         $current->run($school, fn () => $this->call(CbtDemoSeeder::class));
         $current->run($school, fn () => $this->call(CurriculumDemoSeeder::class));
+        // AI insights: this week's briefing (offline model, so a rule-based summary).
+        $school->modules()->updateOrCreate(['module' => 'ai_insights'], ['enabled' => true]);
+        $current->run($school, fn () => app(WeeklyInsights::class)->run());
     }
 }

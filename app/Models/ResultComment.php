@@ -10,7 +10,7 @@ class ResultComment extends Model
 {
     use BelongsToSchool;
 
-    protected $fillable = ['term_id', 'student_id', 'class_teacher_comment', 'class_teacher_user_id', 'principal_comment', 'principal_user_id', 'days_present', 'days_absent', 'days_late'];
+    protected $fillable = ['term_id', 'student_id', 'class_teacher_comment', 'class_teacher_user_id', 'class_teacher_draft', 'principal_comment', 'principal_user_id', 'principal_draft', 'days_present', 'days_absent', 'days_late'];
 
     protected function casts(): array
     {

@@ -11,6 +11,7 @@ use App\Models\ResultSummary;
 use App\Models\ScoreAudit;
 use App\Models\SubjectResult;
 use App\Models\Term;
+use App\Services\Insights\CommentDrafter;
 use App\Services\Results\CommentSuggester;
 use App\Services\Results\ResultCalculator;
 use App\Services\Results\ResultWorkflow;
@@ -92,11 +93,22 @@ class BroadsheetController extends Controller
         foreach ($data['comments'] ?? [] as $studentId => $comment) {
             if (in_array((int) $studentId, $ids, true)) {
                 ResultComment::updateOrCreate(['student_id' => $studentId, 'term_id' => $term->id],
-                    ['principal_comment' => $comment, 'principal_user_id' => $request->user()->id]);
+                    ['principal_comment' => $comment, 'principal_user_id' => $request->user()->id, 'principal_draft' => null]);
             }
         }
 
         return back()->with('status', "Principal's comments saved.");
+    }
+
+    /** AI drafts of the principal's comments, shown in the boxes until saved. */
+    public function draftComments(Request $request, ClassArm $arm, CommentDrafter $drafter): RedirectResponse
+    {
+        abort_unless($request->user()->can('results.approve'), 403);
+        $term = self::term($request);
+        abort_if(ResultPublication::isLocked($term->id, $arm->id), 422, 'Results are published.');
+        $result = $drafter->draft($term, $arm, 'principal');
+
+        return back()->with('status', "Drafted {$result['drafted']} principal's comments. Review them, then save to approve.");
     }
 
     public function approve(Request $request, ClassArm $arm, ResultWorkflow $workflow): RedirectResponse

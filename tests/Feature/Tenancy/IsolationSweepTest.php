@@ -263,6 +263,8 @@ class IsolationSweepTest extends TestCase
 
     public function test_every_school_route_with_a_record_returns_404_for_another_schools_record(): void
     {
+        // Hundreds of requests from one user: rate limits would answer 429 before the school check runs.
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         // Every module on, so a module gate cannot hide a missing school check.
         $schoolA = $this->createSchool(['plan' => 'complete']);
         $schoolB = $this->createSchool(['plan' => 'complete']);

@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\AttendanceRecord;
 use App\Models\Enquiry;
+use App\Models\InsightReport;
 use App\Models\InvoiceLine;
 use App\Models\LeaveRequest;
 use App\Models\LessonNote;
@@ -214,6 +215,9 @@ class Analytics
             route('enquiries.index'), 'serious', 'Open families with no contact for a week');
         $add($user->canAny(['chat.manage', 'messages.send']) && $school->hasModule('communication') && \Route::has('chat.index'), 'Unread parent messages',
             fn () => app(ParentChat::class)->staffUnreadDirect($user), route('chat.index'), 'critical', 'Private messages from families');
+        $add($user->can('results.review') && $school->hasModule('ai_insights'), 'Students at risk',
+            fn () => InsightReport::where('week_starting', '>=', now()->subDays(13)->toDateString())->orderByDesc('week_starting')->first()?->data['at_risk_total'] ?? 0,
+            route('insights.index'), 'serious', 'From this week\'s AI insight');
 
         return $items;
     }

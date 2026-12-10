@@ -38,6 +38,14 @@
     @if ($summaries->isEmpty())
         <x-card><p class="text-sm text-gray-600">Nothing computed yet. Press Recompute once teachers have entered scores.</p></x-card>
     @else
+        @can('results.approve')
+            @if ($currentSchool->hasModule('ai_insights') && ! $publication->isPublished())
+                <div class="flex flex-wrap items-center justify-end gap-3">
+                    @if ($comments->whereNotNull('principal_draft')->isNotEmpty())<span class="text-xs text-amber-700">Amber boxes are AI drafts. Saving approves them.</span>@endif
+                    <form method="POST" action="{{ route('results.comments.draft', [$arm, 'term' => $term->ulid]) }}">@csrf<button class="btn btn-secondary text-sm">✨ Draft principal's comments with AI</button></form>
+                </div>
+            @endif
+        @endcan
         <form method="POST" action="{{ route('results.comments', [$arm, 'term' => $term->ulid]) }}">
             @csrf @method('PUT')
             <div class="bg-white shadow-sm rounded-lg overflow-x-auto">
@@ -65,8 +73,8 @@
                                 @can('results.approve')
                                     <td class="p-1 min-w-64">
                                         <input type="text" maxlength="500" name="comments[{{ $sum->student_id }}]" aria-label="Principal's comment for {{ $sum->student->fullName() }}"
-                                            value="{{ $comments[$sum->student_id]->principal_comment ?? $suggester->principal((float) $sum->average) }}"
-                                            @disabled($publication->isPublished()) class="w-full border-gray-300 rounded-md text-xs">
+                                            value="{{ $comments[$sum->student_id]->principal_draft ?? $comments[$sum->student_id]->principal_comment ?? $suggester->principal((float) $sum->average) }}"
+                                            @disabled($publication->isPublished()) class="w-full rounded-md text-xs {{ ($comments[$sum->student_id]->principal_draft ?? null) ? 'border-amber-400 bg-amber-50' : 'border-gray-300' }}">
                                     </td>
                                 @endcan
                                 <td class="p-2">@can('reports.print')<a class="text-indigo-700 hover:underline" href="{{ route('results.report', [$sum->student, 'term' => $term->ulid]) }}">Card</a>@endcan</td>

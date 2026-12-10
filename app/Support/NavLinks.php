@@ -40,6 +40,7 @@ class NavLinks
             $user->can('staff.view') ? ['Staff', route('staff.index'), 'staff.*', 'badge'] : null,
             $user->canAny(['attendance.take', 'attendance.manage']) && $on('attendance') ? ['Attendance', route('attendance.index'), 'attendance.*', 'check'] : null,
             $user->canAny(['results.enter', 'results.review']) ? ['Results', route('results.home'), 'results.*', 'book'] : null,
+            $user->can('results.review') && $on('ai_insights') ? ['Insights', route('insights.index'), 'insights.*', 'chart'] : null,
             $user->canAny(['results.enter', 'results.override']) && $on('cbt') ? ['CBT', route('cbt.index'), 'cbt.*', 'monitor'] : null,
             $user->canAny(['lesson_notes.submit', 'lesson_notes.review']) && $on('staff_attendance') && \Route::has('schemes.index') ? ['Lesson plans', route('schemes.index'), ['schemes.*', 'lesson-notes.*'], 'pencil'] : null,
             $user->can('fees.view') ? ['Fees', route('fees.invoices'), 'fees.*', 'money'] : null,

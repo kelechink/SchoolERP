@@ -30,3 +30,6 @@ Schedule::command('figureedu:practice')->weeklyOn(5, '14:00')->timezone('Africa/
 Schedule::command('figureedu:practice --report')->weeklyOn(1, '07:30')->timezone('Africa/Lagos')->withoutOverlapping();
 Schedule::command('figureedu:enquiry-follow-ups')->dailyAt('10:30')->timezone('Africa/Lagos')->withoutOverlapping();
 Schedule::command('figureedu:chat-nudge')->everyFifteenMinutes()->withoutOverlapping();
+
+// AI insights: Monday morning briefing on students at risk and weak subjects.
+Schedule::command('figureedu:insights')->weeklyOn(1, '06:30')->timezone('Africa/Lagos')->withoutOverlapping();
