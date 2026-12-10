@@ -830,3 +830,42 @@ A school can let quizzes publish without review.
 **AI requirement:** drafting needs `ANTHROPIC_API_KEY`. Without it, teachers are told plainly and can still build practice tests by hand from the question bank.
 
 **Demo:** JSS 1 Mathematics has last week's "Fractions" practice (done by most of the class) and this week's "Percentages" quiz waiting for review. Sign in as `obinna.eze@demo.test`.
+
+## Enquiries and automatic follow-up
+
+**Enquiries** (`enquiries.manage`: proprietor, principal, admin officer) is in every plan. It keeps every family that asked about the school, and keeps in touch until they enrol.
+
+**Capturing contacts:**
+- **New enquiry** for walk-ins, calls, referrals and open days.
+- The public **Enquire** form at `/enquire` on the school's address. It has consent wording for the NDPA, a honeypot against bots and a rate limit.
+- The application form links to it ("Not ready to apply yet? Leave your number").
+- The same phone number enquiring again updates the existing record instead of creating a duplicate.
+
+**Board:**
+- Columns New → Contacted → Visited → Applied → Enrolled → Lost, like Monday or ClickUp. Drag a card to move it; moving to Lost asks for a reason.
+- A list view with search and filters, and a CSV export.
+- Numbers at the top: open enquiries, new this month, enrolled this month, conversion rate, and follow-ups due.
+- "Where enquiries come from" shows how many enquiries each source (walk-in, website, referral, social media…) brings and how many enrol.
+
+**Automatic follow-up** (WhatsApp, with SMS fallback, outside quiet hours):
+1. A thank-you straight away.
+2. An invitation to visit after 3 days.
+3. The application link after a week.
+4. "Spaces are filling" after two weeks.
+5. Then a friendly check-in every 30 days, up to 8 messages in all.
+
+It stops by itself when:
+- the parent applies (matched by phone; the admissions messages take over);
+- the child is admitted (the enquiry becomes **Enrolled**);
+- the parent replies STOP;
+- staff mark it lost or switch it off.
+
+Staff can also:
+- send their own message;
+- log calls and notes on a timeline;
+- set the next follow-up date;
+- assign the family to a member of staff.
+
+The schedule and the stop limit are in **Automatic follow-up settings**. The wording is in Messages → Templates. The job is `figureedu:enquiry-follow-ups`, daily at 10:30.
+
+**Demo:** 14 enquiries at every stage. Sign in as `admin@demo.test`.

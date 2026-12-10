@@ -28,3 +28,4 @@ Schedule::command('figureedu:bus-prune')->dailyAt('02:30');
 // Weekly practice: quizzes drafted Friday afternoon from the week's lesson notes; families get scores on Monday morning.
 Schedule::command('figureedu:practice')->weeklyOn(5, '14:00')->timezone('Africa/Lagos')->withoutOverlapping();
 Schedule::command('figureedu:practice --report')->weeklyOn(1, '07:30')->timezone('Africa/Lagos')->withoutOverlapping();
+Schedule::command('figureedu:enquiry-follow-ups')->dailyAt('10:30')->timezone('Africa/Lagos')->withoutOverlapping();

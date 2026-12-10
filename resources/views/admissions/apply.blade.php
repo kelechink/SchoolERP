@@ -6,6 +6,7 @@
         <p class="mt-3 text-sm text-gray-700">Applications are closed at the moment. Please call the school on {{ \App\Support\Phone::local($currentSchool->phone) }}.</p>
     @else
         @if ($intro)<p class="mt-2 whitespace-pre-line text-sm text-gray-700">{{ $intro }}</p>@endif
+        @if ($currentSchool->hasModule('enquiries'))<p class="mt-2 text-sm text-gray-600">Not ready to apply yet? <a class="text-indigo-700 underline" href="{{ route('enquire.create') }}">Leave your number</a> and we will get in touch.</p>@endif
         @if ($fee)<p class="mt-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800">The application form fee is {{ \App\Support\Money::format($fee) }}. You can pay it online once you submit, or at the school.</p>@endif
         <x-flash />
         <form method="POST" action="{{ route('apply.store') }}" enctype="multipart/form-data" class="mt-4 space-y-6">@csrf

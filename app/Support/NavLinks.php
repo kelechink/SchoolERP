@@ -33,6 +33,7 @@ class NavLinks
         $main = array_values(array_filter([
             ['Dashboard', route('dashboard'), 'dashboard', 'home'],
             $user->can('students.view') ? ['Students', route('students.index'), 'students.*', 'users'] : null,
+            $user->can('enquiries.manage') && $on('enquiries') ? ['Enquiries', route('enquiries.index'), 'enquiries.*', 'phone'] : null,
             $user->can('admissions.manage') && $on('admissions') ? ['Admissions', route('admissions.index'), 'admissions.*', 'inbox'] : null,
             $user->can('guardians.view') ? ['Parents', route('guardians.index'), 'guardians.*', 'family'] : null,
             $user->can('staff.view') ? ['Staff', route('staff.index'), 'staff.*', 'badge'] : null,
@@ -66,6 +67,7 @@ class NavLinks
         'badge' => 'M4 4h16v16H4zM9 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0m-2 7a4 4 0 0 1 8 0',
         'check' => 'M9 12l2 2 4-4M4 4h16v16H4z',
         'inbox' => 'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
+        'phone' => 'M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z',
         'monitor' => 'M3 4h18v12H3zM8 20h8M12 16v4',
         'pencil' => 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
         'book' => 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',

@@ -112,6 +112,12 @@ Route::middleware(['tenant', 'module:admissions', 'throttle:30,1,applicants'])->
     });
 });
 
+// Enquiries: prospective parents leave their details on the school's address.
+Route::middleware(['tenant', 'module:enquiries', 'throttle:30,1,enquire'])->prefix('enquire')->name('enquire.')->group(function () {
+    Route::get('/', [Admissions\EnquireController::class, 'create'])->name('create');
+    Route::post('/', [Admissions\EnquireController::class, 'store'])->middleware('throttle:5,1,enquire-post')->name('store');
+});
+
 // Milestone 10: CBT, the student's side (admission number + PIN from the slip, no account).
 Route::middleware(['tenant', 'module:cbt', 'throttle:240,1,cbt'])->prefix('cbt')->name('cbt.sit.')->group(function () {
     Route::get('/', [Cbt\SitController::class, 'login'])->name('login');
@@ -483,6 +489,16 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::put('/practice/settings', [Cbt\PracticeController::class, 'settings'])->name('practice.settings');
         Route::post('/practice/notes/{note}', [Cbt\PracticeController::class, 'fromNote'])->name('practice.from-note');
         Route::post('/{test}/practice', [Cbt\PracticeController::class, 'act'])->name('practice.act');
+    });
+
+    // Enquiries board and follow-up
+    Route::middleware(['module:enquiries', 'can:enquiries.manage'])->prefix('enquiries')->name('enquiries.')->group(function () {
+        Route::get('/', [Admissions\EnquiryController::class, 'index'])->name('index');
+        Route::post('/', [Admissions\EnquiryController::class, 'store'])->name('store');
+        Route::get('/export', [Admissions\EnquiryController::class, 'export'])->name('export');
+        Route::put('/settings', [Admissions\EnquiryController::class, 'settings'])->name('settings');
+        Route::get('/{enquiry}', [Admissions\EnquiryController::class, 'show'])->name('show');
+        Route::post('/{enquiry}', [Admissions\EnquiryController::class, 'act'])->name('act');
     });
 
     // Milestone 10: online admissions

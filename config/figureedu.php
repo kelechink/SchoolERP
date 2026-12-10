@@ -34,6 +34,7 @@ return [
         'reminders' => ['name' => 'Fee reminders', 'plan' => 'essentials'],
         'parent_portal' => ['name' => 'Parent portal', 'plan' => 'essentials'],
         'communication' => ['name' => 'Communication', 'plan' => 'essentials'],
+        'enquiries' => ['name' => 'Enquiries and follow-up', 'plan' => 'essentials'],
         'dashboard' => ['name' => 'Proprietor dashboard', 'plan' => 'essentials'],
         'ai_assistant' => ['name' => 'WhatsApp AI assistant', 'plan' => 'plus'],
         'weekly_reports' => ['name' => 'Weekly parent reports', 'plan' => 'plus'],
@@ -98,6 +99,11 @@ return [
         'store_collected' => ['name' => 'Store order collected', 'body' => 'Order {order} was {status}. Thank you. {school}'],
         'payslip_ready' => ['name' => 'Payslip ready', 'body' => 'Hello {name}, your payslip for {month} is ready. Net pay: {net}. View it here: {link} {school}'],
         'appraisal_shared' => ['name' => 'Appraisal shared with staff', 'body' => 'Hello {name}, your appraisal for {term} is ready to read and acknowledge: {link} {school}'],
+        'enquiry_thanks' => ['name' => 'Enquiry: thank you', 'body' => 'Dear {name}, thank you for your interest in {school}. We would love to show you round. Visit any weekday 8am–3pm, or call {phone} to book a time.{apply} Reply STOP to stop these messages.'],
+        'enquiry_visit' => ['name' => 'Enquiry: invite to visit', 'body' => 'Dear {name}, a gentle reminder from {school}: you are welcome to visit and meet our teachers{child}. Call {phone} to book a visit. Reply STOP to stop these messages.'],
+        'enquiry_apply' => ['name' => 'Enquiry: apply', 'body' => 'Dear {name}, admission into {class} at {school} is open.{apply} Call {phone} if you have any questions. Reply STOP to stop these messages.'],
+        'enquiry_nudge' => ['name' => 'Enquiry: spaces filling', 'body' => 'Dear {name}, spaces for {class} at {school} are filling up for the new term. We would be glad to welcome{child} to our school.{apply} Reply STOP to stop these messages.'],
+        'enquiry_checkin' => ['name' => 'Enquiry: monthly check-in', 'body' => 'Dear {name}, {school} here. We are still keeping a place in mind{child}. Call {phone} or reply to this message whenever you are ready.{apply} Reply STOP to stop these messages.'],
         'practice_ready' => ['name' => 'Practice quiz ready for review', 'body' => 'Hello {name}, the AI has drafted {count} practice questions for {class} on "{topic}". Review and publish them here: {link} {school}'],
         'practice_report' => ['name' => 'Weekly practice report', 'body' => "{student}'s practice this week at {school}:\n{lines}\n{summary} Practise at {link} with practice PIN {pin}."],
         'staff_query' => ['name' => 'Staff query or commendation', 'body' => 'Hello {name}, you have a new {kind} from the school: "{subject}". Read it here: {link} {school}'],
@@ -157,6 +163,13 @@ return [
             'form_fee_kobo' => 0,          // e.g. 500_000 for ₦5,000; 0 = free
             'open' => true,                // the public form takes applications
             'intro' => null,               // short note shown at the top of the form
+        ],
+        'enquiries' => [
+            'auto_follow_up' => true,     // send the follow-up messages below until the family enrols or says stop
+            // Days after the enquiry, and the message to send. After the last, a check-in every `then_every_days`.
+            'sequence' => [[0, 'enquiry_thanks'], [3, 'enquiry_visit'], [7, 'enquiry_apply'], [14, 'enquiry_nudge']],
+            'then_every_days' => 30,
+            'max_messages' => 8,          // stop after this many automatic messages
         ],
         'practice' => [
             'enabled' => true,          // weekly practice quizzes from approved lesson notes

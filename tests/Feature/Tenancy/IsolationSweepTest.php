@@ -19,6 +19,7 @@ use App\Models\ClassArm;
 use App\Models\ClassBookList;
 use App\Models\Concerns\BelongsToSchool;
 use App\Models\Department;
+use App\Models\Enquiry;
 use App\Models\FeeItem;
 use App\Models\GradingScale;
 use App\Models\Guardian;
@@ -132,6 +133,7 @@ class IsolationSweepTest extends TestCase
             'application' => fn () => Application::first(),
             'question' => fn () => CbtQuestion::first(),
             'test' => fn () => CbtTest::first(),
+            'enquiry' => fn () => Enquiry::first() ?? Enquiry::create(['parent_name' => 'B', 'phone' => '+2348030000009', 'source' => 'walk_in', 'stage' => 'new']),
             'attempt' => fn () => CbtAttempt::first() ?? CbtTest::first()->attempts()->create(['student_id' => Student::first()->id, 'pin' => '111111']),
             'pair' => fn () => CbtTest::first()->school_class_id.'|'.CbtTest::first()->subject_id,
             'stockCount' => fn () => StockCount::first(),

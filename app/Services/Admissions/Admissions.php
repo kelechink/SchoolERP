@@ -50,6 +50,7 @@ class Admissions
             'consent_at' => now(),
         ]));
         activity()->performedOn($application)->event('application_received')->log('Application received for '.$application->fullName());
+        app(EnquiryDesk::class)->applied($application);
         $this->notify($application, 'admission_received', ['fee' => $fee > 0 ? ' The form fee of '.Money::format($fee).' must be paid before it is reviewed.' : '']);
 
         return $application;
@@ -158,6 +159,7 @@ class Admissions
                 report($e);
             }
         }
+        app(EnquiryDesk::class)->enrolled($application, $student);
         $this->notify($application, 'admission_welcome', ['admission_no' => $student->admission_no, 'class' => $application->offerArm->label(), 'link' => route('portal.login')]);
 
         return $student;
