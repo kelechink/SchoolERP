@@ -41,7 +41,7 @@
                 <td class="p-3 text-gray-600">{{ $i->owner?->name ?? '–' }}<span class="block text-xs">{{ $i->reviewed_on?->format('j M Y') }}{{ $i->expires_on ? ' · until '.$i->expires_on->format('j M Y') : '' }}</span></td>
                 <td class="p-3 text-right">@if ($i->source !== 'system')
                     <a href="{{ route('assistant.knowledge', ['edit' => $i->ulid]) }}#item-form" class="text-indigo-700 underline">Edit</a>
-                    <form method="POST" action="{{ route('assistant.knowledge.destroy', $i) }}" class="inline" onsubmit="return confirm('Delete this item?')">@csrf @method('DELETE')<button class="ml-2 text-red-700 underline">Delete</button></form>
+                    <form method="POST" action="{{ route('assistant.knowledge.destroy', $i) }}" class="inline" data-confirm="Delete this item?">@csrf @method('DELETE')<button class="ml-2 text-red-700 underline">Delete</button></form>
                 @endif</td>
             </tr>
         @empty
@@ -63,7 +63,7 @@
                     <span>{{ $d->title }} <span class="text-xs text-gray-500">{{ $d->original_name }} · {{ $d->chunk_count }} passages · {{ ucfirst($d->status) }}{{ $d->expires_on ? ' · until '.$d->expires_on->format('j M Y') : '' }}</span></span>
                     <span class="flex gap-2">
                         <form method="POST" action="{{ route('assistant.documents.publish', $d) }}">@csrf<input type="hidden" name="status" value="{{ $d->status === 'published' ? 'draft' : 'published' }}"><x-secondary-button type="submit">{{ $d->status === 'published' ? 'Unpublish' : 'Publish' }}</x-secondary-button></form>
-                        <form method="POST" action="{{ route('assistant.documents.destroy', $d) }}" onsubmit="return confirm('Delete this document?')">@csrf @method('DELETE')<x-danger-button>Delete</x-danger-button></form>
+                        <form method="POST" action="{{ route('assistant.documents.destroy', $d) }}" data-confirm="Delete this document?">@csrf @method('DELETE')<x-danger-button>Delete</x-danger-button></form>
                     </span>
                 </li>
             @endforeach

@@ -68,7 +68,7 @@
                     </div>
                     @if (! $thread->isDirect() && auth()->user()->can('chat.manage'))
                         <form method="POST" action="{{ route('chat.settings', $thread) }}" class="flex items-center gap-2 text-xs">@csrf @method('PUT')
-                            <label class="flex items-center gap-1"><input type="checkbox" name="parents_can_post" value="1" @checked($thread->parents_can_post) onchange="this.form.submit()" class="rounded border-gray-300"> Parents can post</label>
+                            <label class="flex items-center gap-1"><input type="checkbox" name="parents_can_post" value="1" @checked($thread->parents_can_post) data-autosubmit class="rounded border-gray-300"> Parents can post</label>
                         </form>
                     @endif
                 </header>
@@ -84,7 +84,7 @@
                                     <span class="mt-0.5 flex items-center justify-end gap-2 text-[10px] opacity-70">
                                         <span x-text="p.time"></span>
                                         @can('chat.manage')
-                                            <form method="POST" :action="'{{ url('chat/posts') }}/' + p.id + '/hide'" onsubmit="return confirm('Remove this message for everyone?')">@csrf<button class="underline">remove</button></form>
+                                            <form method="POST" :action="'{{ url('chat/posts') }}/' + p.id + '/hide'" data-confirm="Remove this message for everyone?">@csrf<button class="underline">remove</button></form>
                                         @endcan
                                     </span>
                                 </div>

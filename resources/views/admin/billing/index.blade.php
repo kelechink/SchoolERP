@@ -29,7 +29,7 @@
                             <x-text-input name="reference" placeholder="Transfer ref" class="w-32 text-xs" required />
                             <x-secondary-button type="submit">Paid</x-secondary-button>
                         </form>
-                        <form method="POST" action="{{ route('admin.billing.void', $inv) }}" class="mt-1">@csrf<button class="text-xs text-red-700 hover:underline" onclick="return confirm('Void {{ $inv->number }}?')">Void</button></form>
+                        <form method="POST" action="{{ route('admin.billing.void', $inv) }}" class="mt-1">@csrf<button class="text-xs text-red-700 hover:underline" data-confirm="Void {{ $inv->number }}?">Void</button></form>
                     @endif
                 </td>
             </tr>

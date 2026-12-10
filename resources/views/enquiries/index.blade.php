@@ -70,7 +70,7 @@
             </div>
             <p class="mt-2 text-xs text-gray-500">Drag a card to move it. Cards closed more than 60 days ago are in the list view.</p>
         </div>
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             function enquiryBoard(token) {
                 return {
                     over: null, dragged: null, error: '',

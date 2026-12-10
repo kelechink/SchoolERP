@@ -38,7 +38,7 @@
     </form>
 
     @push('scripts')
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             document.addEventListener('alpine:init', () => {
                 Alpine.data('register', (cfg) => ({
                     pending: 0, message: null, error: null,

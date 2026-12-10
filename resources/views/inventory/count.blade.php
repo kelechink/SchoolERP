@@ -15,6 +15,6 @@
         @if ($open)<div class="mt-3"><x-primary-button>Save counts</x-primary-button></div>@endif
     </form>
     @if ($open)
-        <form method="POST" action="{{ route('inventory.counts.close', $count) }}" onsubmit="return confirm('Close the stocktake and record the differences?')">@csrf<x-danger-button>Close and record differences</x-danger-button></form>
+        <form method="POST" action="{{ route('inventory.counts.close', $count) }}" data-confirm="Close the stocktake and record the differences?">@csrf<x-danger-button>Close and record differences</x-danger-button></form>
     @endif
 </x-page>

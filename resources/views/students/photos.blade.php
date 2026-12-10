@@ -12,7 +12,7 @@
 
         <x-card title="Photo day, class by class" subtitle="On a phone, tap a child's picture to take a new one with the camera. It is saved straight away." class="lg:col-span-2">
             <form method="GET" class="mb-4 flex gap-2">
-                <select name="arm" class="rounded-md border-gray-300 text-sm" aria-label="Class" onchange="this.form.submit()">
+                <select name="arm" class="rounded-md border-gray-300 text-sm" aria-label="Class" data-autosubmit>
                     @foreach ($arms as $id => $label)<option value="{{ $id }}" @selected($armId == $id)>{{ $label }}</option>@endforeach
                 </select>
                 <noscript><x-secondary-button type="submit">Show</x-secondary-button></noscript>
@@ -39,7 +39,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         // Phone photos are several MB: shrink to 600px on the longest side first.
         function photoTile(action, url) {
             return {

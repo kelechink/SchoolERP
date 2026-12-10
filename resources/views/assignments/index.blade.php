@@ -23,7 +23,7 @@
                 <td class="p-3">{{ $a->title }}@if ($a->attachment_path)<br><a class="text-xs underline text-indigo-700" href="{{ route('assignments.attachment', $a) }}">{{ $a->attachment_name }}</a>@endif</td>
                 <td class="p-3 whitespace-nowrap">{{ $a->due_on?->format('j M') ?? '—' }}</td>
                 <td class="p-3">{{ $a->user?->name }}</td>
-                <td class="p-3"><form method="POST" action="{{ route('assignments.destroy', $a) }}" onsubmit="return confirm('Remove?')">@csrf @method('DELETE')<button class="text-xs text-red-700 underline">Remove</button></form></td>
+                <td class="p-3"><form method="POST" action="{{ route('assignments.destroy', $a) }}" data-confirm="Remove?">@csrf @method('DELETE')<button class="text-xs text-red-700 underline">Remove</button></form></td>
             </tr>
         @empty
             <tr><td colspan="6" class="p-3 text-gray-500">No assignments yet.</td></tr>

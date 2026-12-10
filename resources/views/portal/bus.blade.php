@@ -22,7 +22,7 @@
             <p class="text-xs text-gray-500">You get a message when {{ $child->first_name }} boards, when the bus is near your stop and when {{ $child->first_name }} is dropped off. The bus shows on the map only while it is on a trip.</p>
         </div>
         @push('scripts')
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             function parentBus(url) {
                 return {
                     s: {}, M: null, map: null, marker: null, updated: '',

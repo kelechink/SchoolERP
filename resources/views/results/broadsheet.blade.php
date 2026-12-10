@@ -2,7 +2,7 @@
     <x-slot name="actions">
         <form method="GET" class="flex items-center gap-2">
             <label for="term" class="sr-only">Term</label>
-            <select id="term" name="term" onchange="this.form.submit()" class="border-gray-300 rounded-md text-sm">
+            <select id="term" name="term" data-autosubmit class="border-gray-300 rounded-md text-sm">
                 @foreach ($terms as $t)<option value="{{ $t->ulid }}" @selected($t->id === $term->id)>{{ $t->label() }}</option>@endforeach
             </select>
         </form>
@@ -24,7 +24,7 @@
                     @endif
                 @endcan
                 @if ($canPublish && $publication->status === 'approved')
-                    <form method="POST" action="{{ route('results.publish', [$arm, 'term' => $term->ulid]) }}" onsubmit="return confirm('Publish? Scores lock and parents can see results.')">@csrf<x-primary-button>Publish</x-primary-button></form>
+                    <form method="POST" action="{{ route('results.publish', [$arm, 'term' => $term->ulid]) }}" data-confirm="Publish? Scores lock and parents can see results.">@csrf<x-primary-button>Publish</x-primary-button></form>
                 @endif
             @endunless
             @can('reports.print')

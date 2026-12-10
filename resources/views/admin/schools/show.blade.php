@@ -66,7 +66,7 @@
                                 <div class="text-xs text-gray-500">Signed {{ $contract->signed_on?->format('j M Y') ?? '—' }} · @if ($contract->renews_on)<span class="{{ ['expired' => 'text-red-700', 'due' => 'text-amber-700'][$contract->renewalState()] ?? '' }}">renews {{ $contract->renews_on->format('j M Y') }}</span>@else no renewal date @endif · uploaded by {{ $contract->uploader?->name ?? '—' }}</div>
                                 @if ($contract->notes)<div class="text-xs text-gray-600">{{ $contract->notes }}</div>@endif
                             </div>
-                            <form method="POST" action="{{ route('admin.contracts.destroy', [$school, $contract]) }}" onsubmit="return confirm('Remove this contract and its file?')">@csrf @method('DELETE')<button class="text-red-600 hover:underline">Remove</button></form>
+                            <form method="POST" action="{{ route('admin.contracts.destroy', [$school, $contract]) }}" data-confirm="Remove this contract and its file?">@csrf @method('DELETE')<button class="text-red-600 hover:underline">Remove</button></form>
                         </li>
                     @empty
                         <li class="py-2 text-gray-500">No contracts on file. Upload the signed service agreement and data processing agreement.</li>

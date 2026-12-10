@@ -29,7 +29,7 @@ D. 21">{{ old('text') }}</textarea>
                 <li class="py-3 text-sm">
                     <div class="flex justify-between gap-3">
                         <p class="whitespace-pre-line font-medium">{{ $q->body }}</p>
-                        <form method="POST" action="{{ route('cbt.questions.destroy', $q) }}" onsubmit="return confirm('Delete this question?')">@csrf @method('DELETE')<button class="text-xs text-red-700 underline">Delete</button></form>
+                        <form method="POST" action="{{ route('cbt.questions.destroy', $q) }}" data-confirm="Delete this question?">@csrf @method('DELETE')<button class="text-xs text-red-700 underline">Delete</button></form>
                     </div>
                     <ul class="mt-1 grid gap-1 sm:grid-cols-2">@foreach ($q->options as $i => $o)<li class="{{ $i === $q->answer ? 'font-semibold text-green-700' : 'text-gray-700' }}">{{ chr(65 + $i) }}. {{ $o }}{{ $i === $q->answer ? ' ✓' : '' }}</li>@endforeach</ul>
                     @if ($q->topic)<p class="mt-1 text-xs text-gray-500">{{ $q->topic }}</p>@endif

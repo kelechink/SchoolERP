@@ -56,7 +56,7 @@
                     <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="force" value="1" x-model="force" class="rounded border-gray-300"> Close anyway with unpublished results</label>
                     <div x-show="force"><x-field name="reason" label="Reason" /></div>
                 @endif
-                <x-primary-button onclick="return confirm('Close {{ $term->name }}?')">Close term</x-primary-button>
+                <x-primary-button data-confirm="Close {{ $term->name }}?">Close term</x-primary-button>
             </form>
         </x-card>
     @endif

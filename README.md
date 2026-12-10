@@ -1338,3 +1338,13 @@ Code: `App\Services\Security\SupportAccess`, `App\Http\Middleware\GuardSupportSe
 - **Low stock**: everyone with `inventory.manage` (storekeeper, proprietor) hears about active items at or below their reorder level, with out-of-stock items counted separately. To avoid nagging, it is sent when the list changes, and again each Monday while items stay low. Items with a reorder level of 0 are ignored.
 
 Run it by hand with `php artisan figureedu:daily-alerts --school=demo`. Tests: `tests/Feature/Alerts/DailyAlertsTest.php`.
+
+## Content Security Policy: no inline scripts without a nonce
+
+Outside local development, every response carries a strict policy (`App\Http\Middleware\SecurityHeaders`):
+
+- `script-src 'self' 'nonce-…' 'unsafe-eval'`: a fresh nonce per response (`Vite::useCspNonce()`). `@vite`, Livewire and every inline `<script nonce="{{ Vite::cspNonce() }}">` use it. An injected `<script>` without the nonce does not run. `'unsafe-inline'` is gone; `'unsafe-eval'` stays only because Alpine evaluates its `x-*` expressions.
+- `script-src-attr 'none'`: inline handlers such as `onclick="…"` are refused. Use the data attributes handled in `resources/js/app.js` instead: `data-confirm`, `data-autosubmit`, `data-prompt` with `data-prompt-into`, `data-select-on-click` and `data-submit-closest`.
+- `form-action` allows this site, the platform's subdomains (campus switching, support visits) and Paystack checkout.
+
+`HostResolutionTest` checks that each inline script on real pages carries the header's nonce, and scans every view for inline handlers or scripts without a nonce. A new view that breaks the rule fails the build.

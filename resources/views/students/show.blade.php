@@ -119,7 +119,7 @@
                         </select>
                     </label>
                     <x-field name="reason" label="Reason (optional)" />
-                    <x-primary-button onclick="return confirm('Move this student? This record will be kept here as transferred, and a new one opened at the other campus.')">Transfer</x-primary-button>
+                    <x-primary-button data-confirm="Move this student? This record will be kept here as transferred, and a new one opened at the other campus.">Transfer</x-primary-button>
                 </form>
                 <p class="mt-2 text-xs text-gray-500">The student keeps their history here; parents and photo go across. Any unpaid fees stay on this campus.</p>
             </x-card>

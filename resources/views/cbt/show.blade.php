@@ -14,13 +14,13 @@
                 @if ($test->status === 'draft')
                     <p class="grow text-sm text-amber-800">Drafted by the AI from {{ $test->lessonNote ? 'the lesson note "'.$test->lessonNote->topic.'"' : 'a lesson note' }}. Check each question, remove any you don't want, then publish. Students see it straight away.</p>
                     @if ($test->lessonNote)
-                        <form method="POST" action="{{ route('cbt.practice.act', $test) }}" onsubmit="return confirm('Throw these questions away and draft a new set?')" x-data="{ busy: false }" @submit="busy = true">@csrf<input type="hidden" name="action" value="redraft"><x-secondary-button type="submit" x-bind:disabled="busy"><span x-text="busy ? 'Drafting…' : 'Draft again'">Draft again</span></x-secondary-button></form>
+                        <form method="POST" action="{{ route('cbt.practice.act', $test) }}" data-confirm="Throw these questions away and draft a new set?" x-data="{ busy: false }" @submit="busy = true">@csrf<input type="hidden" name="action" value="redraft"><x-secondary-button type="submit" x-bind:disabled="busy"><span x-text="busy ? 'Drafting…' : 'Draft again'">Draft again</span></x-secondary-button></form>
                     @endif
                     <form method="POST" action="{{ route('cbt.practice.act', $test) }}">@csrf<input type="hidden" name="action" value="publish"><x-primary-button>Publish to students</x-primary-button></form>
                 @else
                     <p class="grow text-sm">Students go to <strong>{{ route('cbt.sit.login') }}</strong> and sign in with their admission number and <strong>practice PIN</strong>. Practice does not count towards results.</p>
                     @if ($test->status === 'published')
-                        <form method="POST" action="{{ route('cbt.act', $test) }}" onsubmit="return confirm('Close this practice quiz now?')">@csrf<input type="hidden" name="action" value="close"><x-danger-button>Close now</x-danger-button></form>
+                        <form method="POST" action="{{ route('cbt.act', $test) }}" data-confirm="Close this practice quiz now?">@csrf<input type="hidden" name="action" value="close"><x-danger-button>Close now</x-danger-button></form>
                     @endif
                 @endif
             </div>
@@ -62,7 +62,7 @@
                 <x-button-link :href="route('cbt.slips', $test)" target="_blank">Print PIN slips</x-button-link>
                 @if ($test->status === 'published')
                     <form method="POST" action="{{ route('cbt.act', $test) }}">@csrf<input type="hidden" name="action" value="publish"><x-secondary-button type="submit">Add PINs for new students</x-secondary-button></form>
-                    <form method="POST" action="{{ route('cbt.act', $test) }}" onsubmit="return confirm('Close the test now? Anyone still writing is submitted.')">@csrf<input type="hidden" name="action" value="close"><x-danger-button>Close now</x-danger-button></form>
+                    <form method="POST" action="{{ route('cbt.act', $test) }}" data-confirm="Close the test now? Anyone still writing is submitted.">@csrf<input type="hidden" name="action" value="close"><x-danger-button>Close now</x-danger-button></form>
                 @else
                     <form method="POST" action="{{ route('cbt.act', $test) }}" class="flex items-end gap-2">@csrf<input type="hidden" name="action" value="reopen">
                         <x-field name="closes_at" label="Reopen until" type="datetime-local" :value="now($tz)->addHour()->format('Y-m-d\TH:i')" /><x-secondary-button type="submit">Reopen</x-secondary-button></form>
@@ -96,7 +96,7 @@
                             <form method="POST" action="{{ route('cbt.act', $test) }}" class="inline">@csrf<input type="hidden" name="action" value="extra"><input type="hidden" name="attempt" value="{{ $a->ulid }}"><input type="hidden" name="minutes" value="10"><button class="text-xs text-indigo-700 underline">+10 min</button></form>
                         @endif
                         @if ($a->state() !== 'not_started')
-                            <form method="POST" action="{{ route('cbt.act', $test) }}" class="inline" onsubmit="return confirm('Wipe this attempt so the student can start again?')">@csrf<input type="hidden" name="action" value="reset"><input type="hidden" name="attempt" value="{{ $a->ulid }}"><button class="ms-2 text-xs text-red-700 underline">Reset</button></form>
+                            <form method="POST" action="{{ route('cbt.act', $test) }}" class="inline" data-confirm="Wipe this attempt so the student can start again?">@csrf<input type="hidden" name="action" value="reset"><input type="hidden" name="attempt" value="{{ $a->ulid }}"><button class="ms-2 text-xs text-red-700 underline">Reset</button></form>
                         @endif
                     </td>
                 </tr>

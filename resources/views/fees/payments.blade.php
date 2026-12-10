@@ -27,7 +27,7 @@
                     @if ($p->isSuccessful())<a class="text-indigo-700 underline text-xs" href="{{ route('fees.payments.receipt', $p) }}">{{ $p->receipt_no }}</a>@endif
                     @if ($p->status === 'pending_approval' && auth()->user()->can('payments.approve') && $p->recorded_by !== auth()->id())
                         <form method="POST" action="{{ route('fees.payments.approve', $p) }}" class="inline">@csrf<button class="text-green-700 underline text-xs">Approve</button></form>
-                        <form method="POST" action="{{ route('fees.payments.reject', $p) }}" class="inline" onsubmit="const r = prompt('Reason for rejecting?'); if (!r) return false; this.reason.value = r;">@csrf<input type="hidden" name="reason"><button class="text-red-700 underline text-xs">Reject</button></form>
+                        <form method="POST" action="{{ route('fees.payments.reject', $p) }}" class="inline" data-prompt="Reason for rejecting?" data-prompt-into="reason">@csrf<input type="hidden" name="reason"><button class="text-red-700 underline text-xs">Reject</button></form>
                     @endif
                 </td>
             </tr>

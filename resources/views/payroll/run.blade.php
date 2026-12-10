@@ -21,7 +21,7 @@
                 <p class="text-sm text-sky-800 grow">Approved by {{ $run->approver?->name }} on {{ $run->approved_at->timezone(config('figureedu.timezone'))->format('j M Y, g:ia') }}. Pay it through your bank, then mark it paid.</p>
                 @can('staff.bank')<x-button-link :href="route('payroll.bank', $run)">Download bank schedule (CSV)</x-button-link>@endcan
                 @can('payroll.approve')<form method="POST" action="{{ route('payroll.reopen', $run) }}">@csrf<x-secondary-button type="submit">Return to draft</x-secondary-button></form>@endcan
-                <form method="POST" action="{{ route('payroll.paid', $run) }}" onsubmit="return confirm('Mark this payroll paid? Staff will be told their payslips are ready.')">@csrf<x-primary-button>Mark paid and send payslips</x-primary-button></form>
+                <form method="POST" action="{{ route('payroll.paid', $run) }}" data-confirm="Mark this payroll paid? Staff will be told their payslips are ready.">@csrf<x-primary-button>Mark paid and send payslips</x-primary-button></form>
             @else
                 <p class="text-sm text-green-800 grow">Paid on {{ $run->paid_at->timezone(config('figureedu.timezone'))->format('j M Y') }}. Payslips sent to staff.</p>
                 @can('staff.bank')<x-button-link :href="route('payroll.bank', $run)">Bank schedule (CSV)</x-button-link>@endcan

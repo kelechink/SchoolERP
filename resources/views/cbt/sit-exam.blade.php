@@ -50,7 +50,7 @@
         </div>
     </footer>
 </div>
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     function cbtExam({ items, seconds, answerUrl }) {
         return {
             items: items.map(q => ({ ...q, saving: false })), seconds, current: 0, error: '', timeUp: false,

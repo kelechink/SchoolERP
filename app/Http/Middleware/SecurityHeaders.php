@@ -4,12 +4,15 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // One random nonce per response: @vite, Livewire and our inline <script nonce> tags use it.
+        $nonce = Vite::useCspNonce();
         $response = $next($request);
 
         $headers = $response->headers;
@@ -23,18 +26,24 @@ class SecurityHeaders
         }
 
         // The Vite dev server serves scripts from another origin, so the
-        // policy is only sent outside local development. Alpine (bundled by
-        // Livewire) needs 'unsafe-eval'.
+        // policy is only sent outside local development. Inline scripts need
+        // the nonce and inline event handlers are refused (use the data-*
+        // helpers in resources/js/app.js). Alpine (bundled by Livewire)
+        // still needs 'unsafe-eval' for its x-* expressions.
         if (! app()->environment('local')) {
+            $domain = config('figureedu.domain');
+            $port = in_array($request->getPort(), [80, 443], true) ? '' : ':'.$request->getPort();
             $headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+                "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'",
+                "script-src-attr 'none'",
                 "style-src 'self' 'unsafe-inline'",
                 "font-src 'self'",
                 "img-src 'self' data: blob: https://tile.openstreetmap.org",
                 "connect-src 'self'",
                 "frame-ancestors 'self'",
-                "form-action 'self'",
+                // Forms may land on another campus or the back office (one-time hop links) and on Paystack checkout.
+                "form-action 'self' {$request->getScheme()}://*.{$domain}{$port} https://checkout.paystack.com",
                 "base-uri 'self'",
                 "object-src 'none'",
             ]));

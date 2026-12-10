@@ -41,7 +41,7 @@
     </div>
 
     @push('scripts')
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             document.addEventListener('alpine:init', () => {
                 Alpine.data('pickupDesk', (cfg) => ({
                     orders: cfg.orders, code: '', order: null, qty: {}, payment: 'cash', pending: 0, message: null, error: null,

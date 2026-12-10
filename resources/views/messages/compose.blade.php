@@ -10,7 +10,7 @@
                 <x-field name="body" label="Message" type="textarea" maxlength="900" required x-model="body" />
                 <p class="text-xs text-gray-500" x-text="body.length + ' characters' + (body.length > 160 ? ' (' + Math.ceil(body.length / 153) + ' SMS pages)' : '')"></p>
             </div>
-            <x-primary-button onclick="return confirm('Send this message now?')">Send</x-primary-button>
+            <x-primary-button data-confirm="Send this message now?">Send</x-primary-button>
         </form>
     </x-card>
 </x-page>

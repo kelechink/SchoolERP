@@ -42,5 +42,5 @@
             <x-secondary-button type="submit">Send to staff</x-secondary-button>
         </form>
     </details>
-    <script>document.getElementById('chat-thread')?.lastElementChild?.scrollIntoView({block: 'end'});</script>
+    <script nonce="{{ Vite::cspNonce() }}">document.getElementById('chat-thread')?.lastElementChild?.scrollIntoView({block: 'end'});</script>
 </x-portal>

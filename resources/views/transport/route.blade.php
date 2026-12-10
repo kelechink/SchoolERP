@@ -30,7 +30,7 @@
                             <x-field name="sort" label="Order" type="number" :value="$stop->sort" />
                             <div class="flex items-end"><x-primary-button>Save</x-primary-button></div>
                         </form>
-                        <form x-show="edit" x-cloak method="POST" action="{{ route('transport.stops.destroy', $stop) }}" class="mt-2" onsubmit="return confirm('Remove this stop?')">@csrf @method('DELETE')<button class="text-sm text-red-700 underline">Remove stop</button></form>
+                        <form x-show="edit" x-cloak method="POST" action="{{ route('transport.stops.destroy', $stop) }}" class="mt-2" data-confirm="Remove this stop?">@csrf @method('DELETE')<button class="text-sm text-red-700 underline">Remove stop</button></form>
                     </li>
                 @empty
                     <li class="text-gray-500">No stops yet.</li>
@@ -41,7 +41,7 @@
         <div class="space-y-6">
             <x-card title="Put children on this route">
                 <form method="GET" class="mb-3">
-                    <select name="arm" class="rounded-md border-gray-300 text-sm" aria-label="Class" onchange="this.form.submit()">
+                    <select name="arm" class="rounded-md border-gray-300 text-sm" aria-label="Class" data-autosubmit>
                         <option value="">Choose a class…</option>
                         @foreach ($arms as $id => $label)<option value="{{ $id }}" @selected($armId == $id)>{{ $label }}</option>@endforeach
                     </select>
@@ -96,7 +96,7 @@
         </div>
     </div>
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         function stopMap(stops) {
             return {
                 lat: '', lng: '', pin: null,

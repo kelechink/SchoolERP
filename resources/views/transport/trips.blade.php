@@ -1,7 +1,7 @@
 <x-page title="Trip history">
     @include('transport._nav')
     <form method="GET" class="flex gap-2">
-        <select name="bus" class="rounded-md border-gray-300 text-sm" aria-label="Bus" onchange="this.form.submit()">
+        <select name="bus" class="rounded-md border-gray-300 text-sm" aria-label="Bus" data-autosubmit>
             <option value="">All buses</option>
             @foreach ($buses as $u => $n)<option value="{{ $u }}" @selected(request('bus') === $u)>{{ $n }}</option>@endforeach
         </select>

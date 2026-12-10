@@ -67,7 +67,7 @@
                     </form>
                     <form method="POST" action="{{ route('whatsapp.check') }}">@csrf<x-secondary-button type="submit">Check now</x-secondary-button></form>
                     <form method="POST" action="{{ route('whatsapp.toggle') }}">@csrf<x-secondary-button type="submit">{{ $account->status === 'paused' ? 'Resume' : 'Pause (use shared number)' }}</x-secondary-button></form>
-                    <form method="POST" action="{{ route('whatsapp.destroy') }}" onsubmit="return confirm('Disconnect your number and delete the saved token?')">@csrf @method('DELETE')
+                    <form method="POST" action="{{ route('whatsapp.destroy') }}" data-confirm="Disconnect your number and delete the saved token?">@csrf @method('DELETE')
                         <x-danger-button>Disconnect</x-danger-button></form>
                 </div>
             @endif

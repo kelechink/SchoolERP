@@ -59,7 +59,7 @@
     </div>
 
     @push('scripts')
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             document.addEventListener('alpine:init', () => {
                 Alpine.data('scoreGrid', (cfg) => ({
                     pending: 0, online: navigator.onLine, error: null, tick: 0,

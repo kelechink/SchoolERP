@@ -30,13 +30,13 @@
             </template>
         </ul>
 
-        <form method="POST" action="{{ route('bus.end', $trip) }}" onsubmit="return confirm('End this trip? Parents will stop seeing the bus.')">@csrf
+        <form method="POST" action="{{ route('bus.end', $trip) }}" data-confirm="End this trip? Parents will stop seeing the bus.">@csrf
             <button class="w-full rounded-md border border-red-300 bg-white px-4 py-3 font-semibold text-red-700">End trip</button>
         </form>
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         function crewTrip(cfg) {
             const token = () => document.querySelector('meta[name=csrf-token]').content;
             const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token() }, body: JSON.stringify(body) });

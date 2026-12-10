@@ -4,7 +4,7 @@
         <div class="flex items-center gap-2">
             @if ($reports->count() > 1)
                 <form method="GET" class="flex items-center gap-2">
-                    <select name="week" class="input text-sm" onchange="this.form.submit()" aria-label="Week">
+                    <select name="week" class="input text-sm" data-autosubmit aria-label="Week">
                         @foreach ($reports as $r)<option value="{{ $r->ulid }}" @selected($report?->id === $r->id)>Week of {{ $r->week_starting->format('j M Y') }}</option>@endforeach
                     </select>
                 </form>

@@ -10,7 +10,7 @@
                             @foreach ($profiles as $key => $p)<option value="{{ $key }}" @selected($section->curriculum === $key) title="{{ $p['description'] }}">{{ $p['label'] }}</option>@endforeach
                         </select>
                     </label>
-                    <button class="btn btn-secondary text-sm" onclick="return confirm('Apply this profile? It sets the grading scale, the CA/exam split (unless scores exist) and the report layout.')">Apply</button>
+                    <button class="btn btn-secondary text-sm" data-confirm="Apply this profile? It sets the grading scale, the CA/exam split (unless scores exist) and the report layout.">Apply</button>
                 </form>
                 <div class="flex items-center gap-3 text-sm">
                     <span class="text-xs text-gray-500">{{ $section->gradingScale?->type === 'descriptive' ? 'Records observations' : 'Records scores' }}</span>

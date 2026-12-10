@@ -40,7 +40,7 @@
     </div>
 </div>
 <div id="nav-progress" aria-hidden="true"></div>
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     function commandPalette(cfg) {
         return {
             open: false, q: '', active: 0, items: [], found: [], loading: false, seq: 0,

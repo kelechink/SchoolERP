@@ -28,7 +28,7 @@
         <form method="POST" action="{{ route('portal.store.pay', $order) }}">@csrf<button class="w-full rounded-md px-4 py-2 font-medium text-white" style="background: var(--brand, #4f46e5)">Pay {{ $m($order->total_kobo) }} now</button></form>
     @endif
     @if (in_array($order->status, ['pending', 'reserved'], true))
-        <form method="POST" action="{{ route('portal.store.cancel', $order) }}" onsubmit="return confirm('Cancel this order?')">@csrf<button class="text-sm text-red-700 underline">Cancel order</button></form>
+        <form method="POST" action="{{ route('portal.store.cancel', $order) }}" data-confirm="Cancel this order?">@csrf<button class="text-sm text-red-700 underline">Cancel order</button></form>
     @endif
     <a href="{{ route('portal.store') }}" class="block text-sm text-indigo-700 underline">Back to the store</a>
 </x-portal>

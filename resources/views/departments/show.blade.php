@@ -45,7 +45,7 @@
                     <x-primary-button>Move in</x-primary-button>
                 </form>
                 @if ($members->isEmpty())
-                    <form method="POST" action="{{ route('departments.destroy', $department) }}" class="mt-4" onsubmit="return confirm('Remove this department?')">@csrf @method('DELETE')<x-danger-button>Remove department</x-danger-button></form>
+                    <form method="POST" action="{{ route('departments.destroy', $department) }}" class="mt-4" data-confirm="Remove this department?">@csrf @method('DELETE')<x-danger-button>Remove department</x-danger-button></form>
                 @endif
             </x-card>
         </div>

@@ -18,7 +18,7 @@
         </x-card>
     @endif
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         function noteForm(plan, termStart, pair, week) {
             return {
                 plan, pair, week, topic: '', objectives: '', planned: null, weekNo: null,
@@ -33,7 +33,7 @@
     </script>
     @endpush
     @if ($reviewer)
-        <form method="GET" class="flex gap-2"><x-select name="status" :options="['submitted' => 'Waiting for review', 'approved' => 'Approved', 'returned' => 'Returned']" placeholder="All" :value="request('status')" onchange="this.form.submit()" /></form>
+        <form method="GET" class="flex gap-2"><x-select name="status" :options="['submitted' => 'Waiting for review', 'approved' => 'Approved', 'returned' => 'Returned']" placeholder="All" :value="request('status')" data-autosubmit /></form>
     @endif
     <x-table :headers="['Week', 'Teacher', 'Class', 'Subject', 'Topic', 'Status']">
         @forelse ($notes as $n)

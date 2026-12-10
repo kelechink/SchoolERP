@@ -1,7 +1,7 @@
 <x-page title="Classes and arms" width="max-w-5xl">
     @if ($hasStandard)
         <x-card title="What you call your classes" subtitle="Rename every class in one go. Students, results and fees stay attached; only the names change.">
-            <form method="POST" action="{{ route('setup.classes.naming') }}" class="flex flex-wrap items-end gap-3" onsubmit="return confirm('Rename all standard classes?')">
+            <form method="POST" action="{{ route('setup.classes.naming') }}" class="flex flex-wrap items-end gap-3" data-confirm="Rename all standard classes?">
                 @csrf
                 <x-select name="style" label="Naming style" :options="$namings" class="min-w-72" />
                 <x-secondary-button type="submit">Rename classes</x-secondary-button>
@@ -52,7 +52,7 @@
                                         <x-secondary-button type="submit">Save</x-secondary-button>
                                     </form>
                                     <a href="{{ route('setup.arms.teachers', $arm) }}" class="text-indigo-700 hover:underline">Subject teachers</a>
-                                    <form method="POST" action="{{ route('setup.arms.destroy', $arm) }}" onsubmit="return confirm('Remove {{ $arm->label() }}?')">
+                                    <form method="POST" action="{{ route('setup.arms.destroy', $arm) }}" data-confirm="Remove {{ $arm->label() }}?">
                                         @csrf @method('DELETE')
                                         <button class="text-red-600 hover:underline">Remove</button>
                                     </form>

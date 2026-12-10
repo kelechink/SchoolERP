@@ -21,7 +21,7 @@
 
     @if ($payLink)
         <x-card title="Pay link" subtitle="Send this to the parent. It opens a page where they can pay all or part of the balance online.">
-            <input readonly value="{{ $payLink }}" aria-label="Pay link" class="w-full border-gray-300 rounded-md text-xs" onclick="this.select()">
+            <input readonly value="{{ $payLink }}" aria-label="Pay link" class="w-full border-gray-300 rounded-md text-xs" data-select-on-click>
         </x-card>
     @endif
 
@@ -46,7 +46,7 @@
             </x-card>
             @if ($invoice->paidKobo() === 0)
                 <x-card title="Void this invoice">
-                    <form method="POST" action="{{ route('fees.invoices.void', $invoice) }}" class="flex flex-wrap items-end gap-2" onsubmit="return confirm('Void this invoice?')">
+                    <form method="POST" action="{{ route('fees.invoices.void', $invoice) }}" class="flex flex-wrap items-end gap-2" data-confirm="Void this invoice?">
                         @csrf @method('DELETE')
                         <x-field name="reason" label="Reason" required class="flex-1" />
                         <x-danger-button>Void</x-danger-button>

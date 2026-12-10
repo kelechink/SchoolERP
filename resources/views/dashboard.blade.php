@@ -360,7 +360,7 @@
     </div>
 
     @push('scripts')
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             function dashboardLayout(keys) {
                 const k = 'figureedu.dashboard.' + @js($school->id . '.' . $user->id);
                 const saved = JSON.parse(localStorage.getItem(k) || '{}');

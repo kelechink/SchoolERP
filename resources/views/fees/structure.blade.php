@@ -3,7 +3,7 @@
     <x-card>
         <div class="flex flex-wrap items-end gap-4">
             <form method="GET" class="flex items-end gap-2">
-                <x-select name="term" label="Term" :options="$terms->mapWithKeys(fn ($t) => [$t->ulid => $t->label()])->all()" :value="$term->ulid" onchange="this.form.submit()" />
+                <x-select name="term" label="Term" :options="$terms->mapWithKeys(fn ($t) => [$t->ulid => $t->label()])->all()" :value="$term->ulid" data-autosubmit />
             </form>
             <form method="POST" action="{{ route('fees.structure.copy') }}" class="flex items-end gap-2">
                 @csrf <input type="hidden" name="term" value="{{ $term->ulid }}">

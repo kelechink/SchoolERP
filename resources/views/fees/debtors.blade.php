@@ -3,7 +3,7 @@
     @include('fees._tabs')
     <x-card>
         <form method="GET" class="flex flex-wrap items-end gap-2">
-            <x-select name="class" label="Class" :options="$classes->pluck('name', 'id')->all()" placeholder="All classes" :value="request('class')" onchange="this.form.submit()" />
+            <x-select name="class" label="Class" :options="$classes->pluck('name', 'id')->all()" placeholder="All classes" :value="request('class')" data-autosubmit />
             <x-button-link variant="secondary" :href="route('fees.debtors.export', request()->only('class'))">Excel</x-button-link>
         </form>
         <p class="mt-3 text-sm">{{ $rows->count() }} student(s) owe a total of <strong>{{ $m($total) }}</strong>.</p>

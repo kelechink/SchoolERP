@@ -5,7 +5,7 @@
 <x-page title="Usage and costs" width="max-w-7xl">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-600">Messages and AI replies per school against the plan allowance, what they cost Figuraid, and the plan revenue for the month. WhatsApp sent from a school's own number is billed to the school by Meta, so it is shown but not costed.</p>
-        <form method="GET"><select name="month" class="input" onchange="this.form.submit()" aria-label="Month">
+        <form method="GET"><select name="month" class="input" data-autosubmit aria-label="Month">
             @foreach ($months as $m)<option value="{{ $m->format('Y-m') }}" @selected($m->format('Y-m') === $month->format('Y-m'))>{{ $m->format('F Y') }}</option>@endforeach
         </select></form>
     </div>

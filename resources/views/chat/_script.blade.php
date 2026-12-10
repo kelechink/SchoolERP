@@ -1,4 +1,4 @@
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     function chatThread(cfg) {
         return {
             posts: cfg.posts, body: '', whatsapp: false, sending: false, error: '', timer: null,

@@ -68,7 +68,7 @@
                         <div><x-primary-button>{{ $a->status === 'offered' ? 'Update the offer' : 'Make an offer' }}</x-primary-button></div>
                     </form>
                     <div class="mt-4 flex flex-wrap gap-3 border-t pt-4">
-                        <form method="POST" action="{{ route('admissions.act', $a) }}" onsubmit="return confirm('Tell the parent the child has not been offered a place?')">@csrf<input type="hidden" name="action" value="reject"><x-danger-button>Not offered</x-danger-button></form>
+                        <form method="POST" action="{{ route('admissions.act', $a) }}" data-confirm="Tell the parent the child has not been offered a place?">@csrf<input type="hidden" name="action" value="reject"><x-danger-button>Not offered</x-danger-button></form>
                         <form method="POST" action="{{ route('admissions.act', $a) }}">@csrf<input type="hidden" name="action" value="withdraw"><x-secondary-button type="submit">Parent withdrew</x-secondary-button></form>
                     </div>
                 </x-card>

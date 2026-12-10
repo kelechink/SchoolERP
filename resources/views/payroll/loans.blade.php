@@ -20,7 +20,7 @@
                 <td class="p-3">{{ $m($l->monthly_kobo) }}</td>
                 <td class="p-3 font-medium">{{ $m($l->balance_kobo) }}</td>
                 <td class="p-3">{{ ucfirst($l->status) }}</td>
-                <td class="p-3">@if ($l->status === 'active')<form method="POST" action="{{ route('payroll.loans.clear', $l) }}" onsubmit="return confirm('Mark as fully repaid?')">@csrf<button class="text-sm text-indigo-700 underline">Mark cleared</button></form>@endif</td>
+                <td class="p-3">@if ($l->status === 'active')<form method="POST" action="{{ route('payroll.loans.clear', $l) }}" data-confirm="Mark as fully repaid?">@csrf<button class="text-sm text-indigo-700 underline">Mark cleared</button></form>@endif</td>
             </tr>
         @empty
             <tr><td colspan="7" class="p-3 text-gray-500">No loans or advances.</td></tr>

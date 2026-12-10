@@ -139,7 +139,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         function reportDesigner(cfg) {
             const all = Object.keys(cfg.blockNames);
             return {

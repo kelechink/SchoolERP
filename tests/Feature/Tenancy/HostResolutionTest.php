@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tenancy;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class HostResolutionTest extends TestCase
@@ -85,5 +86,33 @@ class HostResolutionTest extends TestCase
             ->assertHeader('Referrer-Policy')
             ->assertHeader('Permissions-Policy')
             ->assertHeader('Content-Security-Policy');
+    }
+
+    public function test_inline_scripts_carry_the_nonce_and_inline_handlers_are_refused(): void
+    {
+        $school = $this->schoolWithStructure(['jss']);
+        $this->onSchool($school)->actingAs($this->schoolUser($school, 'proprietor'));
+
+        foreach ([route('dashboard'), route('fees.payments'), route('security.show')] as $url) {
+            $response = $this->get($url)->assertOk();
+            $policy = $response->headers->get('Content-Security-Policy');
+            $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9]+' 'unsafe-eval'/", $policy);
+            $this->assertStringNotContainsString('unsafe-inline', str($policy)->betweenFirst('script-src', ';'));
+            preg_match("/'nonce-([A-Za-z0-9]+)'/", $policy, $m);
+
+            preg_match_all('/<script(?![^>]*\bsrc=)([^>]*)>/', $response->getContent(), $inline);
+            $this->assertNotEmpty($inline[1]);
+            foreach ($inline[1] as $attributes) {
+                $this->assertStringContainsString('nonce="'.$m[1].'"', $attributes, "Inline script without the nonce on {$url}");
+            }
+            $this->assertDoesNotMatchRegularExpression('/<[^>]+\son(click|submit|change|input|load)=/i', $response->getContent(), "Inline handler on {$url}");
+        }
+
+        // Every view: no inline handlers, no inline script without a nonce.
+        foreach (File::allFiles(resource_path('views')) as $file) {
+            $view = $file->getContents();
+            $this->assertDoesNotMatchRegularExpression('/\son(click|submit|change|input|load|keydown|keyup)="/', $view, $file->getRelativePathname());
+            $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*(\bsrc=|nonce=))[^>]*>/', $view, $file->getRelativePathname());
+        }
     }
 }

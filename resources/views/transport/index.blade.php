@@ -26,7 +26,7 @@
             </div>
         </div>
         @push('scripts')
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             function liveBoard(url, stops) {
                 return {
                     trips: [], map: null, M: null, markers: [],
