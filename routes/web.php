@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Account;
 use App\Http\Controllers\Account\SecurityController;
+use App\Http\Controllers\Accounts;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
@@ -322,6 +323,25 @@ Route::middleware(['tenant', 'auth'])->group(function () {
     });
 
     // Milestone 4: fees and payments
+    // Expenses and simple accounts
+    Route::middleware('module:accounts')->prefix('accounts')->name('accounts.')->group(function () {
+        Route::middleware('can:accounts.view')->group(function () {
+            Route::get('/', [Accounts\StatementController::class, 'index'])->name('statement');
+            Route::get('/cash-book', [Accounts\StatementController::class, 'cashBook'])->name('cashbook');
+            Route::get('/cash-book/export', [Accounts\StatementController::class, 'export'])->name('export');
+        });
+        Route::group([], function () { // anyone who records, approves or reads the accounts (checked in the controller)
+            Route::get('/expenses', [Accounts\ExpenseController::class, 'index'])->name('expenses');
+            Route::get('/expenses/{expense}/receipt', [Accounts\ExpenseController::class, 'receipt'])->name('expenses.receipt');
+        });
+        Route::post('/expenses', [Accounts\ExpenseController::class, 'store'])->middleware(['can:expenses.record', 'throttle:60,1'])->name('expenses.store');
+        Route::middleware('can:expenses.approve')->group(function () {
+            Route::post('/expenses/{expense}/approve', [Accounts\ExpenseController::class, 'approve'])->name('expenses.approve');
+            Route::post('/expenses/{expense}/reject', [Accounts\ExpenseController::class, 'reject'])->name('expenses.reject');
+            Route::post('/categories', [Accounts\ExpenseController::class, 'storeCategory'])->name('categories.store');
+        });
+    });
+
     Route::middleware(['module:fees', 'can:fees.view'])->prefix('fees')->name('fees.')->group(function () {
         Route::get('/invoices', [Fees\InvoiceController::class, 'index'])->name('invoices');
         Route::get('/invoices/{invoice}', [Fees\InvoiceController::class, 'show'])->name('invoices.show');

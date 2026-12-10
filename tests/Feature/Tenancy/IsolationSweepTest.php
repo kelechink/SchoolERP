@@ -21,6 +21,8 @@ use App\Models\ClassBookList;
 use App\Models\Concerns\BelongsToSchool;
 use App\Models\Department;
 use App\Models\Enquiry;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\FeeItem;
 use App\Models\GradingScale;
 use App\Models\Guardian;
@@ -136,6 +138,7 @@ class IsolationSweepTest extends TestCase
             'busTrip' => fn () => BusTrip::first(),
             'scheme' => fn () => SchemeOfWork::first(),
             'run' => fn () => PayrollRun::first(),
+            'expense' => fn () => Expense::first(),
             'payslip' => fn () => Payslip::first(),
             'loan' => fn () => StaffLoan::first(),
             'appraisal' => fn () => Appraisal::first(),
@@ -194,6 +197,7 @@ class IsolationSweepTest extends TestCase
                 'school_class_id' => $arm->school_class_id, 'parent_name' => 'B', 'parent_phone' => '+2348030000009', 'consent_at' => now(),
                 'status' => 'offered', 'offer_class_arm_id' => $arm->id, 'documents' => [['path' => 'x.pdf', 'name' => 'x.pdf']]]);
             $run = PayrollRun::create(['month' => '2026-10-01', 'status' => 'approved']);
+            Expense::create(['expense_category_id' => ExpenseCategory::create(['name' => 'B costs'])->id, 'spent_on' => today(), 'amount_kobo' => 100, 'payee' => 'B', 'method' => 'cash', 'receipt_path' => 'x.pdf']);
             Payslip::create(['payroll_run_id' => $run->id, 'staff_id' => $teacher->id, 'basic_kobo' => 1, 'gross_kobo' => 1, 'deductions_kobo' => 0, 'net_kobo' => 1]);
             StaffLoan::create(['staff_id' => $teacher->id, 'amount_kobo' => 100, 'monthly_kobo' => 10, 'balance_kobo' => 100]);
             Appraisal::create(['staff_id' => $teacher->id, 'term_id' => Term::current()->id]);

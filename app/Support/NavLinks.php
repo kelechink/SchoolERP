@@ -53,6 +53,7 @@ class NavLinks
             $user->canAny(['results.enter', 'results.override']) && $on('cbt') ? ['CBT', route('cbt.index'), 'cbt.*', 'monitor'] : null,
             $user->canAny(['lesson_notes.submit', 'lesson_notes.review']) && $on('staff_attendance') && \Route::has('schemes.index') ? ['Lesson plans', route('schemes.index'), ['schemes.*', 'lesson-notes.*'], 'pencil'] : null,
             $user->can('fees.view') ? ['Fees', route('fees.invoices'), 'fees.*', 'money'] : null,
+            $user->canAny(['accounts.view', 'expenses.record']) && $on('accounts') ? ['Accounts', $user->can('accounts.view') ? route('accounts.statement') : route('accounts.expenses'), 'accounts.*', 'receipt'] : null,
             $user->canAny(['inventory.view', 'store.pickup']) && $on('inventory') ? ['Store', $user->can('inventory.view') ? route('inventory.index') : route('store.pickup'), ['inventory.*', 'store.*'], 'box'] : null,
             $user->can('transport.manage') && $on('bus_tracking') && \Route::has('transport.index') ? ['Transport', route('transport.index'), 'transport.*', 'bus'] : null,
             $user->can('transport.drive') && $on('bus_tracking') && \Route::has('bus.index') ? ['My bus', route('bus.index'), 'bus.*', 'bus'] : null,

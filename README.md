@@ -1453,3 +1453,13 @@ A full run is 15 questions or fewer and costs under ₦20 on Haiku. The command 
 3. Is the question itself how a child would write it? If not, correct it in `LanguageCheck::CASES` and run the check again.
 
 Writing the first run of this check found a gap: "someone at home beats me" and the Pidgin "person for house dey beat me" were not caught by the keyword screen. Both are now urgent patterns.
+
+## Expenses and accounts
+
+Menu → **Accounts** (Essentials plan; module `accounts`, on for every school).
+
+- **Expenses.** Anyone with `expenses.record` (proprietor, bursar, finance manager, accountant, admin officer) records money spent: category, amount, date (not in the future), who was paid, how, and an optional receipt photo or PDF stored privately. Someone else with `expenses.approve` (proprietor, bursar, finance manager) approves or rejects it with a reason; nobody approves their own. Only approved expenses count. Every change is in the audit log. A school starts with 12 common categories (diesel and power, repairs, exam fees…) and approvers can add more.
+- **Income and expenditure** (`accounts.view`). For any period (the current term by default): fee payments received and store sales in; approved expenses and paid payroll runs (gross) out; surplus or deficit, and a month-by-month table. Store orders charged to the fees invoice are counted once, as fees. Payments waiting for approval and pending expenses are left out, and the page says how many expenses are waiting.
+- **Cash book.** Every movement in date order with a running balance, downloadable as CSV.
+
+`App\Services\Accounts\Ledger` builds both from existing records, so nothing is entered twice. Tests: `tests/Feature/Accounts/AccountsTest.php`.

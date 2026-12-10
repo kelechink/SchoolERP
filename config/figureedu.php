@@ -33,6 +33,7 @@ return [
         'results' => ['name' => 'Scores and results', 'plan' => 'essentials'],
         'fees' => ['name' => 'Fees', 'plan' => 'essentials'],
         'online_payments' => ['name' => 'Online payments', 'plan' => 'essentials'],
+        'accounts' => ['name' => 'Expenses and accounts', 'plan' => 'essentials'],
         'reminders' => ['name' => 'Fee reminders', 'plan' => 'essentials'],
         'parent_portal' => ['name' => 'Parent portal', 'plan' => 'essentials'],
         'communication' => ['name' => 'Communication', 'plan' => 'essentials'],
