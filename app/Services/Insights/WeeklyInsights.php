@@ -10,6 +10,7 @@ use App\Models\ResultSummary;
 use App\Models\Score;
 use App\Models\Term;
 use App\Services\Assistant\Llm\AssistantModel;
+use App\Services\Assistant\Llm\Pseudonyms;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -156,11 +157,12 @@ class WeeklyInsights
     /** @return array{0: string, 1: string} the summary and who wrote it */
     private function summarise(array $data, Term $term): array
     {
+        $pseudonyms = new Pseudonyms; // real names stay here
         $material = json_encode([
             'term' => $term->label(), 'week_starting' => $data['week'], 'students' => $data['students'],
             'school_ca_average' => $data['school_average'], 'attendance_rate_last_4_weeks' => $data['attendance_rate'], 'practice_quiz_average' => $data['practice_average'],
             'students_at_risk' => $data['at_risk_total'],
-            'top_at_risk' => collect($data['at_risk'])->take(8)->map(fn ($r) => ['class' => $r['arm'], 'name' => $r['name'], 'reasons' => $r['reasons']])->all(),
+            'top_at_risk' => collect($data['at_risk'])->take(8)->map(fn ($r) => ['class' => $r['arm'], 'name' => $pseudonyms->for($r['name']), 'reasons' => $r['reasons']])->all(),
             'weak_class_subjects' => collect($data['weak_subjects'])->take(8)->all(),
             'weakest_subjects_school_wide' => collect($data['subjects'])->take(4)->all(),
             'practice_by_subject' => collect($data['practice_subjects'])->take(4)->all(),
@@ -173,9 +175,10 @@ You write a short weekly briefing for the principal of a Nigerian school, from t
 - End with two or three practical actions for next week (e.g. extra lessons, a call to parents, a practice quiz on a topic).
 - Use only the figures given. Do not invent names, numbers or causes. If there is little data, say so briefly.
 TXT;
+        $instructions .= "\n- ".Pseudonyms::INSTRUCTION;
 
         try {
-            $text = $this->model->write($instructions, $material);
+            $text = $pseudonyms->restore($this->model->write($instructions, $material));
             if ($text) {
                 return [mb_substr($text, 0, 2000), mb_substr($this->model->name(), 0, 20)];
             }

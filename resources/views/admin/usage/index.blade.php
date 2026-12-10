@@ -16,6 +16,27 @@
         @endforeach
     </div>
 
+    <section class="surface overflow-hidden">
+        <div class="border-b border-gray-100 px-5 py-3">
+            <h2 class="text-sm font-semibold text-gray-900">AI providers</h2>
+            <p class="text-xs text-gray-500">Tried in this order; one that is rate-limited or down is skipped for a while. Set keys in <code>.env</code> (<code>GEMINI_API_KEY</code>, <code>XAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>) and the order in <code>AI_PROVIDERS</code>.</p>
+        </div>
+        <table class="data-table w-full">
+            <thead><tr><th>Provider</th><th>Model</th><th>Status</th><th>Your data</th><th>Student study chat</th></tr></thead>
+            <tbody>
+                @foreach ($providers as $key => $p)
+                    <tr>
+                        <td class="font-medium text-gray-900">{{ $p['label'] }}</td>
+                        <td class="font-mono text-xs">{{ $p['model'] }}</td>
+                        <td>@if (! $p['configured'])<span class="text-gray-400">No key</span>@elseif (\App\Services\Assistant\Llm\FallbackModel::coolingDown($key))<span class="text-amber-700">Resting (rate limit or error)</span>@else<span class="text-emerald-700">Ready</span>@endif</td>
+                        <td>{!! $p['trains_on_inputs'] ? '<span class="text-amber-700">May be kept and read to train the provider\'s AI. Children\'s names are replaced before sending.</span>' : 'Not used for training' !!}</td>
+                        <td>{!! $p['allows_minors'] && ! $p['trains_on_inputs'] ? '<span class="text-emerald-700">Allowed</span>' : '<span class="text-gray-500">Never used (terms or data use)</span>' !!}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
+
     <div class="surface overflow-x-auto">
         <table class="data-table w-full">
             <thead><tr><th>School</th><th class="text-right">Students</th><th>SMS</th><th>WhatsApp</th><th>AI replies</th><th class="text-right">Cost</th><th class="text-right">Revenue (month)</th><th class="text-right">Cost share</th></tr></thead>

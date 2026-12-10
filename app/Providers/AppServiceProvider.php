@@ -4,8 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Assistant\Llm\AssistantModel;
-use App\Services\Assistant\Llm\ClaudeModel;
-use App\Services\Assistant\Llm\OfflineModel;
+use App\Services\Assistant\Llm\ModelChain;
 use App\Services\Fees\Balance;
 use App\Services\Messaging\Channels\LogChannel;
 use App\Services\Messaging\Channels\TermiiSmsChannel;
@@ -29,9 +28,9 @@ class AppServiceProvider extends ServiceProvider
             ? new TermiiSmsChannel : new LogChannel('sms'));
         $this->app->singleton(CurrentSchool::class);
 
-        // The school assistant's model: Claude when a key is set, built-in answers otherwise.
-        $this->app->bind(AssistantModel::class, fn () => config('services.anthropic.key')
-            ? new ClaudeModel(config('services.anthropic')) : new OfflineModel);
+        // The AI for staff and parent features: each configured provider in
+        // turn (Gemini, Grok, Claude by default), then built-in answers.
+        $this->app->bind(AssistantModel::class, fn () => ModelChain::general());
     }
 
     public function boot(): void

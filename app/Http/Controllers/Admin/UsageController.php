@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Assistant\Llm\ModelChain;
 use App\Services\Platform\PlatformUsage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class UsageController extends Controller
             'month' => $month,
             'months' => collect(range(0, 11))->map(fn ($i) => CarbonImmutable::now()->startOfMonth()->subMonths($i)),
             'rows' => $rows,
+            'providers' => ModelChain::providers(),
             'totals' => [
                 'sms' => array_sum(array_map(fn ($r) => $r['sms']['used'], $rows)),
                 'whatsapp' => array_sum(array_map(fn ($r) => $r['whatsapp']['used'], $rows)),

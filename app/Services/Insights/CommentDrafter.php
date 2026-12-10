@@ -9,6 +9,7 @@ use App\Models\SubjectResult;
 use App\Models\Term;
 use App\Models\TraitRating;
 use App\Services\Assistant\Llm\AssistantModel;
+use App\Services\Assistant\Llm\Pseudonyms;
 use App\Services\Results\CommentSuggester;
 use Illuminate\Support\Collection;
 
@@ -75,16 +76,20 @@ class CommentDrafter
 You draft end-of-term report card comments for a Nigerian school, written by {$who}.
 - Plain British English. Mention a real strength and one clear area to improve, using the subjects given.
 - Be kind and honest: never insult or label a child, never mention other children, never invent facts.
-- Use the child's first name and the right pronoun for the gender given.
+- Use the child's name (first_name) and the right pronoun for the gender given.
 - Return only a JSON object mapping each key to its comment, with no other text. Each comment is at most 300 characters.
 TXT;
 
+        // Real names stay here; the model sees "Pupil 1", "Pupil 2"…
+        $pseudonyms = new Pseudonyms;
+        $masked = $profiles->map(fn ($p) => ['first_name' => $pseudonyms->for($p['first_name'])] + $p);
+
         try {
-            $text = $this->model->write($instructions, 'Class: '.$arm->label()."\n".json_encode($profiles, JSON_PRETTY_PRINT));
+            $text = $this->model->write($instructions."\n- ".Pseudonyms::INSTRUCTION, 'Class: '.$arm->label()."\n".json_encode($masked, JSON_PRETTY_PRINT));
             if ($text && preg_match('/\{.*\}/s', $text, $m)) {
                 $parsed = json_decode($m[0], true);
                 if (is_array($parsed)) {
-                    return [collect($parsed)->only($profiles->keys())->filter(fn ($v) => is_string($v) && trim($v) !== '')->all(), mb_substr($this->model->name(), 0, 20)];
+                    return [collect($parsed)->only($profiles->keys())->filter(fn ($v) => is_string($v) && trim($v) !== '')->map(fn ($v) => $pseudonyms->restore($v))->all(), mb_substr($this->model->name(), 0, 20)];
                 }
             }
         } catch (\Throwable $e) {

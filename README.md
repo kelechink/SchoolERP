@@ -1240,3 +1240,54 @@ someone watched being typed can't be reused.
   session, invalidates remember-me cookies and stops trusting all devices.
 
 Tests: `tests/Feature/Auth/TwoFactorTest.php`.
+
+## AI providers: Gemini, Grok and Claude, with fallback
+
+Every AI feature (parent assistant, weekly insights, report comment drafts,
+practice quizzes, support first replies) goes through one chain of
+providers. Each is tried in order. A provider that is rate-limited, down or
+misconfigured is skipped for a while (it honours `Retry-After`), and the next
+one answers. If none can, the built-in rule-based answers take over, so
+nothing breaks when a free quota runs out.
+
+```
+AI_PROVIDERS=gemini,grok,claude   # order of preference; providers without a key are skipped
+GEMINI_API_KEY=...                # free key at aistudio.google.com/apikey
+GEMINI_MODEL=gemini-flash-latest
+GEMINI_FREE_TIER=true             # set false once billing is on
+XAI_API_KEY=...                   # console.x.ai
+GROK_MODEL=grok-4-latest
+ANTHROPIC_API_KEY=...
+```
+
+- **Gemini** uses Google's REST API. Tool calls are translated to Gemini
+  functions, research uses Google Search grounding, and the safety filters are
+  set to their strictest level.
+- **Grok** uses xAI's OpenAI-compatible API. `OpenAiCompatibleModel` also
+  works with other hosts that use the same format. Grok has no portable web
+  search through this API, so research answers come from the model alone.
+- **Model names:** `gemini-flash-latest` and `grok-4-latest` are defaults.
+  Check them against each provider's current model list before going live.
+- **Status:** the back office **Usage and costs** page shows each provider's
+  state (ready, resting or no key), how it treats your data, and whether it
+  may be used for students.
+
+### Children's data and free tiers
+
+- **Names are masked.** Children's names are replaced with "Pupil 1",
+  "Pupil 2"… before anything goes to any provider, and put back in the
+  answer. This covers insights and comment drafts. Tests check that no name
+  is sent.
+- **Gemini's free tier.** Google may use prompts and answers to improve its
+  products, and human reviewers may read them. Gemini's API terms also don't
+  allow it in apps for people under 18. **Gemini is therefore never used for
+  anything students talk to directly.**
+- **Grok.** xAI's free credits appear to have ended. Any data-sharing
+  programme trains on what you send (`XAI_DATA_SHARING`). Grok isn't used for
+  students unless `XAI_ALLOWS_MINORS=true`, set only after xAI confirms in
+  writing, and data sharing is off.
+- **Parent messages.** The parent WhatsApp assistant passes on what parents
+  type, which can include names. Use a paid tier, or Claude, for that if it
+  concerns you.
+
+Tests: `tests/Feature/Assistant/AiProvidersTest.php`.

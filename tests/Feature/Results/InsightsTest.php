@@ -69,13 +69,15 @@ class InsightsTest extends TestCase
 
     public function test_ai_writes_the_briefing_from_the_figures(): void
     {
-        $model = new InsightModel('Bayo in JSS 1 A needs support: CA 31% and attendance 50%.');
+        $model = new InsightModel('Pupil 1 in JSS 1 A needs support: CA 31% and attendance 50%.');
         $this->app->instance(AssistantModel::class, $model);
 
         $report = $this->inSchool($this->school, fn () => app(WeeklyInsights::class)->run());
 
         $this->assertSame('fake', $report->written_by);
-        $this->assertStringStartsWith('Bayo in JSS 1 A', $report->summary);
+        $this->assertStringStartsWith('Test Bayo in JSS 1 A', $report->summary, 'the placeholder is swapped back for the real name');
+        $this->assertStringNotContainsString('Bayo', $model->material, 'children\'s names never go to the AI provider');
+        $this->assertStringContainsString('"name": "Pupil 1"', $model->material);
         $this->assertStringContainsString('"students_at_risk": 1', $model->material);
         $this->assertStringContainsString('attendance 50%', $model->material);
     }
@@ -100,15 +102,17 @@ class InsightsTest extends TestCase
     {
         [$ada, $bayo, $chidi] = $this->students;
         $this->inSchool($this->school, fn () => app(ResultCalculator::class)->compute($this->term, $this->arm));
-        $this->app->instance(AssistantModel::class, new InsightModel("Sure:\n".json_encode([
-            $ada->ulid => 'Ada has had an excellent term, especially in Mathematics.',
-            $bayo->ulid => 'Bayo works hard in class; more reading in English will help.',
+        $this->app->instance(AssistantModel::class, $model = new InsightModel("Sure:\n".json_encode([
+            $ada->ulid => 'Pupil 1 has had an excellent term, especially in Mathematics.',
+            $bayo->ulid => 'Pupil 2 works hard in class; more reading in English will help.',
             'someone-else' => 'Should be ignored.',
         ])));
 
         // The class teacher drafts; nothing counts until saved.
         $this->onSchool($this->school)->actingAs($this->englishTeacher);
         $this->post(route('results.class.draft', $this->arm))->assertRedirect()->assertSessionHas('status');
+        $this->assertStringNotContainsString('Ada', $model->material);
+        $this->assertStringContainsString('"first_name": "Pupil 1"', $model->material);
 
         $this->inSchool($this->school, function () use ($ada, $chidi) {
             $comment = ResultComment::where('student_id', $ada->id)->first();
