@@ -763,3 +763,27 @@ CBT is in the Plus plan (module `cbt`). It is under **CBT** in the menu (`/tests
 - **send scores to the CA**: each score is scaled to the component's maximum and entered like typed scores. Scores stay editable until the term's results are locked.
 
 **Demo:** JSS 1 A Mathematics has a 15-question bank, a finished quiz (14 of 15 submitted, average 70%) and an open First CA test. The teacher is `obinna.eze@demo.test`; print the PIN slips to try it as a student.
+
+## Class names and score-sharing formulas
+
+Schools call their classes different things, and share the 100 marks differently.
+
+**Class names:**
+- The setup wizard asks what the school calls its classes:
+  - Nigerian (Primary 1, JSS 1, SSS 1);
+  - UBE basic (Basic 1–9, SS 1–3);
+  - British (Reception, Year 1–12);
+  - American (KG, Grade 1–12);
+  - Primary / Year (Primary 1–6, Year 7–12).
+- **Setup → Classes** renames every class to another style in one go, or renames any single class by hand (e.g. "Emerald").
+- Students, results, fees and history stay attached, because each class keeps its standard stage (shown in brackets) behind the scenes. Promotion order, the national CA export code and the graduating class do not depend on the name.
+- Student import accepts either the school's name or the standard name, so an old sheet saying "JSS 1" still imports after the school switches to "Year 7".
+
+**How the 100 marks are shared:**
+- The wizard offers common formulas:
+  - CA 40 / exam 60 (two CAs of 20);
+  - CA 30 / exam 70 (two CAs of 15, or three of 10);
+  - test, assignment, project, mid-term 10 each with exam 60;
+  - CA 50 / exam 50.
+- **Setup → Grading** sets each section's own columns. A section can start from a formula and then be changed freely, as long as the columns add up to 100. Nursery, primary and secondary can each share marks differently.
+- Once a column holds scores, it can be renamed but its maximum cannot change and it cannot be removed. Either would rewrite every recorded total, or delete the scores. Start a new formula at the next session instead.

@@ -1,14 +1,22 @@
 <x-page title="Grading and CA/exam columns" width="max-w-5xl">
     @foreach ($sections as $section)
-        <x-card :title="$section->name" subtitle="Columns must add up to 100.">
-            <form method="POST" action="{{ route('setup.sections.update', $section) }}" class="space-y-4" x-data="{ rows: {{ Js::from($section->components->map(fn ($c) => ['name' => $c->name, 'max_score' => $c->max_score])->values()) }}, exam: {{ (int) $section->components->search(fn ($c) => $c->is_exam) }} }">
+        <x-card :title="$section->name" subtitle="Columns must add up to 100. Each section can share the marks differently.">
+            <form method="POST" action="{{ route('setup.sections.update', $section) }}" class="space-y-4" x-data="{ rows: {{ Js::from($section->components->map(fn ($c) => ['name' => $c->name, 'max_score' => $c->max_score])->values()) }}, exam: {{ (int) $section->components->search(fn ($c) => $c->is_exam) }}, formulas: {{ Js::from($formulas) }} }">
                 @csrf @method('PUT')
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-field name="name" label="Section name" :value="$section->name" :id="'section-'.$section->ulid" />
                     <x-select name="grading_scale_id" label="Grading scale" :options="$scales->pluck('name', 'id')" :value="$section->grading_scale_id" placeholder="None" :id="'scale-'.$section->ulid" />
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-700">Columns</p>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-sm font-medium text-gray-700">Columns</p>
+                        <label class="text-xs text-gray-600">Start from a common formula
+                            <select class="ml-1 border-gray-300 rounded-md text-xs" @change="if ($event.target.value) { const f = formulas[$event.target.value]; rows = JSON.parse(JSON.stringify(f.rows)); exam = f.exam; } $event.target.value = ''">
+                                <option value="">Choose…</option>
+                                @foreach ($formulas as $key => $f)<option value="{{ $key }}">{{ $f['label'] }}</option>@endforeach
+                            </select>
+                        </label>
+                    </div>
                     <template x-for="(row, i) in rows" :key="i">
                         <div class="mt-2 flex items-center gap-2">
                             <input type="text" :name="`components[${i}][name]`" x-model="row.name" class="w-40 border-gray-300 rounded-md text-sm" required>

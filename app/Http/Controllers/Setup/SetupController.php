@@ -42,6 +42,8 @@ class SetupController extends Controller
             'steps' => $steps,
             'hasStructure' => SchoolClass::exists(),
             'sections' => StandardStructure::SECTIONS,
+            'namings' => collect(StandardStructure::NAMING)->map(fn ($n) => $n['label']),
+            'formulas' => collect(StandardStructure::FORMULAS)->map(fn ($f) => $f[0]),
         ]);
     }
 
@@ -52,11 +54,13 @@ class SetupController extends Controller
             'sections.*' => [Rule::in(array_keys(StandardStructure::SECTIONS))],
             'arms' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9 ,]+$/'],
             'start_year' => ['required', 'integer', 'between:2020,2100'],
+            'naming' => ['nullable', Rule::in(array_keys(StandardStructure::NAMING))],
+            'formula' => ['nullable', Rule::in(array_keys(StandardStructure::FORMULAS))],
         ]);
 
         $arms = collect(explode(',', $data['arms']))->map(fn ($a) => trim($a))->filter()->unique()->values()->all();
 
-        $structure->apply($data['sections'], $arms, (int) $data['start_year']);
+        $structure->apply($data['sections'], $arms, (int) $data['start_year'], $data['naming'] ?? 'nigerian', $data['formula'] ?? 'ca40');
 
         return redirect()->route('setup.index')->with('status', 'Standard structure created. Review each step below and adjust anything that differs at your school.');
     }

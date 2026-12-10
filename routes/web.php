@@ -164,6 +164,8 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::put('/grading-scales/{scale}', [Setup\SectionController::class, 'updateScale'])->name('scales.update');
         Route::get('/classes', [Setup\ClassController::class, 'index'])->name('classes');
         Route::post('/classes', [Setup\ClassController::class, 'store'])->name('classes.store');
+        Route::put('/classes/{class}', [Setup\ClassController::class, 'update'])->name('classes.update');
+        Route::post('/class-names', [Setup\ClassController::class, 'naming'])->name('classes.naming');
         Route::post('/classes/{class}/arms', [Setup\ClassController::class, 'storeArm'])->name('arms.store');
         Route::put('/arms/{arm}', [Setup\ClassController::class, 'updateArm'])->name('arms.update');
         Route::delete('/arms/{arm}', [Setup\ClassController::class, 'destroyArm'])->name('arms.destroy');

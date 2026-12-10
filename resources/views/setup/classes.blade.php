@@ -1,11 +1,36 @@
 <x-page title="Classes and arms" width="max-w-5xl">
+    @if ($hasStandard)
+        <x-card title="What you call your classes" subtitle="Rename every class in one go. Students, results and fees stay attached; only the names change.">
+            <form method="POST" action="{{ route('setup.classes.naming') }}" class="flex flex-wrap items-end gap-3" onsubmit="return confirm('Rename all standard classes?')">
+                @csrf
+                <x-select name="style" label="Naming style" :options="$namings" class="min-w-72" />
+                <x-secondary-button type="submit">Rename classes</x-secondary-button>
+            </form>
+            <p class="mt-2 text-xs text-gray-500">To use your own names (e.g. "Emerald", "Year 7 Gold"), edit each class below.</p>
+        </x-card>
+    @endif
+
     @foreach ($sections as $section)
         <x-card :title="$section->name">
             <div class="divide-y divide-gray-100">
                 @forelse ($section->classes as $class)
                     <div class="py-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="font-medium">{{ $class->name }} @if ($class->is_final)<span class="text-xs text-gray-500">graduating class</span>@endif</p>
+                            <div x-data="{ edit: false }">
+                                <p class="font-medium" x-show="! edit">{{ $class->name }}
+                                    @if ($class->standard_key && $class->standard_key !== $class->name)<span class="text-xs font-normal text-gray-500">({{ $class->standard_key }})</span>@endif
+                                    @if ($class->is_final)<span class="text-xs font-normal text-gray-500">graduating class</span>@endif
+                                    <button type="button" class="ml-1 text-xs font-normal text-indigo-700 hover:underline" @click="edit = true">Rename</button>
+                                </p>
+                                <form method="POST" action="{{ route('setup.classes.update', $class) }}" class="flex flex-wrap items-center gap-2" x-show="edit" x-cloak>
+                                    @csrf @method('PUT')
+                                    <input name="name" value="{{ $class->name }}" class="w-36 border-gray-300 rounded-md text-sm" aria-label="Class name" required>
+                                    <input name="national_code" value="{{ $class->national_code }}" placeholder="CA code" class="w-24 border-gray-300 rounded-md text-sm" aria-label="National CA code">
+                                    <label class="inline-flex items-center gap-1 text-xs"><input type="checkbox" name="is_final" value="1" @checked($class->is_final) class="rounded border-gray-300"> graduating</label>
+                                    <x-primary-button>Save</x-primary-button>
+                                    <button type="button" class="text-xs text-gray-600" @click="edit = false">Cancel</button>
+                                </form>
+                            </div>
                             <form method="POST" action="{{ route('setup.arms.store', $class) }}" class="flex items-center gap-2">
                                 @csrf
                                 <input name="name" placeholder="New arm" class="w-28 border-gray-300 rounded-md text-sm" required>

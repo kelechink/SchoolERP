@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AssessmentComponent;
 use App\Models\GradeBand;
 use App\Models\GradingScale;
+use App\Models\Score;
 use App\Models\Section;
+use App\Services\StandardStructure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,7 @@ class SectionController extends Controller
         return view('setup.sections', [
             'sections' => Section::with(['components', 'gradingScale'])->orderBy('sort')->get(),
             'scales' => GradingScale::with('bands')->orderBy('name')->get(),
+            'formulas' => collect(StandardStructure::FORMULAS)->map(fn ($f) => ['label' => $f[0], 'rows' => collect($f[1])->map(fn ($c) => ['name' => $c[0], 'max_score' => $c[1]])->all(), 'exam' => collect($f[1])->search(fn ($c) => $c[2])])->all(),
         ]);
     }
 
@@ -40,6 +43,23 @@ class SectionController extends Controller
 
         if ($total !== 100) {
             throw ValidationException::withMessages(['components' => "The CA and exam columns must add up to 100 (they add up to {$total})."]);
+        }
+
+        // A column that already holds scores keeps its maximum and cannot be
+        // removed: deleting it would delete the scores, and a new maximum
+        // would change every recorded total.
+        $existing = $section->components()->get()->values();
+        foreach ($existing as $i => $component) {
+            if (! Score::where('assessment_component_id', $component->id)->exists()) {
+                continue;
+            }
+            $new = $data['components'][$i] ?? null;
+            if ($new === null) {
+                throw ValidationException::withMessages(['components' => "{$component->name} already has scores, so it cannot be removed. Start the new formula next session, or clear its scores first."]);
+            }
+            if ((int) $new['max_score'] !== (int) $component->max_score) {
+                throw ValidationException::withMessages(['components' => "{$component->name} already has scores out of {$component->max_score}, so its maximum cannot change. Start the new formula next session, or clear its scores first."]);
+            }
         }
 
         DB::transaction(function () use ($section, $data) {

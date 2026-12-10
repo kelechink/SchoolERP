@@ -15,7 +15,7 @@ class SchoolClass extends Model
 
     protected $table = 'school_classes';
 
-    protected $fillable = ['section_id', 'name', 'national_code', 'level', 'is_final'];
+    protected $fillable = ['section_id', 'name', 'standard_key', 'national_code', 'level', 'is_final'];
 
     protected function casts(): array
     {

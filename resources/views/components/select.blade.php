@@ -1,4 +1,4 @@
-@props(['name', 'label' => null, 'options' => [], 'value' => null, 'placeholder' => null])
+@props(['name', 'label' => null, 'options' => [], 'value' => null, 'placeholder' => null, 'help' => null])
 @php($id = $attributes->get('id', str_replace(['[', ']'], ['_', ''], $name)))
 @php($selected = (string) old($name, $value))
 <div {{ $attributes->only('class') }}>
@@ -9,5 +9,6 @@
             <option value="{{ $key }}" @selected($selected === (string) $key)>{{ $text }}</option>
         @endforeach
     </select>
+    @if ($help)<p class="mt-1 text-xs text-gray-500">{{ $help }}</p>@endif
     <x-input-error :messages="$errors->get($name)" class="mt-1" />
 </div>

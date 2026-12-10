@@ -77,13 +77,61 @@ class StandardStructure
     /** CA 40 / exam 60 by default. */
     public const COMPONENTS = [['1st CA', 20, false], ['2nd CA', 20, false], ['Exam', 60, true]];
 
+    /** Common ways Nigerian schools share the 100 marks between CA and exam. */
+    public const FORMULAS = [
+        'ca40' => ['CA 40, exam 60 (two CAs of 20)', [['1st CA', 20, false], ['2nd CA', 20, false], ['Exam', 60, true]]],
+        'ca30' => ['CA 30, exam 70 (two CAs of 15)', [['1st CA', 15, false], ['2nd CA', 15, false], ['Exam', 70, true]]],
+        'ca3x10' => ['CA 30, exam 70 (three CAs of 10)', [['1st CA', 10, false], ['2nd CA', 10, false], ['3rd CA', 10, false], ['Exam', 70, true]]],
+        'mixed40' => ['Test, assignment, project, mid-term, exam (10/10/10/10/60)', [['Test', 10, false], ['Assignment', 10, false], ['Project', 10, false], ['Mid-term', 10, false], ['Exam', 60, true]]],
+        'ca50' => ['CA 50, exam 50', [['1st CA', 25, false], ['2nd CA', 25, false], ['Exam', 50, true]]],
+    ];
+
+    /**
+     * What schools call each stage. The key is the standard stage; a school
+     * can still rename any class by hand afterwards.
+     */
+    public const NAMING = [
+        'nigerian' => ['label' => 'Nigerian (Primary 1, JSS 1, SSS 1)', 'names' => []],
+        'basic' => ['label' => 'UBE basic (Basic 1–9, SS 1–3)', 'names' => [
+            'Primary 1' => 'Basic 1', 'Primary 2' => 'Basic 2', 'Primary 3' => 'Basic 3', 'Primary 4' => 'Basic 4',
+            'Primary 5' => 'Basic 5', 'Primary 6' => 'Basic 6', 'JSS 1' => 'Basic 7', 'JSS 2' => 'Basic 8',
+            'JSS 3' => 'Basic 9', 'SSS 1' => 'SS 1', 'SSS 2' => 'SS 2', 'SSS 3' => 'SS 3',
+        ]],
+        'british' => ['label' => 'British (Reception, Year 1–12)', 'names' => [
+            'Pre-Nursery' => 'Nursery', 'Nursery 1' => 'Pre-Reception', 'Nursery 2' => 'Reception',
+            'Primary 1' => 'Year 1', 'Primary 2' => 'Year 2', 'Primary 3' => 'Year 3', 'Primary 4' => 'Year 4',
+            'Primary 5' => 'Year 5', 'Primary 6' => 'Year 6', 'JSS 1' => 'Year 7', 'JSS 2' => 'Year 8',
+            'JSS 3' => 'Year 9', 'SSS 1' => 'Year 10', 'SSS 2' => 'Year 11', 'SSS 3' => 'Year 12',
+        ]],
+        'grade' => ['label' => 'American (KG, Grade 1–12)', 'names' => [
+            'Creche' => 'Toddlers', 'Pre-Nursery' => 'Pre-K', 'Nursery 1' => 'KG 1', 'Nursery 2' => 'KG 2',
+            'Primary 1' => 'Grade 1', 'Primary 2' => 'Grade 2', 'Primary 3' => 'Grade 3', 'Primary 4' => 'Grade 4',
+            'Primary 5' => 'Grade 5', 'Primary 6' => 'Grade 6', 'JSS 1' => 'Grade 7', 'JSS 2' => 'Grade 8',
+            'JSS 3' => 'Grade 9', 'SSS 1' => 'Grade 10', 'SSS 2' => 'Grade 11', 'SSS 3' => 'Grade 12',
+        ]],
+        'primary_year' => ['label' => 'Primary / Year (Primary 1–6, Year 7–12)', 'names' => [
+            'JSS 1' => 'Year 7', 'JSS 2' => 'Year 8', 'JSS 3' => 'Year 9', 'SSS 1' => 'Year 10', 'SSS 2' => 'Year 11', 'SSS 3' => 'Year 12',
+        ]],
+    ];
+
+    public static function nameFor(string $standardKey, string $style): string
+    {
+        return self::NAMING[$style]['names'][$standardKey] ?? $standardKey;
+    }
+
+    /** @return list<array{0: string, 1: int, 2: bool}> */
+    public static function formula(string $key): array
+    {
+        return (self::FORMULAS[$key] ?? self::FORMULAS['ca40'])[1];
+    }
+
     /**
      * @param  list<string>  $sections  section codes to create
      * @param  list<string>  $arms  arm names for every class, e.g. ['A', 'B']
      */
-    public function apply(array $sections, array $arms = ['A'], ?int $sessionStartYear = null): void
+    public function apply(array $sections, array $arms = ['A'], ?int $sessionStartYear = null, string $naming = 'nigerian', string $formula = 'ca40'): void
     {
-        DB::transaction(function () use ($sections, $arms, $sessionStartYear) {
+        DB::transaction(function () use ($sections, $arms, $sessionStartYear, $naming, $formula) {
             $this->createSessionAndTerms($sessionStartYear ?? $this->defaultStartYear());
 
             $waec = $this->createScale('WAEC (A1–F9)', self::WAEC_BANDS);
@@ -105,7 +153,7 @@ class StandardStructure
                 ]);
 
                 if ($section->components()->doesntExist()) {
-                    foreach (self::COMPONENTS as $i => [$cName, $max, $isExam]) {
+                    foreach (self::formula($formula) as $i => [$cName, $max, $isExam]) {
                         AssessmentComponent::create([
                             'section_id' => $section->id, 'name' => $cName, 'max_score' => $max,
                             'is_exam' => $isExam, 'sort' => $i + 1,
@@ -117,12 +165,14 @@ class StandardStructure
                     ->mapWithKeys(fn ($s) => [Subject::firstOrCreate(['name' => $s])->id => $s]);
 
                 foreach ($classes as $className) {
-                    $class = SchoolClass::firstOrCreate(['name' => $className], [
-                        'section_id' => $section->id,
-                        'level' => ++$level,
-                        'national_code' => self::NATIONAL_CODES[$className] ?? null,
-                        'is_final' => $className === 'SSS 3',
-                    ]);
+                    $class = SchoolClass::where('standard_key', $className)->first()
+                        ?? SchoolClass::firstOrCreate(['name' => self::nameFor($className, $naming)], [
+                            'standard_key' => $className,
+                            'section_id' => $section->id,
+                            'level' => ++$level,
+                            'national_code' => self::NATIONAL_CODES[$className] ?? null,
+                            'is_final' => $className === 'SSS 3',
+                        ]);
 
                     foreach ($arms as $arm) {
                         ClassArm::firstOrCreate(['school_class_id' => $class->id, 'name' => $arm]);
@@ -135,6 +185,33 @@ class StandardStructure
                 }
             }
         });
+    }
+
+    /**
+     * Renames every standard class to the chosen style. Classes a school
+     * named by hand outside the standard stages are left alone.
+     *
+     * @return int classes renamed
+     */
+    public function rename(string $style): int
+    {
+        $renamed = 0;
+
+        DB::transaction(function () use ($style, &$renamed) {
+            $classes = SchoolClass::whereNotNull('standard_key')->get();
+            // Two passes so swapping names (e.g. Year 7 ↔ JSS 1) never clashes on the unique index.
+            foreach ($classes as $class) {
+                $class->update(['name' => '~'.$class->id]);
+            }
+            foreach ($classes as $class) {
+                $name = self::nameFor($class->standard_key, $style);
+                $taken = SchoolClass::where('name', $name)->whereKeyNot($class->id)->exists();
+                $class->update(['name' => $taken ? $class->standard_key : $name]);
+                $renamed++;
+            }
+        });
+
+        return $renamed;
     }
 
     public function createSessionAndTerms(int $startYear): AcademicSession

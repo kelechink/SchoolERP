@@ -9,6 +9,7 @@ use App\Models\Section;
 use App\Models\Staff;
 use App\Models\Subject;
 use App\Models\TeacherAssignment;
+use App\Services\StandardStructure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,8 @@ class ClassController extends Controller
         return view('setup.classes', [
             'sections' => Section::with(['classes.arms.classTeacher'])->orderBy('sort')->get(),
             'staff' => Staff::active()->orderBy('first_name')->get(),
+            'namings' => collect(StandardStructure::NAMING)->map(fn ($n) => $n['label']),
+            'hasStandard' => SchoolClass::whereNotNull('standard_key')->exists(),
         ]);
     }
 
@@ -38,6 +41,30 @@ class ClassController extends Controller
         SchoolClass::create($data + ['level' => (SchoolClass::max('level') ?? 0) + 1]);
 
         return back()->with('status', "{$data['name']} added.");
+    }
+
+    /** Rename a class or change its export code and graduating flag. */
+    public function update(Request $request, SchoolClass $class): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:40', Rule::unique('school_classes')->where('school_id', $class->school_id)->ignore($class->id)],
+            'national_code' => ['nullable', 'string', 'max:20'],
+            'is_final' => ['boolean'],
+        ]);
+
+        $old = $class->name;
+        $class->update($data + ['is_final' => $request->boolean('is_final')]);
+
+        return back()->with('status', $old === $class->name ? "{$class->name} saved." : "{$old} is now called {$class->name}.");
+    }
+
+    /** Rename every standard class to a naming style. */
+    public function naming(Request $request, StandardStructure $structure): RedirectResponse
+    {
+        $data = $request->validate(['style' => ['required', Rule::in(array_keys(StandardStructure::NAMING))]]);
+        $count = $structure->rename($data['style']);
+
+        return back()->with('status', "{$count} classes renamed.");
     }
 
     public function storeArm(Request $request, SchoolClass $class): RedirectResponse

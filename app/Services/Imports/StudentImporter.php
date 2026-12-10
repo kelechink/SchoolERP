@@ -19,8 +19,12 @@ class StudentImporter extends Importer
 
     public function __construct(private StudentRegistrar $registrar)
     {
-        $this->arms = ClassArm::with('schoolClass')->get()
-            ->keyBy(fn ($a) => strtolower($a->schoolClass->name.'|'.$a->name));
+        // Match the school's own class name, or the standard stage ("JSS 1")
+        // for schools that renamed their classes, so old sheets still import.
+        $arms = ClassArm::with('schoolClass')->get()->toBase();
+        $this->arms = $arms->filter(fn ($a) => $a->schoolClass->standard_key)
+            ->keyBy(fn ($a) => strtolower($a->schoolClass->standard_key.'|'.$a->name))
+            ->merge($arms->keyBy(fn ($a) => strtolower($a->schoolClass->name.'|'.$a->name)));
     }
 
     public function label(): string
