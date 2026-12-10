@@ -6,7 +6,7 @@
         @if ($children->count() > 1)
             <nav class="flex flex-wrap gap-2 text-sm">
                 @foreach ($children as $c)
-                    <a href="{{ route('portal.store', ['child' => $c->ulid]) }}" class="rounded-full px-3 py-1 {{ $c->id === $child->id ? 'bg-gray-800 text-white' : 'bg-white shadow-sm' }}">{{ $c->first_name }}</a>
+                    <a href="{{ route('portal.store', ['child' => $c->ulid]) }}" class="rounded-full px-3 py-1 {{ $c->id === $child->id ? 'bg-indigo-700 text-white' : 'bg-white shadow-sm' }}">{{ $c->first_name }}</a>
                 @endforeach
             </nav>
         @endif

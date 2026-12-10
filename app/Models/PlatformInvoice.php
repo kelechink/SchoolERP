@@ -11,11 +11,11 @@ class PlatformInvoice extends Model
 {
     use HasPublicUlid;
 
-    protected $fillable = ['school_id', 'number', 'period', 'student_count', 'price_per_student_kobo', 'discount_kobo', 'amount_kobo', 'due_on', 'status', 'paid_at', 'payment_reference', 'reminded_at'];
+    protected $fillable = ['school_id', 'number', 'period', 'student_count', 'price_per_student_kobo', 'discount_kobo', 'addons_kobo', 'addons', 'amount_kobo', 'due_on', 'status', 'paid_at', 'payment_reference', 'reminded_at'];
 
     protected function casts(): array
     {
-        return ['due_on' => 'date', 'paid_at' => 'datetime', 'reminded_at' => 'datetime'];
+        return ['due_on' => 'date', 'paid_at' => 'datetime', 'reminded_at' => 'datetime', 'addons' => 'array', 'addons_kobo' => 'integer'];
     }
 
     public function school(): BelongsTo

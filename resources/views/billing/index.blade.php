@@ -3,6 +3,7 @@
         <p class="text-sm text-gray-700">
             {{ \App\Support\Money::format($quote['price_per_student_kobo']) }} per active student per term.
             With {{ number_format($quote['student_count']) }} students today, a term comes to {{ \App\Support\Money::format($quote['amount_kobo']) }}@if ($quote['discount_kobo']) after the founding-school discount of {{ \App\Support\Money::format($quote['discount_kobo']) }}@endif.
+            @foreach ($quote['addons'] ?? [] as $a) Includes {{ $a['name'] }}: {{ $a['quantity'] }} × {{ \App\Support\Money::format($a['unit_kobo']) }}.@endforeach
         </p>
         @if ($school->isReadOnly())
             <p class="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Your school is read-only because an invoice is more than {{ config('figureedu.billing.read_only_after_days') }} days overdue. Paying it restores full access straight away.</p>

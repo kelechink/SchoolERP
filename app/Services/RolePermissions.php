@@ -15,13 +15,13 @@ class RolePermissions
             'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
             'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
             'results.review', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'inventory.manage', 'inventory.approve', 'store.pickup',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'inventory.manage', 'inventory.approve', 'store.pickup', 'transport.manage',
         ],
         'principal' => [
             'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'departments.manage', 'students.view', 'students.manage',
             'students.sensitive', 'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage',
             'results.enter', 'results.review', 'results.approve', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view',
+            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage', 'inventory.view', 'transport.manage',
         ],
         'bursar' => [
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank',
@@ -38,11 +38,12 @@ class RolePermissions
         'admin_officer' => [
             'departments.manage', 'users.view', 'users.manage', 'setup.manage', 'students.view', 'students.manage', 'students.sensitive',
             'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage', 'imports.run',
-            'results.review', 'reports.print', 'fees.view', 'payments.record', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox', 'assistant.manage',
+            'results.review', 'reports.print', 'fees.view', 'payments.record', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox', 'assistant.manage', 'transport.manage',
         ],
         'class_teacher' => ['results.enter', 'results.class_teacher', 'students.view', 'attendance.take', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
         'subject_teacher' => ['results.enter', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
         'storekeeper' => ['inventory.view', 'inventory.manage', 'store.pickup', 'leave.apply', 'staff_attendance.self'],
+        'bus_crew' => ['transport.drive', 'leave.apply', 'staff_attendance.self'],
         'parent' => ['portal.view'],
         'student' => [],
     ];
@@ -111,6 +112,10 @@ class RolePermissions
             'inventory.manage' => 'Keep the catalogue, receive deliveries, record losses, stocktakes and counter sales',
             'store.pickup' => 'Hand over store orders and take payment at the store',
             'inventory.approve' => 'Approve price changes, refunds and issues to staff; reconcile store cash',
+        ],
+        'Transport' => [
+            'transport.manage' => 'Keep bus routes, stops and buses, assign students and watch buses live',
+            'transport.drive' => 'Run a bus trip: share location and mark students on and off',
         ],
     ];
 

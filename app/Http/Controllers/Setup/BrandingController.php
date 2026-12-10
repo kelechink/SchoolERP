@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Setup;
 
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class BrandingController extends Controller
             'result_publishers' => ['required', 'array', 'min:1'],
             'result_publishers.*' => [Rule::in(['principal', 'proprietor'])],
             'fee_clearance_rule' => ['required', Rule::in(['full', 'partial', 'none'])],
+            'nav_position' => ['nullable', Rule::in(array_keys(Brand::NAV_POSITIONS))],
         ]);
 
         // School rules are proprietor-only.
@@ -56,6 +58,11 @@ class BrandingController extends Controller
             'phone' => $data['phone'] ?? null,
             'email' => $data['email'] ?? null,
         ]);
+
+        // Where the menu sits is part of the look, so whoever sets branding can change it.
+        if (! empty($data['nav_position'])) {
+            $school->settings = array_replace($school->settings ?? [], ['nav_position' => $data['nav_position']]);
+        }
 
         if ($rulesAllowed) {
             $school->settings = array_replace($school->settings ?? [], [

@@ -2,6 +2,7 @@
 
 namespace App\Services\Platform;
 
+use App\Models\Bus;
 use App\Models\PlatformInvoice;
 use App\Models\School;
 use App\Models\Student;
@@ -36,7 +37,16 @@ class PlatformBilling
         $gross = $students * $price;
         $discount = $school->is_founding ? intdiv($gross * (int) config('figureedu.billing.founding_discount_percent'), 100) : 0;
 
-        return ['student_count' => $students, 'price_per_student_kobo' => $price, 'discount_kobo' => $discount, 'amount_kobo' => $gross - $discount];
+        // Add-ons are charged in full (the founding discount is on the plan only).
+        $addons = [];
+        if ($school->hasModule('bus_tracking')) {
+            $buses = Bus::withoutGlobalScope(SchoolScope::class)->where(['school_id' => $school->id, 'is_active' => true])->count();
+            $buses && $addons[] = ['name' => 'Bus tracking', 'quantity' => $buses, 'unit_kobo' => (int) config('figureedu.billing.bus_per_term_kobo')];
+        }
+        $addonsKobo = (int) collect($addons)->sum(fn ($a) => $a['quantity'] * $a['unit_kobo']);
+
+        return ['student_count' => $students, 'price_per_student_kobo' => $price, 'discount_kobo' => $discount,
+            'addons_kobo' => $addonsKobo, 'addons' => $addons ?: null, 'amount_kobo' => $gross - $discount + $addonsKobo];
     }
 
     /** Invoice every active or read-only school for a period, once each. Returns invoices created. */

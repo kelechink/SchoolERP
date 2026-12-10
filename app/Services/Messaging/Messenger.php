@@ -42,7 +42,8 @@ class Messenger
             'body' => $body,
             'status' => $optedOut || $assistantOff ? 'skipped' : 'queued',
             'error' => $optedOut ? 'Opted out (STOP)' : ($assistantOff ? 'Assistant is turned off' : null),
-            'send_after' => in_array($kind, self::URGENT, true) ? null : $this->afterQuietHours(),
+            // Time-critical alerts (a bus at the stop) go now but still respect STOP.
+            'send_after' => in_array($kind, self::URGENT, true) || ($context['immediate'] ?? false) ? null : $this->afterQuietHours(),
         ]);
 
         if ($message->status === 'queued') {

@@ -3,7 +3,7 @@
     <p class="text-sm text-gray-600">What each class needs this term ({{ $term?->label() ?? 'no current term' }}). Parents see their child's list first in the store.</p>
     <nav class="flex flex-wrap gap-2 text-sm">
         @foreach ($classes as $c)
-            <a href="{{ route('inventory.book-lists', ['class' => $c->id]) }}" class="rounded-md px-3 py-1.5 {{ $class?->id === $c->id ? 'bg-gray-800 text-white' : 'bg-white shadow-sm' }}">{{ $c->name }}</a>
+            <a href="{{ route('inventory.book-lists', ['class' => $c->id]) }}" class="rounded-md px-3 py-1.5 {{ $class?->id === $c->id ? 'bg-indigo-700 text-white' : 'bg-white shadow-sm' }}">{{ $c->name }}</a>
         @endforeach
     </nav>
     @if ($class)

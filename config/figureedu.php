@@ -69,6 +69,7 @@ return [
     'billing' => [
         'founding_discount_percent' => (int) env('FOUNDING_DISCOUNT_PERCENT', 20),
         'due_days' => 14,
+        'bus_per_term_kobo' => 1_500_000, // bus tracking add-on: ₦15,000 per bus per term
         'reminder_every_days' => 7,
         'read_only_after_days' => 30, // unpaid this long after the due date
     ],
@@ -95,6 +96,9 @@ return [
         'results' => ['name' => 'Results published', 'body' => '{student}\'s {term} results are ready. Log in to see them: {link} {school}'],
         'store_receipt' => ['name' => 'Store order paid', 'body' => 'Order {order} paid: {amount}. Pickup code {code}: show it at the school store to collect {student}\'s items. {school}'],
         'store_collected' => ['name' => 'Store order collected', 'body' => 'Order {order} was {status}. Thank you. {school}'],
+        'bus_boarded' => ['name' => 'Boarded the bus', 'body' => '{student} boarded the school bus ({bus}) at {time}. {school}'],
+        'bus_approaching' => ['name' => 'Bus approaching', 'body' => 'The school bus ({bus}) is approaching {stop}. {school}'],
+        'bus_dropped' => ['name' => 'Dropped off', 'body' => '{student} was dropped off at {stop} at {time}. {school}'],
         'assignment' => ['name' => 'New assignment', 'body' => 'New {subject} assignment for {student}: {title}{due}. {school}'],
     ],
 
@@ -115,6 +119,7 @@ return [
         'class_teacher' => 'Class teacher',
         'subject_teacher' => 'Subject teacher',
         'storekeeper' => 'Storekeeper',
+        'bus_crew' => 'Bus driver / escort',
         'parent' => 'Parent / guardian',
         'student' => 'Student',
     ],
@@ -134,6 +139,7 @@ return [
         'promotion_pass_mark' => 40,
         'manual_payment_approval_threshold_kobo' => 5_000_000, // ₦50,000
         'paystack_subaccount' => null,
+        'nav_position' => 'left',          // left, right or top: where the main menu sits
         'messaging_channel' => 'whatsapp', // whatsapp first, SMS as fallback; or sms first
         'absence_alerts' => true,
         'fee_reminders' => true,

@@ -11,6 +11,11 @@ export default {
 
     theme: {
         extend: {
+            // "indigo" is the school's brand colour: see App\Support\Brand.
+            colors: {
+                indigo: Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+                    .map((s) => [s, `rgb(var(--brand-${s}) / <alpha-value>)`])),
+            },
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },

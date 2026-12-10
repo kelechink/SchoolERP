@@ -6,6 +6,6 @@
         ['Fee structure', route('fees.structure'), 'fees.structure*', auth()->user()->can('fees.manage')],
         ['Items and discounts', route('fees.items'), 'fees.items*', auth()->user()->can('fees.manage')],
     ], fn ($t) => $t[3]) as [$label, $url, $pattern])
-        <a href="{{ $url }}" @class(['px-3 py-1.5 rounded-md', 'bg-gray-800 text-white' => request()->routeIs($pattern), 'bg-white text-gray-700 hover:bg-gray-50' => ! request()->routeIs($pattern)])>{{ $label }}</a>
+        <a href="{{ $url }}" @class(['px-3 py-1.5 rounded-md', 'bg-indigo-700 text-white' => request()->routeIs($pattern), 'bg-white text-gray-700 hover:bg-gray-50' => ! request()->routeIs($pattern)])>{{ $label }}</a>
     @endforeach
 </nav>

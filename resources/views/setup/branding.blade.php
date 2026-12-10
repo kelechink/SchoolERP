@@ -13,6 +13,7 @@
                         <x-input-error :messages="$errors->get('logo')" class="mt-1" />
                     </div>
                 </div>
+                <p class="sm:col-span-2 text-sm text-gray-600">Your primary colour is used for the menu, buttons and links across the app and the parent portal. Pale colours are deepened a little so white text on them stays readable.</p>
                 <div>
                     <x-input-label for="primary_colour" value="Primary colour" />
                     <input id="primary_colour" name="primary_colour" type="color" value="{{ old('primary_colour', $school->primary_colour) }}" class="mt-1 h-10 w-20">
@@ -21,6 +22,19 @@
                     <x-input-label for="secondary_colour" value="Secondary colour" />
                     <input id="secondary_colour" name="secondary_colour" type="color" value="{{ old('secondary_colour', $school->secondary_colour) }}" class="mt-1 h-10 w-20">
                 </div>
+                <fieldset class="sm:col-span-2">
+                    <legend class="text-sm font-medium text-gray-700">Where the main menu sits</legend>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-3">
+                        @foreach (\App\Support\Brand::NAV_POSITIONS as $value => $label)
+                            <label class="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-gray-200 p-3 text-sm has-[:checked]:border-indigo-600 has-[:checked]:ring-2 has-[:checked]:ring-indigo-200">
+                                <span class="flex h-12 w-20 overflow-hidden rounded border border-gray-300 bg-gray-50 {{ $value === 'top' ? 'flex-col' : '' }} {{ $value === 'right' ? 'flex-row-reverse' : '' }}">
+                                    <span class="bg-indigo-800 {{ $value === 'top' ? 'h-3 w-full' : 'h-full w-5' }}"></span>
+                                </span>
+                                <span><input type="radio" name="nav_position" value="{{ $value }}" class="me-1" @checked(old('nav_position', $school->setting('nav_position')) === $value)>{{ $label }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
                 <x-field name="address" label="Address (on report cards)" :value="$school->address" class="sm:col-span-2" />
                 <x-field name="phone" label="Phone" :value="$school->phone" />
                 <x-field name="email" label="Email" type="email" :value="$school->email" />

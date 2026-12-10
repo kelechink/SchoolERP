@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  */
 class Tours
 {
-    private const STAFF = ['proprietor', 'principal', 'bursar', 'finance_manager', 'accountant', 'cashier', 'admin_officer', 'class_teacher', 'subject_teacher', 'storekeeper'];
+    private const STAFF = ['proprietor', 'principal', 'bursar', 'finance_manager', 'accountant', 'cashier', 'admin_officer', 'class_teacher', 'subject_teacher', 'storekeeper', 'bus_crew'];
 
     public const DEFAULTS = [
         'proprietor-dashboard' => [

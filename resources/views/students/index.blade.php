@@ -1,6 +1,7 @@
 <x-page title="Students">
     <x-slot name="actions">
         @can('imports.run')<x-button-link variant="secondary" :href="route('imports.create', 'students')">Import</x-button-link>@endcan
+        @can('students.manage')<x-button-link variant="secondary" :href="route('students.photos')">Photos</x-button-link>@endcan
         @can('students.manage')<x-button-link :href="route('students.create')">Admit student</x-button-link>@endcan
     </x-slot>
 

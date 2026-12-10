@@ -1,27 +1,8 @@
 @php
-    $isPlatform = app(\App\Support\Tenancy\CurrentSchool::class)->isPlatform();
-    $links = $isPlatform
-        ? [['Schools', route('admin.schools.index'), 'admin.schools.*'], ['Support', route('admin.support.index'), 'admin.support.*'], ['Visits', route('admin.visits.index'), 'admin.visits.*'], ['Billing', route('admin.billing.index'), 'admin.billing.*'], ['Tours', route('admin.tours.index'), 'admin.tours.*'], ['Health', route('admin.health.index'), 'admin.health.*']]
-        : array_values(array_filter([
-            ['Dashboard', route('dashboard'), 'dashboard'],
-            Auth::user()->can('students.view') ? ['Students', route('students.index'), 'students.*'] : null,
-            Auth::user()->can('guardians.view') ? ['Parents', route('guardians.index'), 'guardians.*'] : null,
-            Auth::user()->can('staff.view') ? ['Staff', route('staff.index'), 'staff.*'] : null,
-            Auth::user()->canAny(['attendance.take', 'attendance.manage']) && $currentSchool?->hasModule('attendance') ? ['Attendance', route('attendance.index'), 'attendance.*'] : null,
-            Auth::user()->canAny(['results.enter', 'results.review']) ? ['Results', route('results.home'), 'results.*'] : null,
-            Auth::user()->can('fees.view') ? ['Fees', route('fees.invoices'), 'fees.*'] : null,
-            Auth::user()->canAny(['inventory.view', 'store.pickup']) && $currentSchool?->hasModule('inventory') ? ['Store', Auth::user()->can('inventory.view') ? route('inventory.index') : route('store.pickup'), ['inventory.*', 'store.*']] : null,
-            Auth::user()->can('messages.view') && $currentSchool?->hasModule('communication') ? ['Messages', route('messages.index'), 'messages.*'] : null,
-        ]));
-    // Less frequent pages live in the user menu so the top bar fits.
-    $menuLinks = $isPlatform ? [] : array_values(array_filter([
-        Auth::user()->can('setup.manage') ? ['School setup', route('setup.index')] : null,
-        Auth::user()->can('assistant.inbox') && $currentSchool?->hasModule('ai_assistant') ? ['Parent inbox (AI assistant)', route('assistant.inbox')] : null,
-        Auth::user()->can('users.view') ? ['Users', route('users.index')] : null,
-        Auth::user()->can('audit.view') ? ['Audit log', route('audit.index')] : null,
-        Auth::user()->can('school.settings') ? ['Billing', route('billing.index')] : null,
-    ]));
-    $homeUrl = $links[0][1];
+    // Top-bar layout. The less-used pages live in the user menu so the bar fits.
+    $links = array_slice($nav['main'], 0, 7);
+    $menuLinks = array_merge(array_slice($nav['main'], 7), $nav['more']);
+    $homeUrl = $links[0][1] ?? url('/');
 @endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
@@ -31,14 +12,14 @@
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
                     <a href="{{ $homeUrl }}" class="flex items-center gap-2">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" style="color: var(--brand, #1f2937)" />
+                        @include('layouts._school-mark', ['size' => 'h-9 w-9', 'onDark' => false])
                         <span class="hidden md:inline font-semibold text-gray-800">{{ $isPlatform ? 'FigureEdu admin' : $currentSchool?->name }}</span>
                     </a>
                 </div>
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-4 xl:space-x-6 sm:-my-px sm:ms-6 sm:flex" data-tour="main-nav">
-                    @foreach ($links as [$label, $url, $pattern])
+                    @foreach ($links as [$label, $url, $pattern, $icon])
                         <x-nav-link :href="$url" :active="request()->routeIs($pattern)">{{ $label }}</x-nav-link>
                     @endforeach
                 </div>
@@ -67,7 +48,7 @@
                             <x-dropdown-link :href="route('profile.edit')">
                                 {{ __('Profile') }}
                             </x-dropdown-link>
-                            @foreach ($menuLinks as [$label, $url])
+                            @foreach ($menuLinks as [$label, $url, $p, $i])
                                 <x-dropdown-link :href="$url">{{ $label }}</x-dropdown-link>
                             @endforeach
                         @endunless
@@ -101,7 +82,7 @@
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            @foreach ($links as [$label, $url, $pattern])
+            @foreach ($links as [$label, $url, $pattern, $icon])
                 <x-responsive-nav-link :href="$url" :active="request()->routeIs($pattern)">{{ $label }}</x-responsive-nav-link>
             @endforeach
         </div>
@@ -118,7 +99,7 @@
                     <x-responsive-nav-link :href="route('profile.edit')">
                         {{ __('Profile') }}
                     </x-responsive-nav-link>
-                    @foreach ($menuLinks as [$label, $url])
+                    @foreach ($menuLinks as [$label, $url, $p, $i])
                         <x-responsive-nav-link :href="$url">{{ $label }}</x-responsive-nav-link>
                     @endforeach
                 @endunless

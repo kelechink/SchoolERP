@@ -3,7 +3,7 @@
     <x-slot name="header">
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Schools</h2>
-            <a href="{{ route('admin.schools.create') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 rounded-md text-xs font-semibold text-white uppercase tracking-widest hover:bg-gray-700">New school</a>
+            <a href="{{ route('admin.schools.create') }}" class="inline-flex items-center px-4 py-2 bg-indigo-700 rounded-md text-xs font-semibold text-white uppercase tracking-widest hover:bg-indigo-800">New school</a>
         </div>
     </x-slot>
 

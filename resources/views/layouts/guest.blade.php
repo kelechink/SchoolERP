@@ -7,7 +7,7 @@
 
         <title>{{ isset($title) ? $title.' · ' : '' }}{{ $currentSchool?->name ?? config('app.name') }}</title>
         @if ($currentSchool)
-            <style>:root { --brand: {{ $currentSchool->primary_colour }}; --brand-accent: {{ $currentSchool->secondary_colour }}; }</style>
+            <style>{!! \App\Support\Brand::css($currentSchool->primary_colour, $currentSchool->secondary_colour) !!}</style>
         @endif
 
         <!-- Scripts -->

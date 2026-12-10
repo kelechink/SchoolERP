@@ -12,7 +12,7 @@
                 <tbody class="divide-y">@foreach ($subjects as $s)<tr><td class="p-2">{{ $s->subject->name }}</td><td class="p-2 text-center">{{ number_format($s->total, 1) }}</td><td class="p-2 text-center">{{ $s->grade }}</td></tr>@endforeach</tbody>
             </table>
         </section>
-        <a href="{{ route('portal.report-card', [$student, $term]) }}" class="block text-center rounded-md bg-gray-800 text-white py-3 font-semibold">Download report card (PDF)</a>
+        <a href="{{ route('portal.report-card', [$student, $term]) }}" class="block text-center rounded-md bg-indigo-700 text-white py-3 font-semibold">Download report card (PDF)</a>
     @else
         <p class="rounded-md bg-amber-50 p-3 text-sm text-amber-800">The full report card is available once fees are cleared. Please contact the bursary.</p>
     @endif

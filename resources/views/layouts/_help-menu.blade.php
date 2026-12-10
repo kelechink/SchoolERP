@@ -2,7 +2,7 @@
 <div class="relative" x-data="{ open: false }" @keydown.escape="open = false" data-tour="help-menu">
     <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Help"
         class="{{ ($light ?? false) ? 'border border-white/60 text-white' : 'border border-gray-300 text-gray-600 hover:text-gray-900' }} inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold">?</button>
-    <div x-show="open" x-cloak @click.outside="open = false" class="absolute right-0 z-50 mt-2 w-64 rounded-md bg-white py-2 text-sm text-gray-800 shadow-lg ring-1 ring-black/5">
+    <div x-show="open" x-cloak @click.outside="open = false" class="absolute {{ ($up ?? false) ? 'bottom-full mb-2 right-0' : 'right-0 mt-2' }} z-50 w-64 rounded-md bg-white py-2 text-sm text-gray-800 shadow-lg ring-1 ring-black/5">
         <p class="px-4 pb-1 text-xs font-semibold uppercase text-gray-500">Tours</p>
         @forelse ($tourList as $t)
             @php($href = $t->route && Route::has($t->route) && ! Str::contains(Route::getRoutes()->getByName($t->route)->uri(), '{') ? route($t->route, ['tour' => $t->key]) : null)
