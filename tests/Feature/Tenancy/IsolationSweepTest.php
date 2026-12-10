@@ -5,6 +5,11 @@ namespace Tests\Feature\Tenancy;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\Assignment;
+use App\Models\Bus;
+use App\Models\BusAssignment;
+use App\Models\BusRoute;
+use App\Models\BusStop;
+use App\Models\BusTrip;
 use App\Models\ClassArm;
 use App\Models\ClassBookList;
 use App\Models\Concerns\BelongsToSchool;
@@ -36,10 +41,10 @@ use App\Models\SiteVisit;
 use App\Models\Staff;
 use App\Models\StockCount;
 use App\Models\StockDelivery;
-use App\Models\Supplier;
 use App\Models\StoreOrder;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\Supplier;
 use App\Models\SupportMessage;
 use App\Models\SupportTicket;
 use App\Models\TeacherAssignment;
@@ -103,6 +108,11 @@ class IsolationSweepTest extends TestCase
             'itemVariant' => fn () => ItemVariant::first(),
             'stockDelivery' => fn () => StockDelivery::first(),
             'supplier' => fn () => Supplier::first(),
+            'busRoute' => fn () => BusRoute::first(),
+            'busStop' => fn () => BusStop::first(),
+            'busAssignment' => fn () => (string) BusAssignment::first()?->id,
+            'bus' => fn () => Bus::first(),
+            'busTrip' => fn () => BusTrip::first(),
             'stockCount' => fn () => StockCount::first(),
             'inventoryRequest' => fn () => InventoryRequest::first(),
             'bookList' => fn () => (string) ClassBookList::first()?->id,
@@ -163,6 +173,12 @@ class IsolationSweepTest extends TestCase
             $order = StoreOrder::create(['number' => 'ORD/B/1', 'status' => 'paid', 'payment_method' => 'cash', 'total_kobo' => 100, 'pickup_code' => 'BBBBBBBB', 'paid_at' => now()]);
             InventoryRequest::create(['kind' => 'price', 'item_variant_id' => $variant->id, 'store_order_id' => $order->id, 'payload' => [], 'requested_by' => $keeper->id]);
             ReportBatch::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'status' => 'done', 'path' => 'x.pdf', 'count' => 1]);
+            // Milestone 9: a route, stop, rider, bus and trip.
+            $busRoute = BusRoute::create(['name' => 'B route']);
+            $busStop = $busRoute->stops()->create(['name' => 'B stop', 'latitude' => 9, 'longitude' => 7]);
+            BusAssignment::create(['student_id' => $student->id, 'bus_route_id' => $busRoute->id, 'bus_stop_id' => $busStop->id]);
+            $bus = Bus::create(['name' => 'B bus', 'bus_route_id' => $busRoute->id]);
+            BusTrip::create(['bus_id' => $bus->id, 'bus_route_id' => $busRoute->id, 'kind' => 'morning', 'status' => 'running', 'started_by' => $keeper->id, 'started_at' => now()]);
             $arm = ClassArm::first();
             $arm->update(['class_teacher_id' => $teacher->id]);
             TeacherAssignment::create(['staff_id' => $teacher->id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'class_arm_id' => $arm->id]);
@@ -210,6 +226,8 @@ class IsolationSweepTest extends TestCase
         // Every module on, so a module gate cannot hide a missing school check.
         $schoolA = $this->createSchool(['plan' => 'complete']);
         $schoolB = $this->createSchool(['plan' => 'complete']);
+        // Add-ons too.
+        $schoolA->modules()->updateOrCreate(['module' => 'bus_tracking'], ['enabled' => true]);
         $this->populate($schoolB);
         $proprietorA = $this->schoolUser($schoolA, 'proprietor');
 

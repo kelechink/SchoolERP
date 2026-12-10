@@ -27,6 +27,12 @@
         </a>
     @endif
 
+    @if ($currentSchool->hasModule('bus_tracking') && \App\Models\BusAssignment::whereIn('student_id', $children->pluck('id'))->exists())
+        <a href="{{ route('portal.bus') }}" class="block bg-white rounded-lg shadow-sm p-4 hover:ring-2 ring-indigo-200">
+            <span class="font-medium">School bus</span><span class="block text-sm text-gray-600">See where the bus is during the trip, and when your child boarded and was dropped off.</span>
+        </a>
+    @endif
+
     @if ($messages->isNotEmpty())
         <section class="bg-white rounded-lg shadow-sm p-4" data-tour="school-messages">
             <h2 class="font-medium mb-2">Recent messages from the school</h2>

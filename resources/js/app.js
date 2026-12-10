@@ -13,3 +13,6 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 if (window.FigureToursData) {
     import('./tours').then((m) => m.boot());
 }
+
+// Bus maps (Leaflet) load only on the pages that show one.
+window.loadBusMap = () => import('./bus-map').then((m) => m.default);

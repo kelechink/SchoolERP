@@ -21,3 +21,5 @@ Schedule::command('figureedu:assistant-morning')->dailyAt('06:45')->timezone('Af
 
 // Milestone 8: release stock held for store orders that were not paid in time.
 Schedule::command('figureedu:store-holds')->hourly()->withoutOverlapping();
+Schedule::command('figureedu:bus-stale')->everyMinute()->withoutOverlapping();
+Schedule::command('figureedu:bus-prune')->dailyAt('02:30');

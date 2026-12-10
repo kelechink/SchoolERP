@@ -38,6 +38,8 @@ class DashboardController extends Controller
                 $school->hasModule('staff_attendance') && ($staff || $user->can('leave.approve')) ? ['Leave', route('leave.index'), 'Apply for leave or decide requests'] : null,
                 $school->hasModule('staff_attendance') && $user->can('staff_attendance.manage') ? ['Staff attendance', route('staff-attendance.sheet'), 'Who is in today'] : null,
                 $school->hasModule('inventory') && $user->canAny(['inventory.view', 'store.pickup']) ? ['Store and inventory', $user->can('inventory.view') ? route('inventory.index') : route('store.pickup'), 'Stock, store orders and pickups'] : null,
+                $school->hasModule('bus_tracking') && $user->can('transport.drive') ? ['My bus', route('bus.index'), 'Start a trip and mark children on and off'] : null,
+                $school->hasModule('bus_tracking') && $user->can('transport.manage') ? ['Transport', route('transport.index'), 'Buses on the road, routes and stops'] : null,
                 $user->can('departments.manage') || $user->can('staff.view') ? ['Departments', route('departments.index'), 'Teams and their heads'] : null,
                 $user->can('session.manage') ? ['Close the term', route('session.index'), 'Checklist, promotion and the next session'] : null,
                 $user->can('support.use') ? ['Figuraid support', route('support.index'), 'Ask for help, see replies and visits'] : null,

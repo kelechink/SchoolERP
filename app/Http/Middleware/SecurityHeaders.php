@@ -31,7 +31,7 @@ class SecurityHeaders
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
                 "style-src 'self' 'unsafe-inline'",
                 "font-src 'self'",
-                "img-src 'self' data: blob:",
+                "img-src 'self' data: blob: https://tile.openstreetmap.org",
                 "connect-src 'self'",
                 "frame-ancestors 'self'",
                 "form-action 'self'",

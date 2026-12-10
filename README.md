@@ -575,3 +575,62 @@ damaged shirt and a price change waiting for the bursar. Storekeeper login:
 `hassan.garba@demo.test`. The demo school is now on the Complete plan.
 
 **Tests**: `tests/Feature/Inventory`.
+
+### Suppliers (added after M8)
+
+`/inventory/suppliers` lists every vendor with what the school has bought from them, what it has paid and what it still owes, plus totals across all suppliers. Each supplier's page shows the items they supplied, every delivery (with its invoice file), the payments made after delivery and who recorded them, and lets the bursar pay an outstanding delivery from there.
+
+## Branding, menu position and student photos
+
+- **School colours.** The primary colour set in School setup → Branding now themes the whole app and the parent portal: menu, buttons, links and highlights. `App\Support\Brand` turns it into a shade scale. Tailwind's `indigo` palette reads those shades from CSS variables, so existing views follow the school's colour without changes. Pale colours (yellow, sky blue) are deepened so white text on them stays readable.
+- **Menu position.** The main menu sits down the left side by default. Each school can move it to the right side or across the top (Branding → "Where the main menu sits"). On phones the side menu opens from a menu button. The links live in `App\Support\NavLinks`, shared by every layout. The school's logo appears in the menu.
+- **Student photos** (`/students/photos`, needs `students.manage`). There are two ways to add them:
+  - Upload up to 200 files at once, each named by admission number. `GHS-2026-0001.jpg`, `GHS_2026_0001.jpg` and `ghs-2026-0001.jpg` all match `GHS/2026/0001`. Files that match nobody are listed back to you.
+  - On photo day, pick a class and tap each child's tile to take a photo with the phone camera. The photo is shrunk to 600 px in the browser before upload, and the old photo is deleted.
+
+## Milestone 9: Bus tracking (add-on)
+
+Bus tracking is an add-on module (`bus_tracking`), switched on per school in the back office. It costs ₦15,000 per active bus per term (`figureedu.billing.bus_per_term_kobo`). This is added to the school's FigureEdu invoice as an add-on line, and the founding discount does not apply to it.
+
+**Transport office** (`/transport`, `transport.manage`: proprietor, principal, admin officer):
+- **Live board:** buses on the road, refreshed every 15 seconds.
+- **Routes and stops:** tap the map to place a stop, and set morning and afternoon times.
+- **Children on routes:** pick a class, tick children and choose their stop. Each child rides morning, afternoon or both.
+- **Buses:** each with a driver, an escort and a route.
+- **Trip history:** each trip's path and who boarded and was dropped off where. History is kept for 30 days.
+
+**Crew screen** (`/bus`, role "Bus driver / escort" with `transport.drive`):
+- The driver or escort starts the morning or afternoon trip on their phone.
+- While the page is open it sends the bus's position every 15 seconds and keeps the screen awake.
+- They tick children "Boarded" and "Dropped off", or scan the QR code now printed on each student ID card (`FE-STU:{ulid}`). Marking twice does nothing.
+- Only the bus's named crew can run it. A bus with no crew named can be run by any bus crew member.
+- The crew screen needs a connection and https, as the PRD requires: a position is either live or not shown.
+
+**Parents** (`/parent/bus`) see their own child's bus on a map, and only while it is on a trip their child rides. They get WhatsApp or SMS messages:
+- when the child boards;
+- when the bus comes within 600 m of their stop. This is sent once per stop per trip. In the morning it goes to children still waiting there; in the afternoon, to children on board who get off there;
+- when the child is dropped off.
+
+These messages skip quiet hours (they are time-critical) but still respect STOP.
+
+**Silent buses:**
+- If a running trip sends no position for 5 minutes, parents and the office see "location unavailable", never the old position.
+- `figureedu:bus-stale` runs every minute. It texts transport staff once, and alerts again only after the bus reports and then goes quiet again.
+- `figureedu:bus-prune` runs daily and removes trips older than 30 days.
+
+**Maps:** Leaflet with OpenStreetMap tiles, loaded only on pages with a map. The CSP allows `https://tile.openstreetmap.org` for images.
+
+**Demo:** the demo school has bus tracking switched on, with:
+- two Abuja routes (Gwarinpa – Life Camp, Kubwa – Dutse) and two buses;
+- 40 riders and yesterday's morning trips;
+- bus crew logins `aliyu.shehu@demo.test` and `ibrahim.danladi@demo.test` (password `password123`).
+
+**Tests:** `tests/Feature/Transport/BusTrackingTest.php` covers:
+- the alerts at each step;
+- a child not on the route being refused;
+- a stale bus being hidden from parents and staff being told once;
+- parents seeing only their own child's bus;
+- only the bus's crew running it;
+- route setup;
+- the add-on charge and the module switch;
+- pruning.

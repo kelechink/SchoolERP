@@ -18,6 +18,7 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
-        "driver.js": "^1.14.0"
+        "driver.js": "^1.14.0",
+        "leaflet": "1.9"
     }
 }

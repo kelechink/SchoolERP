@@ -1,7 +1,7 @@
 @php($m = fn ($k) => \App\Support\Money::format($k))
 <x-page title="Pickup desk" width="max-w-3xl">
     @include('inventory._nav')
-    <div x-data="pickupDesk(@js(['orders' => $orders, 'syncUrl' => route('store.pickup.sync')]))" x-init="init()" class="space-y-4">
+    <div x-data="pickupDesk(@js(['orders' => $orders, 'syncUrl' => route('store.pickup.sync')]))" class="space-y-4">
         <p class="text-sm text-gray-600">{{ count($orders) }} order(s) downloaded {{ $downloadedAt->timezone(config('figureedu.timezone'))->format('g:ia') }}. This page works with no signal once it has been opened: hand-overs are kept on this phone and sent when you reconnect.</p>
         <p x-show="pending > 0" class="rounded-md bg-amber-50 p-3 text-sm text-amber-900" x-text="'Offline: ' + pending + ' hand-over(s) waiting to send'"></p>
         <p x-show="message" class="rounded-md bg-green-50 p-3 text-sm text-green-800" x-text="message" role="status"></p>

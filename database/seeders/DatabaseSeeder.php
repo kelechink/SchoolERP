@@ -133,5 +133,9 @@ class DatabaseSeeder extends Seeder
         $this->goLiveDemo($school, $current);
         $this->assistantDemo($school, $current);
         $current->run($school, fn () => $this->call(StoreDemoSeeder::class));
+        // Bus tracking is an add-on; the demo school has it.
+        $school->modules()->updateOrCreate(['module' => 'bus_tracking'], ['enabled' => true]);
+        $school->unsetRelation('modules');
+        $current->run($school, fn () => $this->call(TransportDemoSeeder::class));
     }
 }

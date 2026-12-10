@@ -16,7 +16,7 @@
             'locked' => $locked,
             'canEdit' => ! $locked || $canOverride,
             'max' => $components->pluck('max_score', 'id'),
-        ]))" x-init="init()" class="space-y-3">
+        ]))" class="space-y-3">
         <div class="flex flex-wrap items-center gap-3 text-sm">
             <span data-tour="sync-badge" x-show="pending > 0" class="text-amber-700" x-text="pending + ' change(s) waiting to sync'"></span>
             <span x-show="!online" class="text-red-700">Offline: changes are kept on this device and sent when you reconnect.</span>

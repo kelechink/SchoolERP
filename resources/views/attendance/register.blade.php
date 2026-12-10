@@ -5,7 +5,7 @@
     </form>
 
     <form method="POST" action="{{ route('attendance.store', $arm) }}"
-        x-data="register(@js(['arm' => $arm->ulid, 'date' => $date->toDateString(), 'syncUrl' => route('attendance.sync')]))" x-init="init()" @submit.prevent="submit($el)">
+        x-data="register(@js(['arm' => $arm->ulid, 'date' => $date->toDateString(), 'syncUrl' => route('attendance.sync')]))" @submit.prevent="submit($el)">
         @csrf
         <input type="hidden" name="date" value="{{ $date->toDateString() }}">
         <div class="flex flex-wrap items-center gap-3 text-sm mb-3">

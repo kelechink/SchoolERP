@@ -185,10 +185,12 @@ class DemoSchoolSeeder extends Seeder
             Department::where('name', $name)->update(['head_staff_id' => $head?->id]);
         }
 
-        // Non-teaching staff without logins.
-        foreach ([['Mr.', 'Aliyu', 'Shehu', 'Driver', 'Transport'], ['Mr.', 'Peter', 'Okoro', 'Security', 'Facilities'],
+        // Non-teaching staff. The storekeeper and the bus crew have logins.
+        $loginRoles = ['Storekeeper' => ['storekeeper'], 'Driver' => ['bus_crew'], 'Bus escort' => ['bus_crew']];
+        foreach ([['Mr.', 'Aliyu', 'Shehu', 'Driver', 'Transport'], ['Mr.', 'Ibrahim', 'Danladi', 'Driver', 'Transport'],
+            ['Mrs.', 'Comfort', 'Adah', 'Bus escort', 'Transport'], ['Mr.', 'Peter', 'Okoro', 'Security', 'Facilities'],
             ['Mrs.', 'Rose', 'Eze', 'Cleaner', 'Facilities'], ['Mr.', 'Hassan', 'Garba', 'Storekeeper', 'Store']] as [$t, $f, $l, $j, $d]) {
-            $make($t, $f, $l, $j, $d, $j === 'Storekeeper' ? ['storekeeper'] : []);
+            $make($t, $f, $l, $j, $d, $loginRoles[$j] ?? []);
         }
 
         return $teachers;

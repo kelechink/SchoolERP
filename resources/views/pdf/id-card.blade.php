@@ -13,6 +13,7 @@
     .photo img { width: 52pt; height: 62pt; }
     .label { color: #666; font-size: 6pt; text-transform: uppercase; }
     .value { font-size: 8pt; font-weight: bold; margin-bottom: 3pt; }
+    .qr { position: absolute; right: 7pt; bottom: 10pt; width: 46pt; height: 46pt; }
     .foot { position: absolute; bottom: 0; left: 0; right: 0; background: {{ $school->secondary_colour }}; height: 6pt; }
 </style>
 </head>
@@ -28,6 +29,8 @@
         <div class="label">Admission no.</div><div class="value">{{ $student->admission_no }}</div>
         <div class="label">Class</div><div class="value">{{ $student->currentEnrollment?->classArm->label() ?? '—' }}</div>
     </div>
+    {{-- Scanned by the bus crew (and anywhere else a quick lookup helps). --}}
+    <img class="qr" src="{{ \App\Support\Qr::dataUri('FE-STU:'.$student->ulid, 140) }}" alt="">
     <div class="foot"></div>
 </body>
 </html>

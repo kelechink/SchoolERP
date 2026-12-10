@@ -28,6 +28,7 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentPhotoController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TourController;
+use App\Http\Controllers\Transport;
 use App\Http\Controllers\UserController;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Route;
@@ -283,6 +284,12 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         });
     });
 
+    // Milestone 9: where is my child's bus
+    Route::middleware(['module:parent_portal', 'module:bus_tracking', 'can:portal.view'])->prefix('parent/bus')->name('portal.bus')->group(function () {
+        Route::get('/', [Portal\BusController::class, 'index']);
+        Route::get('/status', [Portal\BusController::class, 'status'])->middleware('throttle:30,1')->name('.status');
+    });
+
     // Milestone 8: the school store in the parent portal
     Route::middleware(['module:parent_portal', 'module:inventory', 'can:portal.view'])->prefix('parent/store')->name('portal.store')->group(function () {
         Route::get('/', [Portal\StoreController::class, 'index']);
@@ -349,6 +356,34 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::get('/counter', [Inventory\OrderController::class, 'counter'])->name('counter');
             Route::post('/counter', [Inventory\OrderController::class, 'counterSale'])->name('counter.store');
         });
+    });
+
+    // Milestone 9: bus tracking (an add-on module)
+    Route::middleware(['module:bus_tracking', 'can:transport.manage'])->prefix('transport')->name('transport.')->group(function () {
+        Route::get('/', [Transport\ManageController::class, 'index'])->name('index');
+        Route::get('/live', [Transport\ManageController::class, 'live'])->name('live');
+        Route::get('/routes', [Transport\ManageController::class, 'routes'])->name('routes');
+        Route::post('/routes', [Transport\ManageController::class, 'storeRoute'])->name('routes.store');
+        Route::get('/routes/{busRoute}', [Transport\ManageController::class, 'showRoute'])->name('routes.show');
+        Route::put('/routes/{busRoute}', [Transport\ManageController::class, 'updateRoute'])->name('routes.update');
+        Route::post('/routes/{busRoute}/stops', [Transport\ManageController::class, 'storeStop'])->name('stops.store');
+        Route::post('/routes/{busRoute}/assign', [Transport\ManageController::class, 'assign'])->name('routes.assign');
+        Route::put('/stops/{busStop}', [Transport\ManageController::class, 'updateStop'])->name('stops.update');
+        Route::delete('/stops/{busStop}', [Transport\ManageController::class, 'destroyStop'])->name('stops.destroy');
+        Route::delete('/assignments/{busAssignment}', [Transport\ManageController::class, 'unassign'])->whereNumber('busAssignment')->name('assignments.destroy');
+        Route::get('/buses', [Transport\ManageController::class, 'buses'])->name('buses');
+        Route::post('/buses', [Transport\ManageController::class, 'storeBus'])->name('buses.store');
+        Route::put('/buses/{bus}', [Transport\ManageController::class, 'updateBus'])->name('buses.update');
+        Route::get('/trips', [Transport\ManageController::class, 'trips'])->name('trips');
+        Route::get('/trips/{busTrip}', [Transport\ManageController::class, 'showTrip'])->name('trips.show');
+    });
+    Route::middleware(['module:bus_tracking', 'can:transport.drive'])->prefix('bus')->name('bus.')->group(function () {
+        Route::get('/', [Transport\CrewController::class, 'index'])->name('index');
+        Route::post('/start', [Transport\CrewController::class, 'start'])->name('start');
+        Route::get('/trips/{busTrip}', [Transport\CrewController::class, 'trip'])->name('trip');
+        Route::post('/trips/{busTrip}/location', [Transport\CrewController::class, 'location'])->middleware('throttle:30,1')->name('location');
+        Route::post('/trips/{busTrip}/mark', [Transport\CrewController::class, 'mark'])->middleware('throttle:120,1')->name('mark');
+        Route::post('/trips/{busTrip}/end', [Transport\CrewController::class, 'end'])->name('end');
     });
 
     // Milestone 5: attendance
