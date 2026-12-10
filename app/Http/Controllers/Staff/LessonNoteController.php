@@ -5,13 +5,18 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\LessonNote;
 use App\Models\SchemeOfWork;
+use App\Models\SchoolClass;
 use App\Models\Staff;
+use App\Models\Subject;
 use App\Models\Term;
+use App\Services\Teaching\LessonNoteDrafter;
 use App\Services\Teaching\LessonPlanning;
+use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
+use RuntimeException;
 
 /**
  * Weekly lesson notes: teachers submit one per class, subject and week; the
@@ -46,6 +51,7 @@ class LessonNoteController extends Controller
 
         return view('lesson-notes.index', [
             'me' => $me, 'pairs' => $pairs, 'notes' => $notes, 'reviewer' => $reviewer, 'plan' => $plan,
+            'canDraft' => app(CurrentSchool::class)->get()->hasModule('ai_insights'),
             'term' => $term, 'thisWeek' => $term ? $this->planning->weekOf($term, now()) : null,
             'termStart' => $term?->starts_on?->startOfWeek()->toDateString(),
         ]);
@@ -73,6 +79,35 @@ class LessonNoteController extends Controller
         ]);
 
         return back()->with('status', 'Lesson note submitted for review.');
+    }
+
+    /**
+     * "Draft with AI": the form comes back with a lesson plan written for the
+     * class, subject and topic chosen. The teacher edits it, then submits.
+     */
+    public function draft(Request $request, LessonNoteDrafter $drafter): RedirectResponse
+    {
+        $me = Staff::where('user_id', $request->user()->id)->firstOrFail();
+        $data = $request->validate([
+            'pair' => ['required', 'string'],
+            'week_starting' => ['required', 'date'],
+            'topic' => ['required', 'string', 'max:200'],
+            'objectives' => ['nullable', 'string', 'max:2000'],
+        ], ['topic.required' => 'Type the topic first, then press Draft with AI.']);
+        abort_unless($this->planning->pairs($me)->has($data['pair']), 403);
+        [$classId, $subjectId] = array_map('intval', explode('|', $data['pair']));
+        $term = Term::current();
+        $week = $term ? $this->planning->weekOf($term, Carbon::parse($data['week_starting'])) : null;
+
+        try {
+            $content = $drafter->draft(SchoolClass::findOrFail($classId), Subject::findOrFail($subjectId), $data['topic'], $data['objectives'] ?? null, $week);
+        } catch (RuntimeException $e) {
+            return back()->withInput()->withErrors(['content' => $e->getMessage()]);
+        }
+        activity()->causedBy($request->user())->event('ai_lesson_draft')->withProperties(['pair' => $data['pair'], 'topic' => $data['topic']])->log('AI lesson note draft');
+
+        return back()->withInput($data + ['content' => $content])
+            ->with('status', 'Draft ready below. Read it, change what you need for your class, then press Submit.');
     }
 
     public function show(Request $request, LessonNote $note): View

@@ -590,6 +590,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::post('/leave/{leave}/cancel', [StaffArea\LeaveController::class, 'cancel'])->name('leave.cancel');
         Route::get('/lesson-notes', [StaffArea\LessonNoteController::class, 'index'])->name('lesson-notes.index');
         Route::post('/lesson-notes', [StaffArea\LessonNoteController::class, 'store'])->middleware('can:lesson_notes.submit')->name('lesson-notes.store');
+        Route::post('/lesson-notes/draft', [StaffArea\LessonNoteController::class, 'draft'])->middleware(['can:lesson_notes.submit', 'module:ai_insights', 'throttle:10,1'])->name('lesson-notes.draft');
         Route::get('/lesson-notes/{note}', [StaffArea\LessonNoteController::class, 'show'])->name('lesson-notes.show');
         Route::put('/lesson-notes/{note}', [StaffArea\LessonNoteController::class, 'update'])->name('lesson-notes.update');
         Route::post('/lesson-notes/{note}/review', [StaffArea\LessonNoteController::class, 'review'])->name('lesson-notes.review');

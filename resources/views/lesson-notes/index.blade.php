@@ -3,7 +3,7 @@
     @if ($pairs->isNotEmpty())
         <x-card title="Submit a lesson note" subtitle="The topic and objectives come from your approved scheme of work for that week; change them if the class is ahead or behind.">
             <form method="POST" action="{{ route('lesson-notes.store') }}" class="space-y-3"
-                x-data="noteForm(@js($plan), @js($termStart), @js($pairs->keys()->first()), @js(now()->startOfWeek()->toDateString()))" x-init="fill()">
+                x-data="noteForm(@js($plan), @js($termStart), @js(old('pair', $pairs->keys()->first())), @js(old('week_starting', now()->startOfWeek()->toDateString())), @js(old('topic', '')), @js(old('objectives', '')))" x-init="fill()">
                 @csrf
                 <div class="grid sm:grid-cols-2 gap-3">
                     <x-select name="pair" label="Class and subject" :options="$pairs->all()" x-model="pair" x-on:change="fill()" />
@@ -12,16 +12,22 @@
                 <p class="text-sm" :class="planned ? 'text-green-700' : 'text-gray-500'" x-text="planned ? 'Week ' + weekNo + ' of your scheme: ' + planned.topic : (weekNo ? 'Week ' + weekNo + ': no approved scheme of work for this class yet.' : '')"></p>
                 <x-field name="topic" label="Topic" x-model="topic" required />
                 <x-field name="objectives" label="Objectives" type="textarea" x-model="objectives" />
-                <x-field name="content" label="Lesson plan" type="textarea" required />
-                <x-primary-button>Submit</x-primary-button>
+                <x-field name="content" label="Lesson plan" type="textarea" rows="14" required />
+                <div class="flex flex-wrap items-center gap-3">
+                    <x-primary-button>Submit</x-primary-button>
+                    @if ($canDraft)
+                        <x-secondary-button type="submit" formaction="{{ route('lesson-notes.draft') }}" formnovalidate>Draft with AI</x-secondary-button>
+                        <span class="text-xs text-gray-500">Writes a first draft for the topic above on the NERDC curriculum. It replaces what is in the lesson plan box.</span>
+                    @endif
+                </div>
             </form>
         </x-card>
     @endif
     @push('scripts')
     <script nonce="{{ Vite::cspNonce() }}">
-        function noteForm(plan, termStart, pair, week) {
+        function noteForm(plan, termStart, pair, week, topic, objectives) {
             return {
-                plan, pair, week, topic: '', objectives: '', planned: null, weekNo: null,
+                plan, pair, week, topic, objectives, planned: null, weekNo: null,
                 fill() {
                     this.weekNo = termStart && this.week ? Math.floor((new Date(this.week) - new Date(termStart)) / 6048e5) + 1 : null;
                     const p = (this.plan[this.pair] || {})[this.weekNo] || null;
