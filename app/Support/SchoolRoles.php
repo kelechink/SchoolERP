@@ -31,7 +31,7 @@ class SchoolRoles
             return [];
         }
 
-        return self::$custom[$school] ??= DB::table('roles')->where(['school_id' => $school, 'is_custom' => true])->orderBy('label')->pluck('label', 'name')->all();
+        return self::$custom[spl_object_id(app()).':'.$school] ??= DB::table('roles')->where(['school_id' => $school, 'is_custom' => true])->orderBy('label')->pluck('label', 'name')->all();
     }
 
     public static function forget(): void
