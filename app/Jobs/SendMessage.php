@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\AiAssistant;
 use App\Models\Message;
 use App\Models\School;
+use App\Models\WhatsAppAccount;
 use App\Services\Messaging\Channels\MessageChannel;
 use App\Services\Messaging\Channels\WhatsAppCloudChannel;
 use App\Support\Tenancy\CurrentSchool;
@@ -48,15 +49,22 @@ class SendMessage implements ShouldQueue
             }
 
             $order = $message->channel === 'sms' ? ['sms', 'whatsapp'] : ['whatsapp', 'sms'];
+            $own = WhatsAppAccount::live();
             $errors = [];
             foreach ($order as $channel) {
                 try {
                     $sender = self::channel($channel);
-                    if ($assistant && $sender instanceof WhatsAppCloudChannel) {
-                        $sender = $sender->withOptions(session: true, phoneNumberId: $assistant->whatsapp_phone_number_id);
+                    if ($sender instanceof WhatsAppCloudChannel) {
+                        if ($assistant) {
+                            $sender = $sender->withOptions(session: true, phoneNumberId: $own ? null : $assistant->whatsapp_phone_number_id);
+                        }
+                        if ($own) {
+                            $sender = $sender->withAccount($own);
+                        }
                     }
                     $id = $sender->send($message->to, $message->body);
-                    $message->update(['status' => 'sent', 'channel' => $channel, 'provider_id' => $id, 'sent_at' => now(), 'error' => null]);
+                    $message->update(['status' => 'sent', 'channel' => $channel, 'sender' => $channel === 'whatsapp' ? ($own ? 'own' : 'shared') : null,
+                        'provider_id' => $id, 'sent_at' => now(), 'error' => null]);
 
                     return;
                 } catch (\Throwable $e) {

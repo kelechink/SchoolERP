@@ -34,6 +34,7 @@ use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\Transport;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WhatsAppController;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Route;
 
@@ -136,6 +137,8 @@ Route::middleware(['tenant', 'module:cbt', 'throttle:240,1,cbt'])->prefix('cbt')
 // Milestone 7: WhatsApp Cloud API webhook (platform-wide; the school is found from the number).
 Route::get('/webhooks/whatsapp', [Assistant\WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1')->name('webhooks.whatsapp.verify');
 Route::post('/webhooks/whatsapp', [Assistant\WhatsAppWebhookController::class, 'receive'])->middleware('throttle:600,1')->name('webhooks.whatsapp');
+Route::get('/webhooks/whatsapp/s/{key}', [Assistant\WhatsAppWebhookController::class, 'verifySchool'])->middleware('throttle:30,1')->name('webhooks.whatsapp.school.verify');
+Route::post('/webhooks/whatsapp/s/{key}', [Assistant\WhatsAppWebhookController::class, 'receiveSchool'])->middleware('throttle:600,1')->name('webhooks.whatsapp.school');
 
 // Milestone 5: parent sign-in by phone code (school host, guests only).
 Route::middleware(['tenant', 'guest', 'module:parent_portal'])->prefix('parent')->name('portal.')->group(function () {
@@ -463,6 +466,16 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::put('/templates/{key}', [MessageController::class, 'updateTemplate'])->name('templates.update');
             Route::delete('/opt-outs/{optOut}', [MessageController::class, 'removeOptOut'])->name('optouts.destroy');
         });
+    });
+
+    // The school's own WhatsApp Business number
+    Route::middleware(['module:communication', 'can:school.settings'])->prefix('messages/whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', [WhatsAppController::class, 'show'])->name('show');
+        Route::put('/', [WhatsAppController::class, 'save'])->middleware('throttle:10,1')->name('save');
+        Route::post('/check', [WhatsAppController::class, 'check'])->middleware('throttle:10,1')->name('check');
+        Route::post('/test', [WhatsAppController::class, 'test'])->middleware('throttle:5,1')->name('test');
+        Route::post('/toggle', [WhatsAppController::class, 'toggle'])->name('toggle');
+        Route::delete('/', [WhatsAppController::class, 'destroy'])->name('destroy');
     });
 
     // Milestone 5: assignments

@@ -46,5 +46,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Never put API secrets back into the session on a validation error.
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'access_token', 'app_secret']);
     })->create();

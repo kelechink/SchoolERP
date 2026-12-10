@@ -893,3 +893,28 @@ Staff with `chat.manage` can remove any message. A sender can remove their own.
 Demo: as principal@demo.test, open **Parent chat**. School-wide news, the JSS 1 class channel and four family threads are seeded.
 
 Tests: `tests/Feature/Engagement/ParentChatTest.php`.
+
+## WhatsApp for each school (multi-tenant)
+
+Every school sends WhatsApp messages in one of two ways.
+
+1. **The shared FigureEdu number (default).** This is the platform's own WhatsApp Business number, set in `.env` (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`).
+   - There is nothing for the school to set up, and each message carries the school's name.
+   - Meta bills FigureEdu, so plans include an allowance.
+   - Replies arrive at `/webhooks/whatsapp`. The school is found from the number the parent wrote to. On the shared number it is found from the parent's phone, when that phone belongs to exactly one school.
+2. **The school's own WhatsApp Business number.** Set it up under **Messages → WhatsApp number**. You need the `school.settings` permission (proprietor).
+   - The school pastes its phone number ID, its WhatsApp Business account ID, a permanent System User token, an approved Utility template with one `{{1}}` variable, and optionally its Meta app secret.
+   - FigureEdu checks the number and token with Meta, and checks that the template is **APPROVED**. Only then does it switch over (status *Connected*).
+   - From then on every WhatsApp message, including assistant replies, goes out from the school's number, with its token and template. Parents see the school's verified name, and Meta bills the school directly.
+   - The page shows a callback URL and verify token for the school's own Meta app: `/webhooks/whatsapp/s/{key}`. Posts to that URL must be signed with the school's app secret (the platform's, if the school didn't give one). Only that school's number is accepted on it.
+   - **Pause** falls back to the shared number without losing the settings. **Disconnect** deletes the token.
+   - **Send test** sends one message straight away.
+
+### Safety and visibility
+
+- Tokens and app secrets are encrypted in the database (`encrypted` cast), hidden from serialisation, masked on screen and never flashed back to forms.
+- A number can belong to only one school.
+- Each sent message records `sender` (`own` or `shared`). The page shows this month's counts: your number, the shared number and SMS fallback.
+- Platform admins see each school's WhatsApp status on the school page.
+
+Tests: `tests/Feature/Engagement/SchoolWhatsAppTest.php`.

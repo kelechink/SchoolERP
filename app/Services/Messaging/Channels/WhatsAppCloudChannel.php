@@ -2,6 +2,7 @@
 
 namespace App\Services\Messaging\Channels;
 
+use App\Models\WhatsAppAccount;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -13,14 +14,18 @@ use RuntimeException;
  * 24-hour window after the parent last wrote).
  *
  * Replies in a conversation the parent started (the assistant and staff
- * inbox) go as plain session text, from the school's own number when it has
- * one: see withOptions().
+ * inbox) go as plain session text: see withOptions(). A school that has
+ * connected its own WhatsApp Business number sends everything from it, with
+ * its own token and template: see withAccount().
  */
 class WhatsAppCloudChannel implements MessageChannel
 {
     private bool $session = false;
 
     private ?string $phoneNumberId = null;
+
+    /** A school's own number: its token, number and template replace the platform's. */
+    private ?array $account = null;
 
     /** A copy that sends plain session text and/or from another business number. */
     public function withOptions(bool $session = false, ?string $phoneNumberId = null): self
@@ -32,10 +37,24 @@ class WhatsAppCloudChannel implements MessageChannel
         return $copy;
     }
 
+    /** A copy that sends from a school's own WhatsApp Business number. */
+    public function withAccount(WhatsAppAccount $account): self
+    {
+        $copy = clone $this;
+        $copy->account = ['token' => $account->access_token, 'phone_number_id' => $account->phone_number_id,
+            'template' => $account->template, 'language' => $account->template_language ?: 'en'];
+
+        return $copy;
+    }
+
     public function send(string $to, string $body): string
     {
         $cfg = config('services.whatsapp');
-        $cfg['phone_number_id'] = $this->phoneNumberId ?: ($cfg['phone_number_id'] ?? null);
+        if ($this->account) {
+            $cfg = array_replace($cfg, $this->account);
+        } else {
+            $cfg['phone_number_id'] = $this->phoneNumberId ?: ($cfg['phone_number_id'] ?? null);
+        }
         if (! ($cfg['token'] ?? null) || ! $cfg['phone_number_id']) {
             throw new RuntimeException('WhatsApp is not configured.');
         }

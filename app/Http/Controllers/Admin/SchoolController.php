@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SchoolRequest;
 use App\Models\School;
+use App\Models\WhatsAppAccount;
 use App\Services\ModuleCatalogue;
 use App\Services\SchoolProvisioner;
+use App\Support\Tenancy\SchoolScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -55,6 +57,7 @@ class SchoolController extends Controller
         return view('admin.schools.show', [
             'school' => $school,
             'userCount' => $school->users()->count(),
+            'whatsapp' => WhatsAppAccount::withoutGlobalScope(SchoolScope::class)->where('school_id', $school->id)->first(),
         ]);
     }
 

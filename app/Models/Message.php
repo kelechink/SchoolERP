@@ -11,7 +11,7 @@ class Message extends Model
 {
     use BelongsToSchool, HasPublicUlid;
 
-    protected $fillable = ['channel', 'to', 'guardian_id', 'student_id', 'broadcast_id', 'kind', 'body', 'status', 'provider_id', 'error', 'send_after', 'sent_at'];
+    protected $fillable = ['channel', 'sender', 'to', 'guardian_id', 'student_id', 'broadcast_id', 'kind', 'body', 'status', 'provider_id', 'error', 'send_after', 'sent_at'];
 
     protected function casts(): array
     {

@@ -20,6 +20,9 @@
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Setup fee</dt><dd class="sm:col-span-2">{{ $school->setup_fee_status }}</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Contact</dt><dd class="sm:col-span-2">{{ collect([$school->email, $school->phone])->filter()->join(' · ') ?: '—' }}</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Users</dt><dd class="sm:col-span-2">{{ $userCount }}</dd></div>
+                <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">WhatsApp</dt><dd class="sm:col-span-2">
+                    @if ($whatsapp){{ $whatsapp->display_phone ?: $whatsapp->phone_number_id }} (own number, {{ strtolower(\App\Models\WhatsAppAccount::STATUSES[$whatsapp->status] ?? $whatsapp->status) }}){{ $whatsapp->last_error && ! $whatsapp->isLive() ? ' — '.$whatsapp->last_error : '' }}
+                    @else Shared FigureEdu number @endif</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Modules</dt><dd class="sm:col-span-2">{{ $school->modules->where('enabled', true)->map(fn ($m) => config('figureedu.modules.'.$m->module.'.name', $m->module))->join(', ') }}</dd></div>
             </dl>
 

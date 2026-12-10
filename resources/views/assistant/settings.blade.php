@@ -27,7 +27,7 @@
                 <x-field name="quiet_end" label="Quiet hours end" type="time" :value="$quiet['end']" help="No WhatsApp messages go out in these hours; they wait until the end." />
                 <x-field name="monthly_message_cap" label="Monthly WhatsApp message cap" type="number" :value="$assistant->monthly_message_cap" help="{{ $usedThisMonth }} used this month. Above the cap, replies stay in the portal chat only." />
                 <x-field name="rate_limit_per_hour" label="Messages answered per number per hour" type="number" :value="$assistant->rate_limit_per_hour" help="Stops message flooding." />
-                <x-field name="whatsapp_phone_number_id" label="School WhatsApp number ID (optional)" :value="$assistant->whatsapp_phone_number_id" help="From Meta, if the school has its own WhatsApp Business number. Leave empty to use the FigureEdu number." />
+                <x-field name="whatsapp_phone_number_id" label="School WhatsApp number ID (optional)" :value="$assistant->whatsapp_phone_number_id" help="Only for a number on the FigureEdu WhatsApp account. To connect a number on your own Meta account, use Messages → WhatsApp number." />
             </div>
             <x-primary-button>Save settings</x-primary-button>
         </form>

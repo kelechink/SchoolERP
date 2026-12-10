@@ -8,6 +8,7 @@ use App\Models\AiAssistant;
 use App\Models\Guardian;
 use App\Models\Message;
 use App\Models\WebhookEvent;
+use App\Models\WhatsAppAccount;
 use App\Support\Phone;
 use App\Support\Tenancy\SchoolScope;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -21,7 +22,8 @@ use Illuminate\Http\Response;
  * delivery statuses, signed with the app secret (X-Hub-Signature-256).
  * The school is found from the business number the parent wrote to, or,
  * on a shared number, from the parent's phone when it belongs to exactly
- * one school. Each message id is processed once.
+ * one school. A school with its own number and Meta app gets its own URL
+ * (/webhooks/whatsapp/s/{key}) and verify token, signed with its app secret. Each message id is processed once.
  */
 class WhatsAppWebhookController extends Controller
 {
@@ -33,9 +35,9 @@ class WhatsAppWebhookController extends Controller
         return response((string) $request->query('hub_challenge'), 200, ['Content-Type' => 'text/plain']);
     }
 
-    public static function validSignature(string $raw, ?string $header): bool
+    public static function validSignature(string $raw, ?string $header, ?string $secret = null): bool
     {
-        $secret = config('services.whatsapp.app_secret');
+        $secret ??= config('services.whatsapp.app_secret');
         if (! $secret || ! $header || ! str_starts_with($header, 'sha256=')) {
             return false;
         }
@@ -43,16 +45,50 @@ class WhatsAppWebhookController extends Controller
         return hash_equals('sha256='.hash_hmac('sha256', $raw, $secret), $header);
     }
 
+    /** A school's own number, subscribed in the school's own Meta app: its own URL and verify token. */
+    private function account(string $key): WhatsAppAccount
+    {
+        return WhatsAppAccount::withoutGlobalScope(SchoolScope::class)->where('webhook_key', $key)->firstOr(fn () => abort(404));
+    }
+
+    public function verifySchool(Request $request, string $key): Response
+    {
+        $account = $this->account($key);
+        abort_unless($request->query('hub_mode') === 'subscribe' && hash_equals($account->verify_token, (string) $request->query('hub_verify_token')), 403);
+        $account->forceFill(['webhook_seen_at' => now()])->save();
+
+        return response((string) $request->query('hub_challenge'), 200, ['Content-Type' => 'text/plain']);
+    }
+
+    public function receiveSchool(Request $request, string $key): JsonResponse
+    {
+        $account = $this->account($key);
+        $raw = $request->getContent();
+        // Signed with the school's app secret when it has its own Meta app, else with the platform's.
+        abort_unless(self::validSignature($raw, $request->header('X-Hub-Signature-256'), $account->app_secret ?: null), 401);
+        $account->forceFill(['webhook_seen_at' => now()])->save();
+
+        return $this->process(json_decode($raw, true) ?: [], $account);
+    }
+
     public function receive(Request $request): JsonResponse
     {
         $raw = $request->getContent();
         abort_unless(self::validSignature($raw, $request->header('X-Hub-Signature-256')), 401);
-        $payload = json_decode($raw, true) ?: [];
+
+        return $this->process(json_decode($raw, true) ?: []);
+    }
+
+    private function process(array $payload, ?WhatsAppAccount $account = null): JsonResponse
+    {
 
         foreach ($payload['entry'] ?? [] as $entry) {
             foreach ($entry['changes'] ?? [] as $change) {
                 $value = $change['value'] ?? [];
                 $numberId = (string) ($value['metadata']['phone_number_id'] ?? '');
+                if ($account && $numberId !== $account->phone_number_id) {
+                    continue; // a school's URL only carries its own number
+                }
 
                 foreach ($value['statuses'] ?? [] as $status) {
                     $this->status($status);
@@ -79,7 +115,8 @@ class WhatsAppWebhookController extends Controller
             return;
         }
 
-        $schoolId = AiAssistant::withoutGlobalScope(SchoolScope::class)->where('whatsapp_phone_number_id', $numberId)->value('school_id');
+        $schoolId = $numberId === '' ? null : WhatsAppAccount::withoutGlobalScope(SchoolScope::class)->where('phone_number_id', $numberId)->value('school_id');
+        $schoolId ??= $numberId === '' ? null : AiAssistant::withoutGlobalScope(SchoolScope::class)->where('whatsapp_phone_number_id', $numberId)->value('school_id');
         if (! $schoolId) {
             $schools = Guardian::withoutGlobalScope(SchoolScope::class)->where('phone', $phone)->distinct()->pluck('school_id');
             $schoolId = $schools->count() === 1 ? $schools->first() : null;
