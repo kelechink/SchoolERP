@@ -24,6 +24,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Results;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SchoolAssetController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Session;
 use App\Http\Controllers\Setup;
 use App\Http\Controllers\Staff as StaffArea;
@@ -153,6 +154,7 @@ Route::get('/school-logo', [SchoolAssetController::class, 'logo'])->middleware('
 
 Route::middleware(['tenant', 'auth'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/search', SearchController::class)->middleware('throttle:120,1,search')->name('search');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

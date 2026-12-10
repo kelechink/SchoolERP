@@ -960,3 +960,21 @@ Under **Customise**, choose which cards to show. Drag a card by its title to reo
 Charts are plain HTML and SVG with no chart library. They use a colour-blind-checked palette defined as CSS variables (`--viz-*` in `resources/css/app.css`). The data comes from `App\Services\Dashboard\Analytics`.
 
 Tests: `tests/Feature/GoLive/DashboardTest.php`.
+
+## Look and feel
+
+- **Design system:** shared classes in `resources/css/app.css`:
+  - `btn`, `btn-primary`, `btn-secondary`, `btn-danger`, `btn-ghost`
+  - `input`, `surface`, `data-table`, `alert`, `badge`, `kbd`
+- **Typeface:** Inter, self-hosted (`@fontsource-variable/inter`), so it works offline and on slow connections.
+- **Brand colour:** everything coloured follows the school's brand (Setup → Look and branding).
+- **Logo:** a new FigureEdu mark replaces the default framework logo.
+- **Sign-in:** a split screen, with the form on one side and a branded panel on the other.
+- **Command palette:** press **Ctrl K**, **⌘ K** or **/** on any staff screen (or the Search button in the menu).
+  - Jump to any page, or run a quick action: add a student, send a broadcast, new enquiry.
+  - Find students by name or admission number, parents by name or phone, and staff by name or number.
+  - Results only include what the person's role allows, in their own school (`GET /search`).
+- **Page loading:** a thin progress bar shows while the next page loads. Headers stay pinned while you scroll.
+- **Parent app:** a branded header and a bottom tab bar (Home, Inbox with unread count, Ask the school, Store), like a native phone app.
+
+Tests: `tests/Feature/People/SearchTest.php`.

@@ -17,7 +17,7 @@ export default {
                     .map((s) => [s, `rgb(var(--brand-${s}) / <alpha-value>)`])),
             },
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['"Inter Variable"', 'Inter', ...defaultTheme.fontFamily.sans],
             },
         },
     },

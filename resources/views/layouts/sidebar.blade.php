@@ -13,9 +13,14 @@
             @include('layouts._school-mark', ['size' => 'h-8 w-8', 'onDark' => false])
             <span class="truncate">{{ $isPlatform ? 'FigureEdu admin' : $currentSchool?->name }}</span>
         </a>
-        @unless ($isPlatform)
-            @include('layouts._help-menu')
-        @endunless
+        <div class="flex items-center gap-1">
+            <button type="button" @click="$dispatch('open-command')" class="rounded-md p-2 text-gray-600 hover:bg-gray-100" aria-label="Search">
+                <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            </button>
+            @unless ($isPlatform)
+                @include('layouts._help-menu')
+            @endunless
+        </div>
     </div>
 
     <div x-show="open" x-cloak class="fixed inset-0 z-40 bg-gray-900/40 lg:hidden" @click="open = false"></div>
@@ -28,12 +33,19 @@
             <span class="text-sm font-semibold leading-tight text-white">{{ $isPlatform ? 'FigureEdu admin' : $currentSchool?->name }}</span>
         </a>
 
+        <div class="px-3 pt-3">
+            <button type="button" @click="$dispatch('open-command'); open = false" class="flex w-full items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm text-indigo-100 ring-1 ring-inset ring-white/10 hover:bg-white/15">
+                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                <span class="flex-1 text-left">Search</span>
+                <span class="rounded bg-white/10 px-1.5 text-[11px] font-medium text-indigo-200">Ctrl K</span>
+            </button>
+        </div>
         <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-3 text-sm" aria-label="Main">
             @foreach ($nav['main'] as $link)
                 @php([$label, $url, $pattern, $icon] = $link)
-                <a href="{{ $url }}" @class(['flex items-center gap-3 rounded-md px-3 py-2',
-                    'bg-white/15 font-semibold text-white' => $isActive($pattern),
-                    'text-indigo-100 hover:bg-white/10 hover:text-white' => ! $isActive($pattern)])
+                <a href="{{ $url }}" @class(['group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors',
+                    'bg-white/15 font-medium text-white shadow-sm ring-1 ring-inset ring-white/10' => $isActive($pattern),
+                    'text-indigo-100/90 hover:bg-white/10 hover:text-white' => ! $isActive($pattern)])
                     @if ($isActive($pattern)) aria-current="page" @endif>
                     @include('layouts._nav-icon', ['icon' => $icon])<span class="flex-1">{{ $label }}</span>
                     @if (($link[4] ?? 0) > 0)<span class="rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">{{ $link[4] }}</span>@endif

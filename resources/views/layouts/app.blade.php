@@ -18,23 +18,24 @@
         @livewireStyles
     </head>
     <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
+        <div class="min-h-screen bg-gray-50">
             @if ($navPosition === 'top')
                 @include('layouts.navigation', ['nav' => $nav, 'isPlatform' => $isPlatform])
                 @isset($header)
-                    <header class="bg-white shadow"><div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{{ $header }}</div></header>
+                    <header class="border-b border-gray-200/80 bg-white"><div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">{{ $header }}</div></header>
                 @endisset
                 <main>{{ $slot }}</main>
             @else
                 @include('layouts.sidebar', ['nav' => $nav, 'isPlatform' => $isPlatform, 'side' => $navPosition])
                 <div class="{{ $navPosition === 'right' ? 'lg:pe-64' : 'lg:ps-64' }}">
                     @isset($header)
-                        <header class="bg-white shadow"><div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{{ $header }}</div></header>
+                        <header class="sticky top-14 z-20 border-b border-gray-200/80 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/70 lg:top-0"><div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">{{ $header }}</div></header>
                     @endisset
                     <main>{{ $slot }}</main>
                 </div>
             @endif
         </div>
+        @auth @include('layouts._command', ['nav' => $nav, 'isPlatform' => $isPlatform]) @endauth
         @include('layouts._tours')
         @stack('scripts')
         @livewireScripts
