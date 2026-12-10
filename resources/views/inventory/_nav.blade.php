@@ -3,6 +3,7 @@
     'inventory.index' => $u->can('inventory.view') ? 'Overview' : null,
     'inventory.items' => $u->can('inventory.view') ? 'Items' : null,
     'inventory.deliveries' => $u->can('inventory.view') ? 'Stock in and out' : null,
+    'inventory.suppliers' => $u->can('inventory.view') ? 'Suppliers' : null,
     'inventory.book-lists' => $u->can('inventory.view') ? 'Book lists' : null,
     'inventory.counts' => $u->can('inventory.view') ? 'Stocktakes' : null,
     'store.orders' => 'Store orders',

@@ -298,6 +298,8 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/items/{inventoryItem}', [Inventory\CatalogueController::class, 'show'])->name('items.show');
         Route::get('/book-lists', [Inventory\CatalogueController::class, 'bookLists'])->name('book-lists');
         Route::get('/deliveries', [Inventory\StockController::class, 'deliveries'])->name('deliveries');
+        Route::get('/suppliers', [Inventory\SupplierController::class, 'index'])->name('suppliers');
+        Route::get('/suppliers/{supplier}', [Inventory\SupplierController::class, 'show'])->name('suppliers.show');
         Route::get('/deliveries/{stockDelivery}/invoice', [Inventory\StockController::class, 'invoiceFile'])->name('deliveries.invoice');
         Route::get('/counts', [Inventory\StockController::class, 'counts'])->name('counts');
         Route::get('/counts/{stockCount}', [Inventory\StockController::class, 'showCount'])->name('counts.show');
@@ -310,6 +312,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::put('/variants/{itemVariant}', [Inventory\CatalogueController::class, 'updateVariant'])->name('variants.update');
             Route::post('/categories', [Inventory\CatalogueController::class, 'storeCategory'])->name('categories.store');
             Route::post('/suppliers', [Inventory\CatalogueController::class, 'storeSupplier'])->name('suppliers.store');
+            Route::put('/suppliers/{supplier}', [Inventory\SupplierController::class, 'update'])->name('suppliers.update');
             Route::post('/book-lists', [Inventory\CatalogueController::class, 'storeBookList'])->name('book-lists.store');
             Route::delete('/book-lists/{bookList}', [Inventory\CatalogueController::class, 'destroyBookList'])->whereNumber('bookList')->name('book-lists.destroy');
             Route::post('/deliveries', [Inventory\StockController::class, 'storeDelivery'])->name('deliveries.store');

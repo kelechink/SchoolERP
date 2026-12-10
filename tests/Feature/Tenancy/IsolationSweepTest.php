@@ -36,6 +36,7 @@ use App\Models\SiteVisit;
 use App\Models\Staff;
 use App\Models\StockCount;
 use App\Models\StockDelivery;
+use App\Models\Supplier;
 use App\Models\StoreOrder;
 use App\Models\Student;
 use App\Models\Subject;
@@ -101,6 +102,7 @@ class IsolationSweepTest extends TestCase
             'inventoryItem' => fn () => InventoryItem::first(),
             'itemVariant' => fn () => ItemVariant::first(),
             'stockDelivery' => fn () => StockDelivery::first(),
+            'supplier' => fn () => Supplier::first(),
             'stockCount' => fn () => StockCount::first(),
             'inventoryRequest' => fn () => InventoryRequest::first(),
             'bookList' => fn () => (string) ClassBookList::first()?->id,
@@ -155,7 +157,7 @@ class IsolationSweepTest extends TestCase
             $category = InventoryCategory::create(['name' => 'Books B']);
             $item = InventoryItem::create(['inventory_category_id' => $category->id, 'name' => 'B book']);
             $variant = $item->variants()->create(['label' => 'Standard', 'price_kobo' => 100]);
-            StockDelivery::create(['received_on' => today(), 'received_by' => $keeper->id]);
+            StockDelivery::create(['supplier_id' => Supplier::create(['name' => 'B Supplies'])->id, 'received_on' => today(), 'received_by' => $keeper->id]);
             StockCount::create(['started_by' => $keeper->id]);
             ClassBookList::create(['term_id' => $term->id, 'school_class_id' => $arm->school_class_id, 'inventory_item_id' => $item->id]);
             $order = StoreOrder::create(['number' => 'ORD/B/1', 'status' => 'paid', 'payment_method' => 'cash', 'total_kobo' => 100, 'pickup_code' => 'BBBBBBBB', 'paid_at' => now()]);
