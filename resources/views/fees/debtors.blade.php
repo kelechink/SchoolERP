@@ -5,6 +5,7 @@
         <form method="GET" class="flex flex-wrap items-end gap-2">
             <x-select name="class" label="Class" :options="$classes->pluck('name', 'id')->all()" placeholder="All classes" :value="request('class')" data-autosubmit />
             <x-button-link variant="secondary" :href="route('fees.debtors.export', request()->only('class'))">Excel</x-button-link>
+            @can('imports.run') @can('fees.manage')<x-button-link variant="secondary" :href="route('imports.create', 'balances')">Import opening balances</x-button-link>@endcan @endcan
         </form>
         <p class="mt-3 text-sm">{{ $rows->count() }} student(s) owe a total of <strong>{{ $m($total) }}</strong>.</p>
     </x-card>

@@ -1,5 +1,5 @@
 <x-page title="Results" :actions="null">
-    <p class="text-sm text-gray-600">{{ $term->label() }}</p>
+    <p class="text-sm text-gray-600">{{ $term->label() }}@can('imports.run') @can('results.override') · <a class="text-indigo-700 hover:underline" href="{{ route('imports.create', 'results') }}">Import earlier terms' results</a>@endcan @endcan</p>
 
     @if ($rows->isNotEmpty())
         <x-card title="My subjects" subtitle="Enter scores for each class you teach. Cells save as you type.">

@@ -74,6 +74,11 @@ class InvoiceGenerator
                 $old->update(['status' => $due > 0 ? 'carried' : 'paid', 'carried_to_invoice_id' => $due > 0 ? $invoice->id : null]);
             }
 
+            // Money owed from before FigureEdu (imported), added once.
+            if ($student->opening_balance_kobo > 0) {
+                self::addOpeningBalance($invoice, $student);
+            }
+
             $optional = $student->optionalFees->pluck('id')->flip();
             $discounts = $student->discounts->where('is_active', true);
 
@@ -102,5 +107,15 @@ class InvoiceGenerator
 
             return $invoice;
         });
+    }
+
+    /** Put a student's imported opening balance on an invoice and clear it from the student. */
+    public static function addOpeningBalance(Invoice $invoice, Student $student): void
+    {
+        InvoiceLine::create([
+            'invoice_id' => $invoice->id, 'description' => 'Opening balance'.($student->opening_balance_note ? ' ('.$student->opening_balance_note.')' : ' (before FigureEdu)'),
+            'amount_kobo' => $student->opening_balance_kobo, 'sort' => 0, 'is_carry_forward' => true,
+        ]);
+        $student->forceFill(['opening_balance_kobo' => 0])->save();
     }
 }

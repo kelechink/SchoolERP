@@ -1463,3 +1463,12 @@ Menu → **Accounts** (Essentials plan; module `accounts`, on for every school).
 - **Cash book.** Every movement in date order with a running balance, downloadable as CSV.
 
 `App\Services\Accounts\Ledger` builds both from existing records, so nothing is entered twice. Tests: `tests/Feature/Accounts/AccountsTest.php`.
+
+## Moving from another system: opening balances and past results
+
+Two more spreadsheet imports, next to students and staff (`/import/{type}`, `imports.run` plus the permission shown). Like the others, every row is checked first and nothing is saved if any row is wrong.
+
+- **Opening fee balances** (`/import/balances`, needs `fees.manage`; link on the Debtors page). Columns: `admission_no`, `amount_owed` (naira), `note`. If the student already has this term's invoice, an "Opening balance" line is added to it now. Otherwise the amount waits on the student (`students.opening_balance_kobo`) and `InvoiceGenerator` adds it to their next invoice once. Until then it is not on the debtors list. Money paid in advance is recorded as a payment, not imported.
+- **Past results** (`/import/results`, needs `results.override`; link on the Results page). Columns: `admission_no`, `term` (1–3), `subject` (name or code), `ca`, `exam`. Only earlier terms of the current session are accepted, so a school starting in second term can bring in first term. The CA is shared across the section's CA columns by their weight (CA 33 over two CAs of 20 → 16.5 and 16.5). Each class's imported term is then worked out (totals, grades, positions) and published as history, so third-term reports, the year's average and promotion include it. Importing again replaces those scores.
+
+Tests: `tests/Feature/People/MigrationImportTest.php`.

@@ -20,7 +20,7 @@ class Student extends Model
 
     public const STATUSES = ['active', 'withdrawn', 'transferred', 'graduated'];
 
-    protected $attributes = ['study_consent_at' => null, 'study_consent_guardian_id' => null, 'study_consent_version' => null];
+    protected $attributes = ['opening_balance_kobo' => 0, 'opening_balance_note' => null, 'study_consent_at' => null, 'study_consent_guardian_id' => null, 'study_consent_version' => null];
 
     protected $fillable = [
         'admission_no', 'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth',
