@@ -86,7 +86,7 @@ class LoginCodes
         }
 
         Guardian::whereIn('id', $guardians->pluck('id'))->whereNull('user_id')->update(['user_id' => $user->id]);
-        $user->update(['last_login_at' => now()]);
+        $user->forceFill(['last_login_at' => now()])->save();
 
         return $user;
     }

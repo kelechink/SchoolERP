@@ -63,15 +63,11 @@
             document.addEventListener('alpine:init', () => {
                 Alpine.data('scoreGrid', (cfg) => ({
                     pending: 0, online: navigator.onLine, error: null, tick: 0,
-                    init() {
+                    async init() {
                         window.addEventListener('online', () => { this.online = true; this.flush(); });
                         window.addEventListener('offline', () => { this.online = false; });
-                        this.pending = this.queue().length;
-                        this.flush();
+                        await this.flush();
                     },
-                    key() { return 'figureedu.scores.' + cfg.arm + '.' + cfg.subject; },
-                    queue() { try { return JSON.parse(localStorage.getItem(this.key()) || '[]'); } catch (e) { return []; } },
-                    store(q) { localStorage.setItem(this.key(), JSON.stringify(q)); this.pending = q.length; },
                     total(student) {
                         this.tick;
                         let t = 0, any = false;
@@ -90,22 +86,16 @@
                             reason = prompt('Results are published. Why are you changing this score?');
                             if (!reason) { this.error = 'A reason is required to change a published score.'; return; }
                         }
-                        const change = { client_id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()), arm: cfg.arm, subject: cfg.subject, student, component, value, reason };
-                        const q = this.queue(); q.push(change); this.store(q);
+                        await OfflineQueue.add('scores', { arm: cfg.arm, subject: cfg.subject, student, component, value, reason });
                         await this.flush();
                     },
                     async flush() {
-                        const q = this.queue();
-                        if (!q.length || !navigator.onLine) return;
-                        try {
-                            const res = await fetch(cfg.syncUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ changes: q }) });
-                            if (!res.ok) { this.error = 'Could not save (' + res.status + '). Your changes are kept and will retry.'; return; }
-                            const data = await res.json();
-                            const done = new Set(data.results.map(r => r.client_id));
-                            const rejected = data.results.filter(r => r.outcome === 'rejected');
-                            if (rejected.length) this.error = rejected[0].message;
-                            this.store(this.queue().filter(c => !done.has(c.client_id)));
-                        } catch (e) { this.online = navigator.onLine; }
+                        const r = await OfflineQueue.flush('scores', cfg.syncUrl);
+                        this.pending = r.pending;
+                        this.online = navigator.onLine;
+                        if (r.rejected.length) this.error = r.rejected[0].message;
+                        else if (r.status === 419) this.error = 'Your session has ended. Sign in again to send ' + r.pending + ' saved change(s).';
+                        else if (r.status >= 400) this.error = 'Could not save (' + r.status + '). Your changes are kept and will retry.';
                     },
                 }));
             });

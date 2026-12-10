@@ -1,0 +1,31 @@
+@props(['title'])
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title }} · {{ $currentSchool->name }}</title>
+    <style>:root { --brand: {{ $currentSchool->primary_colour }}; }</style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+</head>
+<body class="font-sans antialiased bg-gray-100 text-gray-900">
+    <header class="text-white" style="background: var(--brand, #1f2937)">
+        <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <a href="{{ route('portal.home') }}" class="flex items-center gap-2 font-semibold">
+                @if ($currentSchool->logo_path)<img src="{{ route('school.logo') }}" alt="" class="h-8 w-8 rounded bg-white object-contain">@endif
+                <span>{{ $currentSchool->name }}</span>
+            </a>
+            <form method="POST" action="{{ route('logout') }}">@csrf<button class="text-sm underline">Sign out</button></form>
+        </div>
+    </header>
+    <main class="max-w-xl mx-auto px-4 py-5 space-y-4">
+        <h1 class="text-lg font-semibold">{{ $title }}</h1>
+        <x-flash />
+        {{ $slot }}
+    </main>
+    @stack('scripts')
+    @livewireScripts
+</body>
+</html>

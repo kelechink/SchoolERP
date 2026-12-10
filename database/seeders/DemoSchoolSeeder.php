@@ -2,18 +2,28 @@
 
 namespace Database\Seeders;
 
+use App\Events\PaymentReceived;
 use App\Models\AcademicSession;
+use App\Models\Assignment;
+use App\Models\AttendanceRecord;
+use App\Models\Broadcast;
 use App\Models\ClassArm;
 use App\Models\Department;
 use App\Models\Discount;
 use App\Models\Enrollment;
 use App\Models\FeeItem;
 use App\Models\FeeStructure;
+use App\Models\Guardian;
 use App\Models\Invoice;
+use App\Models\LeaveRequest;
+use App\Models\LessonNote;
+use App\Models\Message;
+use App\Models\Payment;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\TeacherAssignment;
@@ -26,9 +36,11 @@ use App\Services\People\StaffRegistrar;
 use App\Services\People\StudentRegistrar;
 use App\Services\Results\ResultCalculator;
 use App\Services\StandardStructure;
+use App\Support\Money;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -66,7 +78,9 @@ class DemoSchoolSeeder extends Seeder
                 $this->assignTeachers($staff);
                 $this->seedStudents();
                 $this->seedScores();
-                $this->seedFees();
+                // Receipts for the seeded payments are not sent; a sample is logged below.
+                Event::fakeFor(fn () => $this->seedFees(), [PaymentReceived::class]);
+                $this->seedEngagement();
 
                 // Local demo only: every staff login uses the demo password.
                 User::whereNotNull('email')->where('email', 'like', '%@demo.test')
@@ -311,6 +325,96 @@ class DemoSchoolSeeder extends Seeder
                 Score::insert($chunk);
             }
             app(ResultCalculator::class)->compute($term, $arm);
+        }
+    }
+
+    /** Three weeks of registers and staff sign-ins, homework, leave, lesson notes and a message history. */
+    private function seedEngagement(): void
+    {
+        $term = Term::current();
+        $schoolId = app(CurrentSchool::class)->id();
+        $now = now();
+        $days = collect(range(1, 21))->map(fn ($i) => today()->subDays($i))
+            ->filter(fn ($d) => $d->isWeekday() && $d->gte($term->starts_on))->values();
+
+        // Student registers.
+        foreach (ClassArm::with('classTeacher')->get() as $arm) {
+            $ids = Enrollment::where(['class_arm_id' => $arm->id, 'academic_session_id' => $term->academic_session_id])->pluck('student_id');
+            $rows = [];
+            foreach ($days as $day) {
+                foreach ($ids as $id) {
+                    $roll = mt_rand(1, 100);
+                    $rows[] = ['school_id' => $schoolId, 'student_id' => $id, 'class_arm_id' => $arm->id, 'term_id' => $term->id,
+                        'date' => $day->toDateString(), 'status' => $roll <= 92 ? 'present' : ($roll <= 96 ? 'late' : ($roll <= 99 ? 'absent' : 'excused')),
+                        'marked_by' => $arm->classTeacher?->user_id, 'created_at' => $now, 'updated_at' => $now];
+                }
+            }
+            foreach (array_chunk($rows, 500) as $chunk) {
+                AttendanceRecord::insert($chunk);
+            }
+        }
+
+        // Staff sign-ins.
+        $staff = Staff::where('status', 'active')->get();
+        $rows = [];
+        foreach ($days as $day) {
+            foreach ($staff as $member) {
+                $late = mt_rand(1, 100) <= 8;
+                $rows[] = ['school_id' => $schoolId, 'staff_id' => $member->id, 'date' => $day->toDateString(),
+                    'clock_in' => $late ? '07:5'.mt_rand(0, 9) : '07:'.str_pad((string) mt_rand(5, 40), 2, '0', STR_PAD_LEFT),
+                    'clock_out' => '15:'.str_pad((string) mt_rand(5, 55), 2, '0', STR_PAD_LEFT), 'status' => $late ? 'late' : 'present',
+                    'created_at' => $now, 'updated_at' => $now];
+            }
+        }
+        foreach (array_chunk($rows, 500) as $chunk) {
+            StaffAttendance::insert($chunk);
+        }
+
+        // Homework and lesson notes from secondary subject teachers.
+        $topics = ['Mathematics' => ['Fractions and decimals', 'Simultaneous equations', 'Angles in polygons'], 'English Studies' => ['Letter writing', 'Parts of speech', 'Comprehension practice'],
+            'Basic Science' => ['States of matter', 'Living and non-living things', 'Energy around us'], 'Biology' => ['Cell structure', 'Nutrition in plants', 'The circulatory system']];
+        $teaching = TeacherAssignment::with(['staff', 'subject', 'classArm.schoolClass'])
+            ->whereHas('subject', fn ($q) => $q->whereIn('name', array_keys($topics)))->whereHas('staff', fn ($q) => $q->whereNotNull('user_id'))->get();
+        $notes = 0;
+        foreach ($teaching->take(14) as $i => $t) {
+            $list = $topics[$t->subject->name];
+            Assignment::create(['class_arm_id' => $t->class_arm_id, 'subject_id' => $t->subject_id, 'user_id' => $t->staff->user_id,
+                'title' => $list[$i % 3].': exercise '.($i % 4 + 1), 'instructions' => 'Answer all questions in your exercise book. Show your working.', 'due_on' => today()->addDays($i % 5 + 1)]);
+            if ($notes < 8 && ! LessonNote::where(['staff_id' => $t->staff_id, 'subject_id' => $t->subject_id, 'school_class_id' => $t->classArm->school_class_id])->exists()) {
+                $status = ['approved', 'approved', 'submitted', 'submitted', 'returned', 'submitted', 'approved', 'submitted'][$notes++];
+                LessonNote::create(['staff_id' => $t->staff_id, 'school_class_id' => $t->classArm->school_class_id, 'subject_id' => $t->subject_id,
+                    'week_starting' => today()->startOfWeek(), 'topic' => $list[$notes % 3], 'objectives' => 'By the end of the lesson, pupils should be able to explain '.strtolower($list[$notes % 3]).'.',
+                    'content' => "Introduction (10 min): recap of last week.\nPresentation (20 min): worked examples on the board.\nEvaluation (10 min): five short questions.",
+                    'status' => $status, 'review_note' => $status === 'returned' ? 'Please add a class activity and the instructional materials.' : null,
+                    'reviewed_at' => $status === 'submitted' ? null : $now]);
+            }
+        }
+
+        // Leave: two waiting for a decision, one approved.
+        $teachers = Staff::whereNotNull('user_id')->whereHas('department', fn ($q) => $q->where('kind', 'academic'))->orderBy('id')->take(3)->get();
+        foreach ($teachers as $i => $member) {
+            LeaveRequest::create(['staff_id' => $member->id, 'type' => ['sick', 'annual', 'compassionate'][$i],
+                'starts_on' => today()->addDays(3 + $i * 4), 'ends_on' => today()->addDays(4 + $i * 4), 'reason' => ['Medical appointment', 'Family event in Enugu', 'Bereavement'][$i],
+                'status' => $i === 1 ? 'approved' : 'pending', 'decided_at' => $i === 1 ? $now : null]);
+        }
+
+        // Message history: a broadcast and receipts for recent payments.
+        $principal = User::where('email', 'principal@demo.test')->first();
+        $body = 'Dear parent, the PTA meeting holds on Saturday by 10am in the school hall. Kindly attend. Demo Academy Abuja';
+        $phones = Guardian::whereHas('students', fn ($q) => $q->where('status', 'active'))->whereNotNull('phone')->pluck('phone')->unique()->values();
+        $broadcast = Broadcast::create(['audience' => 'all_parents', 'channel' => 'whatsapp', 'body' => $body, 'recipients_count' => $phones->count(), 'created_by' => $principal?->id]);
+        $sentAt = now()->subDays(2)->setTime(10, 0);
+        foreach ($phones->chunk(200) as $chunk) {
+            Message::insert($chunk->map(fn ($phone) => ['ulid' => (string) str()->ulid(), 'school_id' => $schoolId, 'channel' => 'whatsapp', 'to' => $phone, 'broadcast_id' => $broadcast->id,
+                'kind' => 'broadcast', 'body' => $body, 'status' => 'sent', 'sent_at' => $sentAt, 'created_at' => $sentAt, 'updated_at' => $sentAt])->all());
+        }
+        foreach (Payment::with('student.guardians')->where('status', 'successful')->latest('id')->take(25)->get() as $payment) {
+            $guardian = $payment->student->guardians->first();
+            if ($guardian?->phone) {
+                Message::create(['channel' => 'whatsapp', 'to' => $guardian->phone, 'guardian_id' => $guardian->id, 'student_id' => $payment->student_id, 'kind' => 'receipt',
+                    'body' => 'Payment received: '.Money::format($payment->amount_kobo).' for '.$payment->student->first_name.'. Receipt '.$payment->receipt_no.'. Thank you.',
+                    'status' => 'sent', 'sent_at' => $payment->paid_at]);
+            }
         }
     }
 

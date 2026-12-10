@@ -21,6 +21,44 @@
                 @endif
             </div>
 
+            @if (session('status'))
+                <p class="rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</p>
+            @endif
+
+            @if ($staff && $school->hasModule('staff_attendance') && auth()->user()->can('staff_attendance.self'))
+                <div class="bg-white shadow-sm rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-medium text-gray-900">Today</h3>
+                        <p class="mt-1 text-sm text-gray-600">
+                            @if (! $clock?->clock_in)
+                                You have not clocked in yet.
+                            @elseif (! $clock->clock_out)
+                                Clocked in at {{ $clock->clock_in }}{{ $clock->status === 'late' ? ' (late)' : '' }}.
+                            @else
+                                In {{ $clock->clock_in }}, out {{ $clock->clock_out }}.
+                            @endif
+                        </p>
+                    </div>
+                    @unless ($clock?->clock_out)
+                        <form method="POST" action="{{ route('staff-attendance.clock') }}">
+                            @csrf
+                            <x-primary-button>{{ $clock?->clock_in ? 'Clock out' : 'Clock in' }}</x-primary-button>
+                        </form>
+                    @endunless
+                </div>
+            @endif
+
+            @if ($work)
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($work as [$label, $url, $hint])
+                        <a href="{{ $url }}" class="block bg-white shadow-sm rounded-lg p-5 hover:ring-2 hover:ring-gray-200">
+                            <span class="font-medium text-gray-900">{{ $label }}</span>
+                            <span class="mt-1 block text-sm text-gray-600">{{ $hint }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+
             <div class="bg-white shadow-sm rounded-lg p-6">
                 <h3 class="font-medium text-gray-900">Plan</h3>
                 <p class="mt-1 text-sm text-gray-600">{{ config('figureedu.plans.'.$school->plan.'.name') }}</p>

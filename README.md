@@ -277,3 +277,68 @@ invoices for all students, and online payments for most of them.
 
 **Tests**: `tests/Feature/Fees`, including "the same webhook twice creates
 one payment" and "allocation pays the oldest lines first".
+
+## Milestone 5: Parents, attendance and messaging
+
+**Parent portal** (`/parent`, on the school's own address, mobile first)
+
+- Sign in with a phone number and a 6-digit SMS code; no password. The
+  number must belong to a guardian of a current student. The reply is the
+  same whether or not the number is on file. Codes are hashed, last 10
+  minutes and allow 5 tries; at most 3 are sent per number per 15 minutes.
+  The first sign-in creates the parent's login and links every guardian
+  record with that phone, so one login covers siblings.
+- Each child: fee balance with the pay link, receipts, published results
+  (subject to `fee_clearance_rule`: `partial` shows the average and
+  position but no report card), report card PDF, attendance and
+  assignments. A parent can only ever open their own children (404
+  otherwise).
+
+**Attendance** (`/attendance`)
+
+- The class teacher (or anyone with `attendance.manage`) takes a daily
+  register: present, absent, late or excused. Past days can be corrected;
+  future days cannot.
+- Parents of children marked absent or late today get one alert
+  (`absence_alerts` setting).
+- Works offline: marks are kept in the browser (IndexedDB) and sent when
+  the connection returns, each batch once (sync receipts). The score grid
+  uses the same queue. A service worker keeps the register and grid pages
+  available offline.
+
+**Messaging** (`/messages`)
+
+- WhatsApp first, SMS as the fallback (`messaging_channel` per school).
+  Drivers are set by `WHATSAPP_DRIVER` (`log` or `cloud`, the WhatsApp
+  Cloud API) and `SMS_DRIVER` (`log` or `termii`). `log`, the default,
+  only writes to the log.
+- Quiet hours (`quiet_hours` setting, default 21:00 to 07:00 Lagos time):
+  nothing but sign-in codes goes out; messages wait until the end.
+- Numbers that reply STOP are skipped (except sign-in codes); the school
+  can remove an opt-out on request.
+- Automatic messages: absence alerts, a receipt on every payment, a notice
+  when results are published, a note when homework is set, and fee
+  reminders (`figureedu:fee-reminders`, scheduled daily at 10:00, every
+  `fee_reminder_interval_days` days per family, with the pay link).
+- Broadcasts to all parents, a class, an arm, parents who owe, or staff, with a count
+  before sending; each phone gets one copy. Schools can change the wording
+  of every automatic message (`/messages/templates`).
+
+**Staff work**
+
+- Assignments: teachers set homework only for the class and subject they
+  teach, with an optional file; parents can be notified.
+- Staff attendance: clock in and out from the dashboard (late after 15
+  minutes past the school's start time), and a daily sheet for the admin
+  (`staff_attendance.manage`).
+- Leave: staff apply; the head of their department or anyone with
+  `leave.approve` decides, never on their own request.
+- Lesson notes: submitted weekly per class and subject, reviewed
+  (`lesson_notes.review`), returned with a note, resubmitted, approved.
+
+**Demo data**: three weeks of registers and staff sign-ins, homework,
+lesson notes in each state, leave requests, a PTA broadcast and recent
+receipts. Parents can sign in with any guardian phone; with the `log`
+driver the code is in `storage/logs/laravel.log` and in the Messages page.
+
+**Tests**: `tests/Feature/Engagement`.

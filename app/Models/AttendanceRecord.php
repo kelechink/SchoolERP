@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PlainDate;
 use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ class AttendanceRecord extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'alert_sent_at' => 'datetime'];
+        return ['date' => PlainDate::class, 'alert_sent_at' => 'datetime'];
     }
 
     public function student(): BelongsTo

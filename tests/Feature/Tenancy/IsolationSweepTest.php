@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tenancy;
 
+use App\Models\Assignment;
 use App\Models\ClassArm;
 use App\Models\Concerns\BelongsToSchool;
 use App\Models\Department;
@@ -10,6 +11,9 @@ use App\Models\GradingScale;
 use App\Models\Guardian;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\LeaveRequest;
+use App\Models\LessonNote;
+use App\Models\MessageOptOut;
 use App\Models\Payment;
 use App\Models\ReportBatch;
 use App\Models\ResultPublication;
@@ -56,6 +60,10 @@ class IsolationSweepTest extends TestCase
             'arm' => fn () => ClassArm::first(),
             'subject' => fn () => Subject::first(),
             'batch' => fn () => ReportBatch::first(),
+            'assignment' => fn () => Assignment::first(),
+            'leave' => fn () => LeaveRequest::first(),
+            'note' => fn () => LessonNote::first(),
+            'optOut' => fn () => MessageOptOut::first(),
             'department' => fn () => Department::first(),
             'invoice' => fn () => Invoice::first(),
             'payment' => fn () => Payment::first(),
@@ -65,7 +73,7 @@ class IsolationSweepTest extends TestCase
     }
 
     /** Parameters that are not records (e.g. an import type). */
-    private const LITERAL_PARAMETERS = ['type' => 'students', 'token' => 'x'];
+    private const LITERAL_PARAMETERS = ['type' => 'students', 'token' => 'x', 'key' => 'absence'];
 
     /** Seed school B with one of everything. */
     private function populate(School $school): void
@@ -87,6 +95,11 @@ class IsolationSweepTest extends TestCase
             $invoice = Invoice::create(['student_id' => $student->id, 'term_id' => $term->id, 'number' => 'INV/B/1', 'status' => 'open']);
             InvoiceLine::create(['invoice_id' => $invoice->id, 'fee_item_id' => $item->id, 'description' => 'Tuition', 'amount_kobo' => 1000]);
             Payment::create(['student_id' => $student->id, 'amount_kobo' => 1000, 'method' => 'cash', 'status' => 'pending_approval', 'reference' => 'B-REF', 'evidence_path' => 'x.jpg']);
+            // Milestone 5: an assignment, leave, a lesson note and an opt-out.
+            Assignment::create(['class_arm_id' => $arm->id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'title' => 'B work', 'attachment_path' => 'x.pdf', 'attachment_name' => 'x.pdf']);
+            LeaveRequest::create(['staff_id' => $teacher->id, 'type' => 'sick', 'starts_on' => today(), 'ends_on' => today()]);
+            LessonNote::create(['staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'week_starting' => today(), 'topic' => 'B', 'content' => 'B']);
+            MessageOptOut::create(['phone' => '+2348030000001']);
             ReportBatch::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'status' => 'done', 'path' => 'x.pdf', 'count' => 1]);
             $arm = ClassArm::first();
             $arm->update(['class_teacher_id' => $teacher->id]);

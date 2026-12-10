@@ -2,17 +2,22 @@
 
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
+use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\Portal;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Results;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SchoolAssetController;
 use App\Http\Controllers\Setup;
+use App\Http\Controllers\Staff as StaffArea;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\UserController;
@@ -63,6 +68,14 @@ Route::middleware(['tenant', 'module:fees', 'throttle:30,1'])->group(function ()
     Route::get('/pay/callback', [Fees\PayController::class, 'callback'])->name('pay.callback');
     Route::get('/pay/{invoice}', [Fees\PayController::class, 'show'])->middleware('signed')->name('pay.show');
     Route::post('/pay/{invoice}', [Fees\PayController::class, 'start'])->middleware('signed')->name('pay.start');
+});
+
+// Milestone 5: parent sign-in by phone code (school host, guests only).
+Route::middleware(['tenant', 'guest', 'module:parent_portal'])->prefix('parent')->name('portal.')->group(function () {
+    Route::get('/login', [Portal\ParentLoginController::class, 'create'])->name('login');
+    Route::post('/login', [Portal\ParentLoginController::class, 'send'])->middleware('throttle:6,1')->name('login.send');
+    Route::get('/verify', [Portal\ParentLoginController::class, 'verifyForm'])->name('verify');
+    Route::post('/verify', [Portal\ParentLoginController::class, 'verify'])->middleware('throttle:10,1')->name('verify.check');
 });
 
 Route::get('/verify/{code}', Results\VerifyController::class)->middleware(['tenant', 'throttle:30,1'])->name('results.verify');
@@ -197,6 +210,61 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::put('/students/{student}/extras', [Fees\StudentFeesController::class, 'extras'])->name('students.extras');
             Route::post('/students/{student}/dedicated-account', [Fees\StudentFeesController::class, 'dedicatedAccount'])->name('students.dedicated');
         });
+    });
+
+    // Milestone 5: parent portal
+    Route::middleware(['module:parent_portal', 'can:portal.view'])->prefix('parent')->name('portal.')->group(function () {
+        Route::get('/', [Portal\PortalController::class, 'home'])->name('home');
+        Route::get('/children/{student}', [Portal\PortalController::class, 'child'])->name('child');
+        Route::get('/children/{student}/results/{term}', [Portal\PortalController::class, 'result'])->name('result');
+        Route::get('/children/{student}/results/{term}/report-card', [Portal\PortalController::class, 'reportCard'])->name('report-card');
+        Route::get('/receipts/{payment}', [Portal\PortalController::class, 'receipt'])->name('receipt');
+        Route::get('/assignments/{assignment}/attachment', [Portal\PortalController::class, 'attachment'])->name('attachment');
+    });
+
+    // Milestone 5: attendance
+    Route::middleware(['module:attendance'])->prefix('attendance')->name('attendance.')->group(function () {
+        Route::get('/', [AttendanceController::class, 'index'])->name('index');
+        Route::post('/sync', [AttendanceController::class, 'sync'])->middleware('throttle:60,1')->name('sync');
+        Route::get('/{arm}', [AttendanceController::class, 'show'])->name('show');
+        Route::post('/{arm}', [AttendanceController::class, 'store'])->name('store');
+    });
+
+    // Milestone 5: communication
+    Route::middleware(['module:communication', 'can:messages.view'])->prefix('messages')->name('messages.')->group(function () {
+        Route::get('/', [MessageController::class, 'index'])->name('index');
+        Route::middleware('can:messages.send')->group(function () {
+            Route::get('/broadcast', [MessageController::class, 'compose'])->name('compose');
+            Route::get('/broadcast/preview', [MessageController::class, 'preview'])->name('preview');
+            Route::post('/broadcast', [MessageController::class, 'broadcast'])->middleware('throttle:10,1')->name('broadcast');
+            Route::get('/templates', [MessageController::class, 'templates'])->name('templates');
+            Route::put('/templates/{key}', [MessageController::class, 'updateTemplate'])->name('templates.update');
+            Route::delete('/opt-outs/{optOut}', [MessageController::class, 'removeOptOut'])->name('optouts.destroy');
+        });
+    });
+
+    // Milestone 5: assignments
+    Route::middleware(['module:assignments'])->prefix('assignments')->name('assignments.')->group(function () {
+        Route::get('/', [AssignmentController::class, 'index'])->name('index');
+        Route::post('/', [AssignmentController::class, 'store'])->middleware('can:assignments.create')->name('store');
+        Route::delete('/{assignment}', [AssignmentController::class, 'destroy'])->name('destroy');
+        Route::get('/{assignment}/attachment', [AssignmentController::class, 'attachment'])->name('attachment');
+    });
+
+    // Milestone 5: staff attendance, leave and lesson notes
+    Route::middleware(['module:staff_attendance'])->group(function () {
+        Route::post('/me/clock', [StaffArea\StaffAttendanceController::class, 'clock'])->middleware('can:staff_attendance.self')->name('staff-attendance.clock');
+        Route::get('/staff-attendance', [StaffArea\StaffAttendanceController::class, 'sheet'])->middleware('can:staff_attendance.manage')->name('staff-attendance.sheet');
+        Route::post('/staff-attendance', [StaffArea\StaffAttendanceController::class, 'save'])->middleware('can:staff_attendance.manage')->name('staff-attendance.save');
+        Route::get('/leave', [StaffArea\LeaveController::class, 'index'])->name('leave.index');
+        Route::post('/leave', [StaffArea\LeaveController::class, 'store'])->middleware('can:leave.apply')->name('leave.store');
+        Route::post('/leave/{leave}/decide', [StaffArea\LeaveController::class, 'decide'])->name('leave.decide');
+        Route::post('/leave/{leave}/cancel', [StaffArea\LeaveController::class, 'cancel'])->name('leave.cancel');
+        Route::get('/lesson-notes', [StaffArea\LessonNoteController::class, 'index'])->name('lesson-notes.index');
+        Route::post('/lesson-notes', [StaffArea\LessonNoteController::class, 'store'])->middleware('can:lesson_notes.submit')->name('lesson-notes.store');
+        Route::get('/lesson-notes/{note}', [StaffArea\LessonNoteController::class, 'show'])->name('lesson-notes.show');
+        Route::put('/lesson-notes/{note}', [StaffArea\LessonNoteController::class, 'update'])->name('lesson-notes.update');
+        Route::post('/lesson-notes/{note}/review', [StaffArea\LessonNoteController::class, 'review'])->name('lesson-notes.review');
     });
 
     // Departments and roles
