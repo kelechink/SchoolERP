@@ -1356,7 +1356,8 @@ Outside local development, every response carries a strict policy (`App\Http\Mid
 | Use | Providers, in order | Why |
 |---|---|---|
 | Student study helper | Claude Haiku 5.5 only (`STUDY_MODEL`) | Claude's terms allow under-18 use with safeguards and it does not train on inputs. About ₦0.50 a question (1,500 tokens in, 300 out, at $0.10/$0.50 per million and ₦1,600 to the dollar). |
-| Staff and parent features | Groq → Gemini → Mistral → Grok → Claude (`AI_PROVIDERS`) | Free tiers first, Claude Haiku as the paid fallback, then the offline stand-in. Children's names are masked before any call. |
+| Teacher and staff features (report comments, insights, practice quizzes) | Groq → Gemini → Mistral → Grok → Claude (`AI_PROVIDERS`) | Free tiers first, Claude Haiku as the paid fallback, then the offline stand-in. Children's names are masked before any call. |
+| Parent chat (WhatsApp and portal) | The same order, minus providers that train on inputs: Groq, Grok, then Claude | It handles real names, balances and messages, so Gemini's free tier and Mistral's free plan are skipped (`ModelChain::private()`). Gemini joins once billing is on (`GEMINI_FREE_TIER=false`), Mistral once you opt out of training. |
 
 The default Claude model is now Haiku 5.5 (`ASSISTANT_MODEL`), about 40 times cheaper than Opus. Set it to `claude-sonnet-5-5` or `claude-opus-5-5` if a school wants stronger staff features.
 

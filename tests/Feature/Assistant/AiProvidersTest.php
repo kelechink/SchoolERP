@@ -9,6 +9,7 @@ use App\Services\Assistant\Llm\ModelChain;
 use App\Services\Assistant\Llm\OfflineModel;
 use App\Services\Assistant\Llm\OpenAiCompatibleModel;
 use App\Services\Assistant\Llm\Pseudonyms;
+use App\Services\Assistant\SchoolAssistant;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -181,5 +182,19 @@ class AiProvidersTest extends TestCase
         config(['services.mistral.training_opt_out' => true]);
         $this->assertFalse(ModelChain::providers()['mistral']['trains_on_inputs']);
         $this->assertNull(ModelChain::forStudents(), 'Mistral is still not cleared for under-18s');
+    }
+
+    public function test_the_parent_chat_skips_providers_that_train_on_inputs(): void
+    {
+        config(['services.groq.key' => 'gq', 'services.mistral.key' => 'ms', 'services.ai.order' => ['gemini', 'mistral', 'groq', 'grok', 'claude']]);
+        $this->assertSame(['gemini', 'mistral', 'groq', 'grok', 'offline'], ModelChain::general()->providers());
+        $this->assertSame(['groq', 'grok', 'offline'], ModelChain::private()->providers());
+
+        $assistant = app(SchoolAssistant::class);
+        $model = (new \ReflectionProperty($assistant, 'model'))->getValue($assistant);
+        $this->assertSame(['groq', 'grok', 'offline'], $model->providers());
+
+        config(['services.gemini.free_tier' => false]); // billing on: Gemini no longer trains on inputs
+        $this->assertSame(['gemini', 'groq', 'grok', 'offline'], ModelChain::private()->providers());
     }
 }

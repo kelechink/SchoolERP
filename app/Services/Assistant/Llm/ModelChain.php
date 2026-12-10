@@ -33,6 +33,15 @@ class ModelChain
     }
 
     /**
+     * Parent chat: it handles real names, balances and messages, so only
+     * providers that do not train on inputs (e.g. Groq, paid Gemini, Claude).
+     */
+    public static function private(): AssistantModel
+    {
+        return self::build(fn ($p) => ! $p['trains_on_inputs']);
+    }
+
+    /**
      * Student-facing chat: only providers whose terms allow use by children
      * and that do not keep conversations for training. No offline stand-in:
      * if none qualifies the feature stays off.

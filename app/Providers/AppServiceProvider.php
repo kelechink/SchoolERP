@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\User;
 use App\Services\Assistant\Llm\AssistantModel;
 use App\Services\Assistant\Llm\ModelChain;
+use App\Services\Assistant\SchoolAssistant;
 use App\Services\Fees\Balance;
 use App\Services\Messaging\Channels\LogChannel;
 use App\Services\Messaging\Channels\TermiiSmsChannel;
@@ -31,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
         // The AI for staff and parent features: each configured provider in
         // turn (Gemini, Grok, Claude by default), then built-in answers.
         $this->app->bind(AssistantModel::class, fn () => ModelChain::general());
+        // The parent chat sees real names and balances: never send it to a provider that trains on inputs.
+        $this->app->when(SchoolAssistant::class)->needs(AssistantModel::class)
+            // A model put in place on purpose (tests, a fixed instance) still wins.
+            ->give(fn ($app) => $app->isShared(AssistantModel::class) ? $app->make(AssistantModel::class) : ModelChain::private());
     }
 
     public function boot(): void
