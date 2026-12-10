@@ -99,6 +99,7 @@ return [
         'store_collected' => ['name' => 'Store order collected', 'body' => 'Order {order} was {status}. Thank you. {school}'],
         'payslip_ready' => ['name' => 'Payslip ready', 'body' => 'Hello {name}, your payslip for {month} is ready. Net pay: {net}. View it here: {link} {school}'],
         'appraisal_shared' => ['name' => 'Appraisal shared with staff', 'body' => 'Hello {name}, your appraisal for {term} is ready to read and acknowledge: {link} {school}'],
+        'chat_nudge' => ['name' => 'Unread message reminder', 'body' => 'You have a new message from {school}: "{excerpt}" Read and reply in the parent app: {link}'],
         'enquiry_thanks' => ['name' => 'Enquiry: thank you', 'body' => 'Dear {name}, thank you for your interest in {school}. We would love to show you round. Visit any weekday 8am–3pm, or call {phone} to book a time.{apply} Reply STOP to stop these messages.'],
         'enquiry_visit' => ['name' => 'Enquiry: invite to visit', 'body' => 'Dear {name}, a gentle reminder from {school}: you are welcome to visit and meet our teachers{child}. Call {phone} to book a visit. Reply STOP to stop these messages.'],
         'enquiry_apply' => ['name' => 'Enquiry: apply', 'body' => 'Dear {name}, admission into {class} at {school} is open.{apply} Call {phone} if you have any questions. Reply STOP to stop these messages.'],
@@ -163,6 +164,9 @@ return [
             'form_fee_kobo' => 0,          // e.g. 500_000 for ₦5,000; 0 = free
             'open' => true,                // the public form takes applications
             'intro' => null,               // short note shown at the top of the form
+        ],
+        'chat' => [
+            'nudge_after_minutes' => 60, // WhatsApp/SMS reminder for an unread direct message; 0 = never
         ],
         'enquiries' => [
             'auto_follow_up' => true,     // send the follow-up messages below until the family enrols or says stop

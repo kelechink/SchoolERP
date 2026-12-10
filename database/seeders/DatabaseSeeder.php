@@ -140,6 +140,7 @@ class DatabaseSeeder extends Seeder
         $current->run($school, fn () => $this->call(PayrollDemoSeeder::class));
         $current->run($school, fn () => $this->call(AdmissionsDemoSeeder::class));
         $current->run($school, fn () => $this->call(EnquiriesDemoSeeder::class));
+        $current->run($school, fn () => $this->call(ChatDemoSeeder::class));
         $current->run($school, fn () => $this->call(CbtDemoSeeder::class));
     }
 }

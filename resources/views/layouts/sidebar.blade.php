@@ -29,12 +29,14 @@
         </a>
 
         <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-3 text-sm" aria-label="Main">
-            @foreach ($nav['main'] as [$label, $url, $pattern, $icon])
+            @foreach ($nav['main'] as $link)
+                @php([$label, $url, $pattern, $icon] = $link)
                 <a href="{{ $url }}" @class(['flex items-center gap-3 rounded-md px-3 py-2',
                     'bg-white/15 font-semibold text-white' => $isActive($pattern),
                     'text-indigo-100 hover:bg-white/10 hover:text-white' => ! $isActive($pattern)])
                     @if ($isActive($pattern)) aria-current="page" @endif>
-                    @include('layouts._nav-icon', ['icon' => $icon])<span>{{ $label }}</span>
+                    @include('layouts._nav-icon', ['icon' => $icon])<span class="flex-1">{{ $label }}</span>
+                    @if (($link[4] ?? 0) > 0)<span class="rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">{{ $link[4] }}</span>@endif
                 </a>
             @endforeach
             @if ($nav['more'])

@@ -17,7 +17,20 @@
                 @if ($currentSchool->logo_path)<img src="{{ route('school.logo') }}" alt="" class="h-8 w-8 rounded bg-white object-contain">@endif
                 <span>{{ $currentSchool->name }}</span>
             </a>
-            <div class="flex items-center gap-3">@include('layouts._help-menu', ['light' => true])<form method="POST" action="{{ route('logout') }}">@csrf<button class="text-sm underline">Sign out</button></form></div>
+            @php
+                $inboxUnread = null;
+                if (auth()->check() && $currentSchool->hasModule('communication') && \Route::has('portal.inbox')) {
+                    $pc = app(\App\Services\Messaging\ParentChat::class);
+                    $inboxUnread = array_sum($pc->unread(auth()->user(), $pc->parentThreads(auth()->user())));
+                }
+            @endphp
+            <div class="flex items-center gap-3">
+                @if ($inboxUnread !== null)
+                    <a href="{{ route('portal.inbox') }}" class="relative text-sm font-medium" data-tour="inbox">Inbox
+                        @if ($inboxUnread > 0)<span class="absolute -right-3 -top-2 rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold">{{ $inboxUnread }}</span>@endif
+                    </a>
+                @endif
+                @include('layouts._help-menu', ['light' => true])<form method="POST" action="{{ route('logout') }}">@csrf<button class="text-sm underline">Sign out</button></form></div>
         </div>
     </header>
     <main class="max-w-xl mx-auto px-4 py-5 space-y-4">

@@ -1,5 +1,5 @@
 <x-page :title="$guardian->name" width="max-w-3xl">
-    <x-slot name="actions">@can('guardians.manage')<x-button-link :href="route('guardians.edit', $guardian)">Edit</x-button-link>@endcan</x-slot>
+    <x-slot name="actions">@if ($currentSchool->hasModule('communication') && auth()->user()->canAny(['chat.manage', 'messages.send']))<form method="POST" action="{{ route('chat.start') }}">@csrf<input type="hidden" name="guardian" value="{{ $guardian->ulid }}"><x-primary-button>Message in app</x-primary-button></form>@endif @can('guardians.manage')<x-button-link :href="route('guardians.edit', $guardian)">Edit</x-button-link>@endcan</x-slot>
     <x-card>
         <dl class="grid gap-2 text-sm sm:grid-cols-2">
             <div><dt class="text-gray-500">Phone</dt><dd>{{ \App\Support\Phone::local($guardian->phone) }}</dd></div>

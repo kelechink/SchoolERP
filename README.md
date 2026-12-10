@@ -869,3 +869,27 @@ Staff can also:
 The schedule and the stop limit are in **Automatic follow-up settings**. The wording is in Messages → Templates. The job is `figureedu:enquiry-follow-ups`, daily at 10:30.
 
 **Demo:** 14 enquiries at every stage. Sign in as `admin@demo.test`.
+
+## Parent chat (in-app inbox)
+
+A free messaging space between the school and parents, inside the app. It cuts down on paid WhatsApp/SMS and AI use.
+
+- **Everyone channel:** school-wide news. Only staff with `chat.manage` post here (proprietor, principal, admin office).
+- **Class channels:** one per class arm. That arm's class teacher and subject teachers post. Parents see the channels for their own children's classes. Turn on "Parents can post" to let parents reply in a channel.
+- **Private family threads:** one per parent, between that family and the school. Open one from **Parent chat → Message a parent**, or with **Message in app** on a parent's page. Parents see theirs as "Message the school".
+
+### Where people find it
+
+- **Staff:** **Parent chat** in the menu. It shows a red badge with unread private messages. The screen has three panes: the threads, the conversation, and the family's details (children, classes, phone). New messages appear every few seconds without reloading.
+- **Parents:** **Inbox** in the portal header, with an unread count.
+
+### When WhatsApp/SMS is still used (paid)
+
+- **Ticking "Also send by WhatsApp/SMS" on a post.** In a channel this sends to every parent in it; in a family thread, to that parent.
+- **A reminder.** If a parent hasn't read a private message after the school's wait time (Parent chat → right-hand panel; default 1 hour, or "Never"), they get one reminder with a link back to the inbox. There is at most one reminder per thread per day. `figureedu:chat-nudge` runs every 15 minutes.
+
+Staff with `chat.manage` can remove any message. A sender can remove their own.
+
+Demo: as principal@demo.test, open **Parent chat**. School-wide news, the JSS 1 class channel and four family threads are seeded.
+
+Tests: `tests/Feature/Engagement/ParentChatTest.php`.

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\School;
 use App\Models\User;
+use App\Services\Messaging\ParentChat;
 use App\Support\Tenancy\CurrentSchool;
 
 /**
@@ -47,7 +48,9 @@ class NavLinks
             $user->can('transport.drive') && $on('bus_tracking') && \Route::has('bus.index') ? ['My bus', route('bus.index'), 'bus.*', 'bus'] : null,
             $user->can('payroll.manage') && $on('payroll') ? ['Payroll', route('payroll.index'), ['payroll.*'], 'money'] : null,
             $user->can('messages.view') && $on('communication') ? ['Messages', route('messages.index'), 'messages.*', 'chat'] : null,
-            $user->can('assistant.inbox') && $on('ai_assistant') ? ['Parent inbox', route('assistant.inbox'), 'assistant.*', 'sparkle'] : null,
+            $user->canAny(['messages.view', 'chat.manage', 'results.enter']) && $on('communication') && \Route::has('chat.index')
+                ? ['Parent chat', route('chat.index'), 'chat.*', 'chat', $user->canAny(['chat.manage', 'messages.send']) ? app(ParentChat::class)->staffUnreadDirect($user) : 0] : null,
+            $user->can('assistant.inbox') && $on('ai_assistant') ? ['AI assistant', route('assistant.inbox'), 'assistant.*', 'sparkle'] : null,
         ]));
         $more = array_values(array_filter([
             $user->can('setup.manage') ? ['School setup', route('setup.index'), 'setup.*', 'cog'] : null,

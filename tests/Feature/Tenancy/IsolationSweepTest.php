@@ -15,6 +15,7 @@ use App\Models\BusTrip;
 use App\Models\CbtAttempt;
 use App\Models\CbtQuestion;
 use App\Models\CbtTest;
+use App\Models\ChatPost;
 use App\Models\ClassArm;
 use App\Models\ClassBookList;
 use App\Models\Concerns\BelongsToSchool;
@@ -62,6 +63,7 @@ use App\Models\TeacherAssignment;
 use App\Models\Term;
 use App\Models\UnansweredQuestion;
 use App\Models\User;
+use App\Services\Messaging\ParentChat;
 use App\Services\People\StudentRegistrar;
 use App\Services\StandardStructure;
 use App\Support\Tenancy\CurrentSchool;
@@ -133,6 +135,8 @@ class IsolationSweepTest extends TestCase
             'application' => fn () => Application::first(),
             'question' => fn () => CbtQuestion::first(),
             'test' => fn () => CbtTest::first(),
+            'thread' => fn () => app(ParentChat::class)->general(),
+            'post' => fn () => ChatPost::first() ?? app(ParentChat::class)->general()->posts()->create(['author' => 'staff', 'body' => 'Hi']),
             'enquiry' => fn () => Enquiry::first() ?? Enquiry::create(['parent_name' => 'B', 'phone' => '+2348030000009', 'source' => 'walk_in', 'stage' => 'new']),
             'attempt' => fn () => CbtAttempt::first() ?? CbtTest::first()->attempts()->create(['student_id' => Student::first()->id, 'pin' => '111111']),
             'pair' => fn () => CbtTest::first()->school_class_id.'|'.CbtTest::first()->subject_id,

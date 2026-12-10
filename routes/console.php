@@ -29,3 +29,4 @@ Schedule::command('figureedu:bus-prune')->dailyAt('02:30');
 Schedule::command('figureedu:practice')->weeklyOn(5, '14:00')->timezone('Africa/Lagos')->withoutOverlapping();
 Schedule::command('figureedu:practice --report')->weeklyOn(1, '07:30')->timezone('Africa/Lagos')->withoutOverlapping();
 Schedule::command('figureedu:enquiry-follow-ups')->dailyAt('10:30')->timezone('Africa/Lagos')->withoutOverlapping();
+Schedule::command('figureedu:chat-nudge')->everyFifteenMinutes()->withoutOverlapping();

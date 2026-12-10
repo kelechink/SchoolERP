@@ -10,6 +10,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Cbt;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
@@ -291,6 +292,25 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/children/{student}/results/{term}/report-card', [Portal\PortalController::class, 'reportCard'])->name('report-card');
         Route::get('/receipts/{payment}', [Portal\PortalController::class, 'receipt'])->name('receipt');
         Route::get('/assignments/{assignment}/attachment', [Portal\PortalController::class, 'attachment'])->name('attachment');
+        Route::middleware('module:communication')->group(function () {
+            Route::get('/inbox', [ChatController::class, 'index'])->name('inbox');
+            Route::get('/inbox/{thread}', [ChatController::class, 'show'])->name('inbox.show');
+            Route::post('/inbox/{thread}', [ChatController::class, 'store'])->middleware('throttle:30,1,chat-post')->name('inbox.store');
+            Route::get('/inbox/{thread}/poll', [ChatController::class, 'poll'])->name('inbox.poll');
+        });
+    });
+
+    // Parent chat, staff side
+    Route::middleware(['module:communication'])->prefix('chat')->name('chat.')->group(function () {
+        Route::get('/', [ChatController::class, 'index'])->name('index');
+        Route::post('/start', [ChatController::class, 'start'])->name('start');
+        Route::get('/families', [ChatController::class, 'families'])->name('families');
+        Route::put('/settings', [ChatController::class, 'nudgeSettings'])->name('nudge-settings');
+        Route::post('/posts/{post}/hide', [ChatController::class, 'hide'])->name('hide');
+        Route::get('/{thread}', [ChatController::class, 'show'])->name('show');
+        Route::post('/{thread}', [ChatController::class, 'store'])->middleware('throttle:60,1,chat-post')->name('store');
+        Route::get('/{thread}/poll', [ChatController::class, 'poll'])->name('poll');
+        Route::put('/{thread}/settings', [ChatController::class, 'settings'])->name('settings');
     });
 
     // Milestone 7: the assistant in the parent portal
