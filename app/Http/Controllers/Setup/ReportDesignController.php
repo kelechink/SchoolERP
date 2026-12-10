@@ -102,6 +102,7 @@ class ReportDesignController extends Controller
             'accent' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'logo' => ['nullable', Rule::in(array_keys(ReportDesign::LOGO_POSITIONS))],
             'photo' => ['nullable', 'boolean'],
+            'year_summary' => ['nullable', 'boolean'],
             'blocks' => ['array'],
             'blocks.*' => [Rule::in(array_keys(ReportDesign::BLOCKS))],
             'columns' => ['array'],

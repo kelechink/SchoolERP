@@ -89,6 +89,7 @@ class ReportDesign
             'accent' => preg_match('/^#[0-9a-fA-F]{6}$/', $accent) ? strtolower($accent) : $preset['accent'],
             'logo' => array_key_exists($input['logo'] ?? '', self::LOGO_POSITIONS) ? $input['logo'] : $preset['logo'],
             'photo' => (bool) ($input['photo'] ?? true),
+            'year_summary' => (bool) ($input['year_summary'] ?? true), // whole-year table on the session's last term
             'blocks' => $blocks,
             'columns' => array_values(array_intersect($input['columns'] ?? $preset['columns'], array_keys(self::COLUMNS))),
             'signatures' => collect($input['signatures'] ?? [['role' => 'Class teacher'], ['role' => 'Principal']])

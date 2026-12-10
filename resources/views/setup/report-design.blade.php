@@ -59,6 +59,10 @@
                         <input type="hidden" name="photo" value="0">
                         <input type="checkbox" name="photo" value="1" x-model="design.photo" class="rounded border-gray-300 text-indigo-600"> Student photo
                     </label>
+                    <label class="col-span-2 inline-flex items-center gap-2 text-sm text-gray-700">
+                        <input type="hidden" name="year_summary" value="0">
+                        <input type="checkbox" name="year_summary" value="1" x-model="design.year_summary" class="rounded border-gray-300 text-indigo-600"> Whole-year summary on the last term's report (each term's total, the year's average and promotion)
+                    </label>
                 </div>
             </section>
 

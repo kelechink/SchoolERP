@@ -1486,3 +1486,13 @@ Staff → Roles. The proprietor (`roles.manage`) can:
 - The proprietor, parent and student roles cannot be changed, and changing settings, managing roles and downloading all data stay with the proprietor (`SchoolRoles::OWNER_ONLY`).
 
 Every change is in the audit log, with the permissions before and after. Roles belong to one school (spatie teams on `school_id`). Tests: `tests/Feature/People/CustomRolesTest.php`.
+
+## Whole-year summary on the last term's report
+
+On the session's last term, each report card (PDF and the parent's download) shows a **Whole-year summary** under the scores:
+- each subject's total for every term, the year's average for that subject (terms with no score are left out) and its grade;
+- each term's average, plus the position if the school shows positions;
+- the year's average;
+- the promotion line. This uses the recorded promotion if the session has been closed. Otherwise it follows the pass mark: "Promoted to JSS 2", "Below the pass mark for promotion (40)", or "Completed SS 3" for a final class.
+
+Results imported for earlier terms (see "Moving from another system") are included. The designer has a **Whole-year summary** switch (`year_summary`, on by default). Nursery and Montessori sections that record observations don't show it. Tests: `tests/Feature/Results/YearSummaryTest.php`.

@@ -142,6 +142,28 @@
                             @endforeach
                         </tbody>
                     </table>
+                    @if ($c['year'] ?? null)
+                        @php($y = $c['year'])
+                        <div style="margin-top: 6px; font-weight: bold; color: {{ $accent }}">Whole-year summary</div>
+                        <table class="grid">
+                            <thead><tr>
+                                <th class="left" style="{{ $th }}">Subject</th>
+                                @foreach ($y['terms'] as $name)<th style="{{ $th }}">{{ $name }}</th>@endforeach
+                                <th style="{{ $th }}">Year average</th><th style="{{ $th }}">Grade</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach ($y['subjects'] as $row)
+                                    <tr><td class="left" style="{{ $border }}">{{ $row['name'] }}</td>
+                                        @foreach ($row['totals'] as $t)<td style="{{ $border }}">{{ $t === null ? '–' : $num($t) }}</td>@endforeach
+                                        <td style="{{ $border }}"><b>{{ $row['average'] === null ? '–' : $num($row['average']) }}</b></td><td style="{{ $border }}">{{ $row['grade'] }}</td></tr>
+                                @endforeach
+                                <tr><td class="left" style="{{ $border }}"><b>Term average</b></td>
+                                    @foreach ($y['termRows'] as $t)<td style="{{ $border }}">{{ $t['average'] === null ? '–' : number_format((float) $t['average'], 2) }}@if ($c['positionsEnabled'] && $t['position'])<br><span class="small">{{ $t['position'] }} of {{ $t['out_of'] }}</span>@endif</td>@endforeach
+                                    <td style="{{ $border }}" colspan="2"><b>{{ $y['average'] === null ? '–' : number_format($y['average'], 2) }}</b></td></tr>
+                            </tbody>
+                        </table>
+                        @if ($y['promotion'])<div style="margin-top: 3px"><b>Promotion:</b> {{ $y['promotion'] }}</div>@endif
+                    @endif
                 @endif
                 @break
 
