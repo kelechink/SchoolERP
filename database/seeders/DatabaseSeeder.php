@@ -142,5 +142,6 @@ class DatabaseSeeder extends Seeder
         $current->run($school, fn () => $this->call(EnquiriesDemoSeeder::class));
         $current->run($school, fn () => $this->call(ChatDemoSeeder::class));
         $current->run($school, fn () => $this->call(CbtDemoSeeder::class));
+        $current->run($school, fn () => $this->call(CurriculumDemoSeeder::class));
     }
 }

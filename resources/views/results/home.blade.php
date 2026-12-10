@@ -9,8 +9,8 @@
                     @php($pct = $row['expected'] ? min(100, round($row['entered'] / $row['expected'] * 100)) : 0)
                     <li class="py-3 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <a class="font-medium text-indigo-700 hover:underline" href="{{ route('results.grid', [$a->classArm, $a->subject]) }}">{{ $a->classArm->label() }} · {{ $a->subject->name }}</a>
-                            <p class="text-xs text-gray-500">{{ $row['entered'] }} of {{ $row['expected'] }} scores entered</p>
+                            <a class="font-medium text-indigo-700 hover:underline" href="{{ $row['observes'] ? route('results.observations', [$a->classArm, $a->subject]) : route('results.grid', [$a->classArm, $a->subject]) }}">{{ $a->classArm->label() }} · {{ $a->subject->name }}</a>
+                            <p class="text-xs text-gray-500">{{ $row['entered'] }} of {{ $row['expected'] }} {{ $row['observes'] ? 'children observed' : 'scores entered' }}</p>
                         </div>
                         <div class="w-40 h-2 bg-gray-100 rounded" role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100">
                             <div class="h-2 rounded {{ $pct === 100.0 || $pct === 100 ? 'bg-green-500' : 'bg-indigo-500' }}" style="width: {{ $pct }}%"></div>
@@ -33,6 +33,7 @@
 
     @if ($reviewArms->isNotEmpty())
         <x-card title="Broadsheets" subtitle="Check, approve and publish each class.">
+            <div class="mb-3 flex justify-end"><a href="{{ route('results.national-ca') }}" class="text-sm text-indigo-700 hover:underline">National CA export →</a></div>
             <x-table :headers="['Class', 'Status', '']">
                 @foreach ($reviewArms as $arm)
                     @php($status = $publications[$arm->id]->status ?? 'draft')

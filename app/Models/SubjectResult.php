@@ -23,6 +23,11 @@ class SubjectResult extends Model
         ];
     }
 
+    public function classArm(): BelongsTo
+    {
+        return $this->belongsTo(ClassArm::class);
+    }
+
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);

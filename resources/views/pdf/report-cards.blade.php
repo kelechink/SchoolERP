@@ -24,6 +24,12 @@
     .lower > tbody > tr > td { padding-right: 6px; }
     .comments { margin-top: 6px; }
     .comments td { border: 1px solid #bbb; padding: 5px; height: 16px; }
+    @if ($preview ?? false)
+    html { background: #e5e7eb; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 12px auto; width: calc(100% - 24px); max-width: 800px; padding: 22px 26px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.12); font-size: 10px; }
+    .school { font-size: 17px; }
+    @endif
 </style>
 </head>
 <body>

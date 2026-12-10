@@ -8,6 +8,7 @@ use App\Models\GradeBand;
 use App\Models\GradingScale;
 use App\Models\Score;
 use App\Models\Section;
+use App\Services\Results\CurriculumProfiles;
 use App\Services\StandardStructure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class SectionController extends Controller
         return view('setup.sections', [
             'sections' => Section::with(['components', 'gradingScale'])->orderBy('sort')->get(),
             'scales' => GradingScale::with('bands')->orderBy('name')->get(),
+            'profiles' => CurriculumProfiles::PROFILES,
             'formulas' => collect(StandardStructure::FORMULAS)->map(fn ($f) => ['label' => $f[0], 'rows' => collect($f[1])->map(fn ($c) => ['name' => $c[0], 'max_score' => $c[1]])->all(), 'exam' => collect($f[1])->search(fn ($c) => $c[2])])->all(),
         ]);
     }
@@ -86,11 +88,19 @@ class SectionController extends Controller
         return back()->with('status', "{$section->name} saved.");
     }
 
+    /** Apply a ready-made curriculum profile: scale, CA/exam split, report layout. */
+    public function profile(Request $request, Section $section): RedirectResponse
+    {
+        $data = $request->validate(['profile' => ['required', Rule::in(array_keys(CurriculumProfiles::PROFILES))]]);
+
+        return back()->with('status', CurriculumProfiles::apply($section, $data['profile']));
+    }
+
     public function storeScale(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
-            'type' => ['required', Rule::in(['score', 'descriptive'])],
+            'type' => ['required', Rule::in(['score', 'percentage', 'descriptive'])],
         ]);
 
         GradingScale::create($data);

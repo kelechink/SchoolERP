@@ -1,6 +1,22 @@
 <x-page title="Grading and CA/exam columns" width="max-w-5xl">
     @foreach ($sections as $section)
         <x-card :title="$section->name" subtitle="Columns must add up to 100. Each section can share the marks differently.">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3 rounded-lg bg-gray-50 p-3">
+                <form method="POST" action="{{ route('setup.sections.profile', $section) }}" class="flex flex-wrap items-end gap-2">
+                    @csrf
+                    <label class="text-sm">
+                        <span class="block text-xs font-medium text-gray-600">Curriculum profile</span>
+                        <select name="profile" class="input mt-1 text-sm" aria-label="Curriculum profile for {{ $section->name }}">
+                            @foreach ($profiles as $key => $p)<option value="{{ $key }}" @selected($section->curriculum === $key) title="{{ $p['description'] }}">{{ $p['label'] }}</option>@endforeach
+                        </select>
+                    </label>
+                    <button class="btn btn-secondary text-sm" onclick="return confirm('Apply this profile? It sets the grading scale, the CA/exam split (unless scores exist) and the report layout.')">Apply</button>
+                </form>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="text-xs text-gray-500">{{ $section->gradingScale?->type === 'descriptive' ? 'Records observations' : 'Records scores' }}</span>
+                    <a href="{{ route('setup.report-design', $section) }}" class="btn btn-secondary text-sm">Design report card</a>
+                </div>
+            </div>
             <form method="POST" action="{{ route('setup.sections.update', $section) }}" class="space-y-4" x-data="{ rows: {{ Js::from($section->components->map(fn ($c) => ['name' => $c->name, 'max_score' => $c->max_score])->values()) }}, exam: {{ (int) $section->components->search(fn ($c) => $c->is_exam) }}, formulas: {{ Js::from($formulas) }} }">
                 @csrf @method('PUT')
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -68,7 +84,7 @@
         <form method="POST" action="{{ route('setup.scales.store') }}" class="flex flex-wrap items-end gap-3">
             @csrf
             <x-field name="name" label="Name" />
-            <x-select name="type" label="Type" :options="['score' => 'Scores', 'descriptive' => 'Descriptive (early years)']" />
+            <x-select name="type" label="Type" :options="['score' => 'Grades from scores', 'percentage' => 'Percentage', 'descriptive' => 'Descriptive observations (early years)']" />
             <x-primary-button>Create</x-primary-button>
         </form>
     </x-card>

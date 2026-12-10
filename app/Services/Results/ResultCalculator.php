@@ -4,6 +4,7 @@ namespace App\Services\Results;
 
 use App\Models\ClassArm;
 use App\Models\Enrollment;
+use App\Models\Observation;
 use App\Models\ResultPublication;
 use App\Models\ResultSummary;
 use App\Models\Score;
@@ -27,6 +28,12 @@ class ResultCalculator
         $studentIds = Enrollment::where(['class_arm_id' => $arm->id, 'academic_session_id' => $term->academic_session_id])
             ->whereHas('student', fn ($q) => $q->where('status', 'active'))
             ->pluck('student_id');
+
+        if (CurriculumProfiles::observes($arm->schoolClass->section)) {
+            $this->summariseObservations($term, $arm, $studentIds);
+
+            return;
+        }
 
         $scores = Score::where(['term_id' => $term->id, 'class_arm_id' => $arm->id])
             ->whereIn('student_id', $studentIds)
@@ -88,6 +95,30 @@ class ResultCalculator
                         'out_of' => $outOf,
                     ],
                 );
+            }
+
+            ResultPublication::for($term, $arm)->update(['computed_at' => now()]);
+        });
+    }
+
+    /**
+     * Early-years sections record observations, not scores: a summary marks
+     * each observed child as ready for the report card, with no average or
+     * position, so approval, publishing and verification work the same way.
+     */
+    private function summariseObservations(Term $term, ClassArm $arm, Collection $studentIds): void
+    {
+        $counts = Observation::where(['term_id' => $term->id, 'class_arm_id' => $arm->id])->whereIn('student_id', $studentIds)
+            ->where(fn ($q) => $q->whereNotNull('descriptor')->orWhereNotNull('note'))
+            ->selectRaw('student_id, count(*) as n')->groupBy('student_id')->pluck('n', 'student_id');
+
+        DB::transaction(function () use ($term, $arm, $counts) {
+            SubjectResult::where(['term_id' => $term->id, 'class_arm_id' => $arm->id])->delete();
+            ResultSummary::where(['term_id' => $term->id, 'class_arm_id' => $arm->id])->whereNotIn('student_id', $counts->keys())->delete();
+
+            foreach ($counts as $studentId => $n) {
+                ResultSummary::updateOrCreate(['student_id' => $studentId, 'term_id' => $term->id],
+                    ['class_arm_id' => $arm->id, 'total' => 0, 'average' => 0, 'subjects_count' => $n, 'position' => null, 'out_of' => 0]);
             }
 
             ResultPublication::for($term, $arm)->update(['computed_at' => now()]);

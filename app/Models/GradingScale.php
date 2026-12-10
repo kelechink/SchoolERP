@@ -29,6 +29,11 @@ class GradingScale extends Model
         $band = $bands->sortByDesc(fn (GradeBand $b) => (float) $b->min_score)
             ->first(fn (GradeBand $b) => $score >= (float) $b->min_score);
 
+        if ($this->type === 'percentage') {
+            // The total itself is the grade; bands only add the letter and remark.
+            return ['grade' => rtrim(rtrim(number_format($score, 1), '0'), '.').'%', 'remark' => $band ? trim($band->grade.' · '.$band->remark, ' ·') : null, 'point' => $band?->point === null ? null : (float) $band->point];
+        }
+
         return $band ? ['grade' => $band->grade, 'remark' => $band->remark, 'point' => $band->point === null ? null : (float) $band->point] : null;
     }
 }

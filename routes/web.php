@@ -174,6 +174,10 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::post('/terms/{term}/current', [Setup\SessionController::class, 'makeCurrent'])->name('terms.current');
         Route::get('/sections', [Setup\SectionController::class, 'index'])->name('sections');
         Route::put('/sections/{section}', [Setup\SectionController::class, 'update'])->name('sections.update');
+        Route::post('/sections/{section}/profile', [Setup\SectionController::class, 'profile'])->name('sections.profile');
+        Route::get('/sections/{section}/report-design', [Setup\ReportDesignController::class, 'edit'])->name('report-design');
+        Route::put('/sections/{section}/report-design', [Setup\ReportDesignController::class, 'update'])->name('report-design.update');
+        Route::post('/sections/{section}/report-design/preview', [Setup\ReportDesignController::class, 'preview'])->name('report-design.preview');
         Route::post('/grading-scales', [Setup\SectionController::class, 'storeScale'])->name('scales.store');
         Route::put('/grading-scales/{scale}', [Setup\SectionController::class, 'updateScale'])->name('scales.update');
         Route::get('/classes', [Setup\ClassController::class, 'index'])->name('classes');
@@ -234,6 +238,8 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/', Results\ResultsHome::class)->name('home');
         Route::get('/grid/{arm}/{subject}', [Results\ScoreGridController::class, 'show'])->middleware('can:results.enter')->name('grid');
         Route::post('/grid/{arm}/{subject}', [Results\ScoreGridController::class, 'save'])->middleware('can:results.enter')->name('grid.save');
+        Route::get('/observations/{arm}/{subject}', [Results\ObservationController::class, 'show'])->middleware('can:results.enter')->name('observations');
+        Route::post('/observations/{arm}/{subject}', [Results\ObservationController::class, 'save'])->middleware('can:results.enter')->name('observations.save');
         Route::post('/sync', [Results\ScoreGridController::class, 'sync'])->middleware(['can:results.enter', 'throttle:60,1'])->name('sync');
         Route::get('/class/{arm}', [Results\ClassTeacherController::class, 'show'])->name('class');
         Route::put('/class/{arm}', [Results\ClassTeacherController::class, 'update'])->name('class.update');
@@ -242,6 +248,8 @@ Route::middleware(['tenant', 'auth'])->group(function () {
             Route::get('/broadsheet/{arm}', [Results\BroadsheetController::class, 'show'])->name('broadsheet');
             Route::post('/broadsheet/{arm}/compute', [Results\BroadsheetController::class, 'compute'])->name('compute');
             Route::get('/broadsheet/{arm}/export', [Results\BroadsheetController::class, 'export'])->name('export');
+            Route::get('/national-ca', [Results\NationalCaController::class, 'index'])->name('national-ca');
+            Route::get('/national-ca/export', [Results\NationalCaController::class, 'export'])->name('national-ca.export');
             Route::put('/broadsheet/{arm}/comments', [Results\BroadsheetController::class, 'comments'])->name('comments');
             Route::post('/broadsheet/{arm}/approve', [Results\BroadsheetController::class, 'approve'])->name('approve');
             Route::post('/broadsheet/{arm}/publish', [Results\BroadsheetController::class, 'publish'])->name('publish');

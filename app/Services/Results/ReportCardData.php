@@ -3,6 +3,7 @@
 namespace App\Services\Results;
 
 use App\Models\Enrollment;
+use App\Models\Observation;
 use App\Models\ResultComment;
 use App\Models\ResultSummary;
 use App\Models\School;
@@ -26,11 +27,14 @@ class ReportCardData
     public function build(Student $student, Term $term, bool $withImages = true): array
     {
         $school = $this->current->get();
-        $enrollment = Enrollment::with('classArm.schoolClass.section.components')
+        $enrollment = Enrollment::with('classArm.schoolClass.section.components', 'classArm.schoolClass.section.gradingScale.bands')
             ->where(['student_id' => $student->id, 'academic_session_id' => $term->academic_session_id])
             ->firstOrFail();
         $arm = $enrollment->classArm;
-        $components = $arm->schoolClass->section->components;
+        $section = $arm->schoolClass->section;
+        $components = $section->components;
+        $design = ReportDesign::for($section);
+        $observes = CurriculumProfiles::observes($section);
 
         $scores = Score::where(['student_id' => $student->id, 'term_id' => $term->id])->get()
             ->groupBy('subject_id');
@@ -55,7 +59,17 @@ class ReportCardData
         $verifyUrl = $summary?->verify_code ? self::schoolUrl($school, route('results.verify', $summary->verify_code, false)) : null;
         $balance = self::$balanceResolver ? (self::$balanceResolver)($student, $term) : null;
 
+        $observations = $observes
+            ? Observation::with('subject')->where(['student_id' => $student->id, 'term_id' => $term->id])->get()
+                ->sortBy('subject.name')->map(fn ($o) => ['subject' => $o->subject->name, 'descriptor' => $o->descriptor, 'note' => $o->note])->values()->all()
+            : [];
+
         return [
+            'design' => $design,
+            'observes' => $observes,
+            'observations' => $observations,
+            'scaleBands' => $observes ? $section->gradingScale->bands->map(fn ($b) => ['grade' => $b->grade, 'remark' => $b->remark])->all() : [],
+            'signatureImages' => collect($design->signatures)->map(fn ($s) => $withImages ? $this->dataUri($s['image'] ?? null) : null)->all(),
             'school' => $school,
             'student' => $student,
             'term' => $term->loadMissing('academicSession'),

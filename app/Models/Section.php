@@ -14,12 +14,13 @@ class Section extends Model
 
     protected $table = 'sections';
 
-    protected $fillable = ['name', 'code', 'curriculum', 'grading_scale_id', 'report_template', 'sort'];
+    protected $fillable = ['name', 'code', 'curriculum', 'grading_scale_id', 'report_template', 'report_design', 'sort'];
 
     protected function casts(): array
     {
         return [
             'sort' => 'integer',
+            'report_design' => 'array',
         ];
     }
 

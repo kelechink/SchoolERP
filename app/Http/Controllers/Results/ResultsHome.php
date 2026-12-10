@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Results;
 use App\Http\Controllers\Controller;
 use App\Models\ClassArm;
 use App\Models\Enrollment;
+use App\Models\Observation;
 use App\Models\ResultPublication;
 use App\Models\Score;
 use App\Models\Staff;
 use App\Models\TeacherAssignment;
 use App\Models\Term;
+use App\Services\Results\CurriculumProfiles;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -25,7 +27,7 @@ class ResultsHome extends Controller
 
         $staff = Staff::where('user_id', $user->id)->first();
 
-        $assignments = TeacherAssignment::with(['subject', 'classArm.schoolClass.section.components'])
+        $assignments = TeacherAssignment::with(['subject', 'classArm.schoolClass.section.components', 'classArm.schoolClass.section.gradingScale'])
             ->when(! $user->can('results.review'), fn ($q) => $q->where('staff_id', $staff?->id ?? 0))
             ->get()
             ->sortBy(fn ($a) => [$a->classArm->schoolClass->level, $a->classArm->name, $a->subject->name]);
@@ -37,10 +39,17 @@ class ResultsHome extends Controller
             ->selectRaw('class_arm_id, subject_id, count(*) as n')->groupBy('class_arm_id', 'subject_id')->get()
             ->mapWithKeys(fn ($r) => [$r->class_arm_id.'|'.$r->subject_id => (int) $r->n]);
 
-        $rows = $assignments->map(function ($a) use ($counts, $entered) {
+        $observed = Observation::where('term_id', $term->id)
+            ->selectRaw('class_arm_id, subject_id, count(*) as n')->groupBy('class_arm_id', 'subject_id')->get()
+            ->mapWithKeys(fn ($r) => [$r->class_arm_id.'|'.$r->subject_id => (int) $r->n]);
+
+        $rows = $assignments->map(function ($a) use ($counts, $entered, $observed) {
+            if (CurriculumProfiles::observes($a->classArm->schoolClass->section)) {
+                return ['assignment' => $a, 'expected' => $counts[$a->class_arm_id] ?? 0, 'entered' => $observed[$a->class_arm_id.'|'.$a->subject_id] ?? 0, 'observes' => true];
+            }
             $expected = ($counts[$a->class_arm_id] ?? 0) * $a->classArm->schoolClass->section->components->count();
 
-            return ['assignment' => $a, 'expected' => $expected, 'entered' => $entered[$a->class_arm_id.'|'.$a->subject_id] ?? 0];
+            return ['assignment' => $a, 'expected' => $expected, 'entered' => $entered[$a->class_arm_id.'|'.$a->subject_id] ?? 0, 'observes' => false];
         });
 
         $classTeacherArms = $staff ? ClassArm::with('schoolClass')->where('class_teacher_id', $staff->id)->get() : collect();

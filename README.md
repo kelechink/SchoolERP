@@ -978,3 +978,51 @@ Tests: `tests/Feature/GoLive/DashboardTest.php`.
 - **Parent app:** a branded header and a bottom tab bar (Home, Inbox with unread count, Ask the school, Store), like a native phone app.
 
 Tests: `tests/Feature/People/SearchTest.php`.
+
+## Milestone 10d: Curriculum profiles and report card designer
+
+Each section (Creche, Nursery, Primary, Junior and Senior Secondary, or Year groups) has its own curriculum profile. **Setup → Grading and CA/exam columns** shows a profile picker for each section:
+
+| Profile | Grading scale | Marks split | Report layout |
+|---|---|---|---|
+| Nigerian (NERDC) | A–F | CA 40 / exam 60 | Classic |
+| Nigerian senior secondary | WAEC A1–F9 | CA 40 / exam 60 | Classic |
+| British | IGCSE A*–U | CA 30 / exam 70 | Modern |
+| American | Percentage, with a letter and remark | CA 50 / exam 50 | Modern |
+| Early years (EYFS) | Emerging / Expected / Exceeding | Observations | Early years |
+| Montessori | Presented / Practising / Mastered | Observations | Early years |
+
+Applying a profile sets the scale, the CA/exam columns and the report layout. If a column already holds scores, the columns are left alone, so recorded marks never change mid-term. Everything stays editable afterwards, and you can still create your own scales: grades from scores, percentage, or descriptive.
+
+### Early years: observations instead of scores
+
+When a section uses a descriptive scale, teachers see **"N of M children observed"** in Results and open an observation sheet instead of the score grid. For each child they choose a level (for example Exceeding) and write a short note. On **compute**, each observed child gets a summary with no average or position. Approving, publishing, QR verification, bulk PDFs and the parent portal then work exactly as they do for scored classes. The report card shows *Area of learning · Level · Teacher's observation*, with a key to the levels.
+
+### Report card designer
+
+**Setup → sections → Design report card** opens the designer for that section. It has a live preview built from sample data, your logo, your CA columns and your grading scale.
+
+- **Template**: Classic, Modern, Compact or Early years. A template is a starting point for everything below.
+- **Style**: bordered, colour band, or compact type.
+- **Colour, title and logo**: accent colour, title (e.g. "Terminal report"), logo on the left, centre or right, or hidden, and the student photo on or off.
+- **Blocks and order**: student details, attendance, scores or observations, behaviour and skills, comments, outstanding fees, signatures and QR verification. Tick a block to show it; use the arrows to move it.
+- **Score columns**: CA and exam columns, subject position, class average, highest and lowest, remark. Subject, total and grade always show.
+- **Signatures**: up to three, each with a role, an optional name and an optional signature image (PNG or JPG, 512 KB). Replaced or removed images are deleted from storage.
+- **Footer note**: a motto or reminder.
+
+**Open sample PDF** renders the same design through the PDF engine, so you can check print output before saving. Saved designs apply at once to single, bulk and portal report cards. Each change is written to the audit log.
+
+### National CA export
+
+Schools name classes their own way (Year 7, Grade 6, JSS 1). Each class carries a **national code** (JSS1, PRY4, …), which is set automatically by the standard structure and editable in **Setup → Classes**.
+
+**Results → Broadsheets → National CA export** downloads a CSV with one row per student and subject: session, term, national class code, school class, arm, admission number, names, gender, subject, CA, exam, total and grade. You can export one class or every mapped class. Classes without a code are listed as not mapped and are left out of the file.
+
+### Demo data
+
+`CurriculumDemoSeeder` does three things:
+- switches Nursery to the early-years profile and records observations for every Nursery child;
+- gives the secondary sections a "Terminal report" design with three signature lines;
+- gives Senior Secondary the WAEC profile.
+
+Tests are in `tests/Feature/Results/CurriculumAndReportDesignTest.php`.
