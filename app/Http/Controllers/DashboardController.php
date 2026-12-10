@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\School;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\Term;
+use App\Services\Dashboard\Analytics;
 use App\Services\Dashboard\GettingStarted;
 use App\Services\Dashboard\SchoolDashboard;
 use App\Support\Tenancy\CurrentSchool;
@@ -13,7 +16,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, CurrentSchool $current, SchoolDashboard $dashboard, GettingStarted $gettingStarted): View|RedirectResponse
+    public function __invoke(Request $request, CurrentSchool $current, SchoolDashboard $dashboard, GettingStarted $gettingStarted, Analytics $analytics): View|RedirectResponse
     {
         // Parents (who have no staff roles) use the parent portal.
         if ($request->user()->can('portal.view') && $request->user()->getRoleNames()->diff(['parent'])->isEmpty()) {
@@ -25,10 +28,14 @@ class DashboardController extends Controller
         $staff = Staff::where('user_id', $user->id)->first();
         $today = now()->setTimezone(config('figureedu.timezone'))->toDateString();
 
+        $stats = $school->hasModule('dashboard') ? $dashboard->for($user) : [];
+
         return view('dashboard', [
             'school' => $school,
+            'insights' => $stats ? $this->insights($request, $analytics, $stats['term'], $school) : [],
+            'attention' => $analytics->attention($user),
             'roles' => $user->getRoleNames(),
-            'stats' => $school->hasModule('dashboard') ? $dashboard->for($user) : [],
+            'stats' => $stats,
             'checklist' => $user->canAny(['setup.manage', 'school.settings']) ? $gettingStarted->steps($school, $user) : [],
             'staff' => $staff,
             'clock' => $staff ? StaffAttendance::where(['staff_id' => $staff->id, 'date' => $today])->first() : null,
@@ -50,5 +57,40 @@ class DashboardController extends Controller
                 $user->can('school.settings') ? ['FigureEdu billing', route('billing.index'), 'Your plan and invoices'] : null,
             ])),
         ]);
+    }
+
+    /** Trends and breakdowns for the chosen period, each only for users allowed to see it. */
+    private function insights(Request $request, Analytics $analytics, Term $term, School $school): array
+    {
+        $user = $request->user();
+        $range = $analytics->range($request->query('range'), $term);
+        $out = ['range' => $range, 'term_week' => $this->termWeek($term)];
+        if ($user->can('fees.view')) {
+            $out['collections'] = $analytics->collections($range);
+            $out['fees_by_class'] = $analytics->feesByClass($term);
+            $out['unpaid_families'] = $analytics->unpaidFamilies($term);
+        }
+        if ($user->canAny(['attendance.manage', 'dashboard.view'])) {
+            $out['attendance'] = $analytics->attendance($range);
+        }
+        if ($user->can('enquiries.manage') && $school->hasModule('enquiries')) {
+            $out['funnel'] = $analytics->funnel($range);
+            $out['enquiries'] = $analytics->newEnquiries($range);
+        }
+        if ($user->can('results.review')) {
+            $out['subjects'] = $analytics->subjects($term);
+        }
+
+        return $out;
+    }
+
+    /** @return array{week: int, weeks: int, pct: int} */
+    private function termWeek(Term $term): array
+    {
+        $start = $term->starts_on->copy()->startOfDay();
+        $weeks = max(1, (int) ceil(($start->diffInDays($term->ends_on) + 1) / 7));
+        $week = (int) min($weeks, max(1, (int) floor($start->diffInDays(now()) / 7) + 1));
+
+        return ['week' => $week, 'weeks' => $weeks, 'pct' => (int) round($week / $weeks * 100)];
     }
 }

@@ -10,3 +10,19 @@
     --brand-400: 129 140 248; --brand-500: 99 102 241; --brand-600: 79 70 229; --brand-700: 67 56 202;
     --brand-800: 55 48 163; --brand-900: 49 46 129; --brand-950: 30 27 75;
 }
+
+/* Chart roles (validated categorical palette, slots 1-2; status set). */
+:root {
+    --viz-1: #257de0;
+    --viz-2: #f47230;
+    --viz-surface: #ffffff;
+    --viz-ink-1: #191919;
+    --viz-ink-2: #666666;
+    --viz-grid: #e7e7e7;
+    --viz-axis: #c2c2c2;
+    --viz-good: #0aac23;
+    --viz-warning: #fbb315;
+    --viz-serious: #f18a59;
+    --viz-critical: #dc3c3d;
+    --viz-good-text: #006c10;
+}

@@ -918,3 +918,45 @@ Every school sends WhatsApp messages in one of two ways.
 - Platform admins see each school's WhatsApp status on the school page.
 
 Tests: `tests/Feature/Engagement/SchoolWhatsAppTest.php`.
+
+## Analytical dashboard
+
+The dashboard works like a project board: headline figures, a "needs attention" column and chart cards you can rearrange. Each person sees only what their role allows.
+
+### Period and headline figures
+
+- **Period switch:** last 7 days, 30 days, 90 days, or this term. It only appears when the person has charts that change with it.
+- **Headline tiles:**
+  - Money received, with a sparkline and the change against the previous period of the same length.
+  - Collection rate for the term, with what is outstanding and how many families have paid nothing.
+  - Attendance today, plus the period rate and the change in percentage points.
+  - Students, new enquiries and open enquiries.
+- Changes always show an arrow, a sign and words, so they never rely on colour alone.
+
+### Needs attention
+
+Counts that link to the work, each with a priority label:
+
+- payments to approve
+- leave requests
+- lesson notes to review
+- results to approve or publish
+- enquiries nobody has called for a week
+- unread private parent messages
+
+### Chart cards
+
+- **Money received:** daily bars, or weekly for longer periods, with a hover tooltip showing the exact amount.
+- **Attendance rate:** a line with a crosshair tooltip and a 90% target line.
+- **Fees by class:** collected and outstanding in each class.
+- **Admissions funnel:** enquired → contacted → visited → applied → enrolled, with the conversion rate.
+- **Average score by subject:** the strongest six and the weakest three.
+- **Top debtors**, **Staff today** and **Enrolment by class**.
+
+### Customise
+
+Under **Customise**, choose which cards to show. Drag a card by its title to reorder. The layout is saved on that device.
+
+Charts are plain HTML and SVG with no chart library. They use a colour-blind-checked palette defined as CSS variables (`--viz-*` in `resources/css/app.css`). The data comes from `App\Services\Dashboard\Analytics`.
+
+Tests: `tests/Feature/GoLive/DashboardTest.php`.
