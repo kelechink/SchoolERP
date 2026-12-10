@@ -2,7 +2,7 @@
     <x-card title="{{ config('figureedu.plans.'.$school->plan.'.name') }} plan">
         <p class="text-sm text-gray-700">
             {{ \App\Support\Money::format($quote['price_per_student_kobo']) }} per active student per term.
-            With {{ number_format($quote['student_count']) }} students today, a term comes to {{ \App\Support\Money::format($quote['amount_kobo']) }}@if ($quote['discount_kobo']) after the founding-school discount of {{ \App\Support\Money::format($quote['discount_kobo']) }}@endif.
+            With {{ number_format($quote['student_count']) }} students today, a term comes to {{ \App\Support\Money::format($quote['amount_kobo']) }}@if ($quote['discount_kobo']) after discounts of {{ \App\Support\Money::format($quote['discount_kobo']) }}@endif.@if ($quote['group_student_count'] ?? null) Priced on your group's {{ number_format($quote['group_student_count']) }} students across all campuses.@endif
             @foreach ($quote['addons'] ?? [] as $a) Includes {{ $a['name'] }}: {{ $a['quantity'] }} × {{ \App\Support\Money::format($a['unit_kobo']) }}.@endforeach
         </p>
         @if ($school->isReadOnly())

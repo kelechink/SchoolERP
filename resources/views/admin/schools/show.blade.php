@@ -24,6 +24,13 @@
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">WhatsApp</dt><dd class="sm:col-span-2">
                     @if ($whatsapp){{ $whatsapp->display_phone ?: $whatsapp->phone_number_id }} (own number, {{ strtolower(\App\Models\WhatsAppAccount::STATUSES[$whatsapp->status] ?? $whatsapp->status) }}){{ $whatsapp->last_error && ! $whatsapp->isLive() ? ' — '.$whatsapp->last_error : '' }}
                     @else Shared FigureEdu number @endif</dd></div>
+                <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Campus group</dt><dd class="sm:col-span-2">
+                    @if ($school->group)
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span>{{ $school->group->name }} · {{ $school->group->campuses->map(fn ($c) => $c->campusLabel())->join(', ') }}</span>
+                            <form method="POST" action="{{ route('admin.schools.link-owner', $school) }}">@csrf<button class="text-xs font-medium text-indigo-700 hover:underline">Link proprietor across campuses</button></form>
+                        </div>
+                    @else Single campus @endif</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-gray-500">Modules</dt><dd class="sm:col-span-2">{{ $school->modules->where('enabled', true)->map(fn ($m) => config('figureedu.modules.'.$m->module.'.name', $m->module))->join(', ') }}</dd></div>
             </dl>
 

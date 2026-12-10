@@ -154,5 +154,8 @@ class DatabaseSeeder extends Seeder
             ['kind' => 'service_agreement', 'title' => 'Service agreement', 'signed_on' => today()->subMonths(11), 'renews_on' => today()->addMonth(), 'notes' => 'Paper copy in the Abuja office file.', 'uploaded_by' => $admin->id],
             ['kind' => 'dpa', 'title' => 'Data processing agreement', 'signed_on' => today()->subMonths(11), 'renews_on' => today()->addMonth(), 'uploaded_by' => $admin->id],
         ]);
+
+        // Multi-campus: a second campus in Kubwa, one proprietor login for both.
+        $this->call(CampusDemoSeeder::class);
     }
 }

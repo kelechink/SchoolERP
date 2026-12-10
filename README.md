@@ -1119,3 +1119,76 @@ Removing a contract deletes its file.
 Every successful change made in the back office is recorded by `RecordPlatformAction` middleware: who, which action, which school, which fields changed (never their values, and never secrets), and the IP address. Controllers also log their own descriptive entries, for example the catalogue before and after. **Platform audit log** lists them with search. As in schools, entries cannot be edited or deleted. Impersonation is not built yet; when it is, it will log here too.
 
 Tests are in `tests/Feature/GoLive/BackOfficeTest.php`.
+
+## Milestone 10g: Multi-campus schools
+
+A school with several campuses is a **group**. Each campus stays a school of
+its own: its own address (`demo.figureedu.test`, `demo-kubwa.figureedu.test`),
+records, staff logins, fees and results. Nothing is shared between campus
+databases by accident. The group adds four things on top.
+
+### One owner login across campuses
+
+In the back office, edit a school and pick (or start) a **campus group** and a
+**campus name**. Then press **Link proprietor across campuses** on the school
+page. The proprietor gets an account on every campus in the group, with the
+same email and password, tied together by a private `group_person` id.
+
+A **Campus** picker appears at the top of the side menu (and in the user menu
+for the top layout). Choosing a campus issues a one-time token that lasts one
+minute. The browser goes to that campus's address, the token is spent and a
+fresh session starts there. The token cannot be reused, cannot be spent on a
+different campus, and only works for people linked by the back office. Each hop
+is written to the audit log.
+
+### All campuses overview
+
+`/group` (**All campuses** in the menu, linked owners only) puts the campuses
+side by side for the current term:
+
+- active students;
+- fees billed and collected, with a collection bar;
+- results average;
+- staff, and the latest monthly payroll.
+
+Totals sit above the table, and recent transfers are listed below it.
+
+### Transfers that keep history
+
+On a student's page, **Move to another campus** picks the campus and class.
+The transfer then does the following:
+
+- The student's record here stays, marked *transferred*, with every result,
+  invoice and attendance mark it already had. It cannot be reinstated, which
+  prevents duplicates.
+- A new record opens at the other campus with a new admission number. It
+  carries the student's details, photo and parents. A parent is matched by
+  phone at that campus, otherwise copied there.
+- Any outstanding balance stays on the old campus. It is recorded on the
+  transfer and shown on both students' pages.
+
+`campus_transfers` links the two records so history can be followed either
+way.
+
+### Billing on the combined count
+
+Every campus still gets its own invoice for its own students. The price is
+based on the whole group's active students:
+
+| Combined students | Group discount |
+|---|---|
+| 250 or more | 5% |
+| 500 or more | 10% |
+| 1000 or more | 15% |
+
+The group discount is added to any founding-school discount. The tiers are in
+`config/figureedu.php` under `billing.group_discount_tiers`. Each invoice
+records `group_student_count`.
+
+### Demo
+
+The seeder adds **Demo Academy Kubwa** (`demo-kubwa.figureedu.test`, 72
+nursery and primary pupils, 5 staff) to the Demo Academy Group. Sign in as
+`proprietor@demo.test` / `password123` and use the Campus picker.
+
+Tests: `tests/Feature/GoLive/MultiCampusTest.php`.

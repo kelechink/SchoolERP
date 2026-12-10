@@ -6,6 +6,7 @@ use App\Http\Requests\StudentRequest;
 use App\Models\AcademicSession;
 use App\Models\ClassArm;
 use App\Models\Student;
+use App\Services\Campus\CampusGroups;
 use App\Services\People\StudentRegistrar;
 use App\Support\Tenancy\CurrentSchool;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -76,6 +77,8 @@ class StudentController extends Controller
             'student' => $student,
             'siblings' => $student->siblings()->get(),
             'canSeeSensitive' => $request->user()->can('students.sensitive'),
+            'transfers' => app(CampusGroups::class)->historyFor($student),
+            'otherCampuses' => app(CampusGroups::class)->campuses(app(CurrentSchool::class)->get())->where('id', '!=', $student->school_id)->values(),
         ]);
     }
 

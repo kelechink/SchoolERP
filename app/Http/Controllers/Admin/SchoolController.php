@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SchoolRequest;
 use App\Models\School;
+use App\Models\User;
 use App\Models\WhatsAppAccount;
+use App\Services\Campus\CampusGroups;
 use App\Services\ModuleCatalogue;
 use App\Services\Platform\PlatformBilling;
 use App\Services\Platform\SchoolHealth;
 use App\Services\SchoolProvisioner;
+use App\Support\Tenancy\CurrentSchool;
 use App\Support\Tenancy\SchoolScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,7 +86,7 @@ class SchoolController extends Controller
 
     public function update(SchoolRequest $request, School $school, SchoolProvisioner $provisioner): RedirectResponse
     {
-        $school->update($request->schoolAttributes());
+        $school->update(['school_group_id' => $request->groupId()] + $request->schoolAttributes());
         $provisioner->syncModules($school, $request->validated('modules', []));
 
         activity()->performedOn($school)->causedBy($request->user())
@@ -92,5 +95,16 @@ class SchoolController extends Controller
             ->log('School modules updated');
 
         return redirect()->route('admin.schools.show', $school)->with('status', 'School updated.');
+    }
+
+    /** Give this school's proprietor one login across every campus of its group. */
+    public function linkOwner(School $school, CampusGroups $groups, CurrentSchool $current): RedirectResponse
+    {
+        abort_if($school->school_group_id === null, 422, 'Put the school in a group first.');
+        $owner = $current->run($school, fn () => User::role('proprietor')->where('is_active', true)->orderBy('id')->first());
+        abort_if($owner === null, 422, 'This school has no active proprietor.');
+        $count = $groups->linkOwner($owner);
+
+        return redirect()->route('admin.schools.show', $school)->with('status', "{$owner->name} can now switch between {$school->group->name} campuses ({$count} linked).");
     }
 }

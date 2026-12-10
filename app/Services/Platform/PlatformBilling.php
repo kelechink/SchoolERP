@@ -35,7 +35,16 @@ class PlatformBilling
         $students = $this->activeStudents($school);
         $price = (int) config('figureedu.plans.'.$school->plan.'.price_per_student_kobo', 0);
         $gross = $students * $price;
-        $discount = $school->is_founding ? intdiv($gross * (int) config('figureedu.billing.founding_discount_percent'), 100) : 0;
+        $percent = $school->is_founding ? (int) config('figureedu.billing.founding_discount_percent') : 0;
+
+        // Campuses of a group are priced on the combined count.
+        $groupCount = null;
+        if ($school->school_group_id) {
+            $groupCount = Student::withoutGlobalScope(SchoolScope::class)->where('status', 'active')
+                ->whereIn('school_id', School::where('school_group_id', $school->school_group_id)->select('id'))->count();
+            $percent += $this->groupDiscountPercent($groupCount);
+        }
+        $discount = intdiv($gross * min($percent, 100), 100);
 
         // Add-ons are charged in full (the founding discount is on the plan only).
         $addons = [];
@@ -45,8 +54,22 @@ class PlatformBilling
         }
         $addonsKobo = (int) collect($addons)->sum(fn ($a) => $a['quantity'] * $a['unit_kobo']);
 
-        return ['student_count' => $students, 'price_per_student_kobo' => $price, 'discount_kobo' => $discount,
+        return ['student_count' => $students, 'group_student_count' => $groupCount, 'price_per_student_kobo' => $price, 'discount_kobo' => $discount,
             'addons_kobo' => $addonsKobo, 'addons' => $addons ?: null, 'amount_kobo' => $gross - $discount + $addonsKobo];
+    }
+
+    /** Volume discount for a group, from the combined student count. */
+    public function groupDiscountPercent(int $combined): int
+    {
+        $tiers = (array) config('figureedu.billing.group_discount_tiers', []);
+        krsort($tiers);
+        foreach ($tiers as $min => $percent) {
+            if ($combined >= (int) $min) {
+                return (int) $percent;
+            }
+        }
+
+        return 0;
     }
 
     /** Invoice every active or read-only school for a period, once each. Returns invoices created. */

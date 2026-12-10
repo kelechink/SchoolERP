@@ -22,6 +22,7 @@ class User extends Authenticatable
     protected $attributes = [
         'is_platform_admin' => false,
         'is_active' => true,
+        'group_person' => null,
     ];
 
     protected $fillable = [

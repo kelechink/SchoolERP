@@ -23,7 +23,7 @@ class School extends Model
 
     protected $fillable = [
         'name', 'slug', 'plan', 'status', 'email', 'phone', 'address',
-        'logo_path', 'primary_colour', 'secondary_colour', 'setup_fee_status', 'is_founding', 'settings', 'account_manager_id',
+        'logo_path', 'primary_colour', 'secondary_colour', 'setup_fee_status', 'is_founding', 'settings', 'account_manager_id', 'school_group_id', 'campus_name',
     ];
 
     protected function casts(): array
@@ -42,6 +42,17 @@ class School extends Model
     public function modules(): HasMany
     {
         return $this->hasMany(SchoolModule::class);
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(SchoolGroup::class, 'school_group_id');
+    }
+
+    /** The name to show in a campus switcher: the campus name, else the school name. */
+    public function campusLabel(): string
+    {
+        return $this->campus_name ?: $this->name;
     }
 
     public function contracts(): HasMany

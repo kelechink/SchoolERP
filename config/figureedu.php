@@ -73,6 +73,9 @@ return [
         'bus_per_term_kobo' => 1_500_000, // bus tracking add-on: ₦15,000 per bus per term
         'reminder_every_days' => 7,
         'read_only_after_days' => 30, // unpaid this long after the due date
+        // Multi-campus groups: each campus gets its own invoice, priced on the
+        // group's combined student count. Percent off the plan, by size.
+        'group_discount_tiers' => [1000 => 15, 500 => 10, 250 => 5],
     ],
 
     /*

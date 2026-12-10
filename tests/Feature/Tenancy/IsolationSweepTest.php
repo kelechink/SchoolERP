@@ -89,6 +89,7 @@ class IsolationSweepTest extends TestCase
         return [
             'user' => fn () => User::first(),
             'student' => fn () => Student::first(),
+            'campus' => fn () => app(\App\Support\Tenancy\CurrentSchool::class)->get()->slug, // another school, by its slug
             'guardian' => fn () => Guardian::first(),
             'staff' => fn () => Staff::first(),
             'term' => fn () => Term::first(),

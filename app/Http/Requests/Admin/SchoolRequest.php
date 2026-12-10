@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\School;
+use App\Models\SchoolGroup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,6 +44,9 @@ class SchoolRequest extends FormRequest
             'setup_fee_status' => ['required', Rule::in(['unpaid', 'paid', 'waived'])],
             'is_founding' => ['boolean'],
             'account_manager_id' => ['nullable', Rule::exists('users', 'id')->where('is_platform_admin', true)->whereNull('school_id')],
+            'school_group_id' => ['nullable', Rule::exists('school_groups', 'id')],
+            'new_group' => ['nullable', 'string', 'max:150'],
+            'campus_name' => ['nullable', 'string', 'max:100'],
         ];
 
         if ($creating) {
@@ -68,6 +72,15 @@ class SchoolRequest extends FormRequest
         return $this->safe()->only([
             'name', 'slug', 'plan', 'email', 'phone', 'address', 'primary_colour',
             'secondary_colour', 'setup_fee_status', 'is_founding', 'status', 'account_manager_id',
+            'school_group_id', 'campus_name',
         ]);
+    }
+
+    /** A new group typed in wins over the picked one. */
+    public function groupId(): ?int
+    {
+        $name = trim((string) $this->validated('new_group'));
+
+        return $name !== '' ? SchoolGroup::create(['name' => $name])->id : ($this->validated('school_group_id') ? (int) $this->validated('school_group_id') : null);
     }
 }

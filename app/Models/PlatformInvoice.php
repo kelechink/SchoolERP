@@ -11,7 +11,7 @@ class PlatformInvoice extends Model
 {
     use HasPublicUlid;
 
-    protected $fillable = ['school_id', 'number', 'period', 'student_count', 'price_per_student_kobo', 'discount_kobo', 'addons_kobo', 'addons', 'amount_kobo', 'due_on', 'status', 'paid_at', 'payment_reference', 'reminded_at'];
+    protected $fillable = ['school_id', 'number', 'period', 'student_count', 'group_student_count', 'price_per_student_kobo', 'discount_kobo', 'addons_kobo', 'addons', 'amount_kobo', 'due_on', 'status', 'paid_at', 'payment_reference', 'reminded_at'];
 
     protected function casts(): array
     {

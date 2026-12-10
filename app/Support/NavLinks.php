@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\School;
 use App\Models\User;
+use App\Services\Campus\CampusGroups;
 use App\Services\Messaging\ParentChat;
 use App\Support\Tenancy\CurrentSchool;
 
@@ -38,6 +39,7 @@ class NavLinks
         $on = fn (string $module) => $school?->hasModule($module) ?? false;
         $main = array_values(array_filter([
             ['Dashboard', route('dashboard'), 'dashboard', 'home'],
+            app(CampusGroups::class)->canViewGroup($user) ? ['All campuses', route('campus.dashboard'), 'campus.*', 'chart'] : null,
             $user->can('students.view') ? ['Students', route('students.index'), 'students.*', 'users'] : null,
             $user->can('enquiries.manage') && $on('enquiries') ? ['Enquiries', route('enquiries.index'), 'enquiries.*', 'phone'] : null,
             $user->can('admissions.manage') && $on('admissions') ? ['Admissions', route('admissions.index'), 'admissions.*', 'inbox'] : null,

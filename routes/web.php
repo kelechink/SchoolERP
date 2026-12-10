@@ -9,6 +9,7 @@ use App\Http\Controllers\Assistant;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BillingController;
+use App\Http\Controllers\Campus;
 use App\Http\Controllers\Cbt;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
@@ -56,6 +57,7 @@ Route::domain(config('figureedu.admin_subdomain').'.'.config('figureedu.domain')
         Route::get('/schools/{school}', [AdminSchoolController::class, 'show'])->name('schools.show');
         Route::get('/schools/{school}/edit', [AdminSchoolController::class, 'edit'])->name('schools.edit');
         Route::put('/schools/{school}', [AdminSchoolController::class, 'update'])->name('schools.update');
+        Route::post('/schools/{school}/link-owner', [AdminSchoolController::class, 'linkOwner'])->name('schools.link-owner');
         Route::post('/schools/{school}/domains', [AdminSchoolDomainController::class, 'store'])->name('schools.domains.store');
         Route::delete('/schools/{school}/domains/{domain}', [AdminSchoolDomainController::class, 'destroy'])
             ->scopeBindings()->name('schools.domains.destroy');
@@ -163,8 +165,15 @@ Route::middleware(['tenant', 'guest', 'module:parent_portal'])->prefix('parent')
 Route::get('/verify/{code}', Results\VerifyController::class)->middleware(['tenant', 'throttle:30,1'])->name('results.verify');
 Route::get('/school-logo', [SchoolAssetController::class, 'logo'])->middleware('tenant')->name('school.logo');
 
+// Multi-campus: arrival end of a campus hop (one-time token, signs in here).
+Route::get('/campus/enter/{token}', [Campus\CampusController::class, 'enter'])->middleware(['tenant', 'throttle:20,1'])->name('campus.enter');
+
 Route::middleware(['tenant', 'auth'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/group', [Campus\CampusController::class, 'dashboard'])->name('campus.dashboard');
+    Route::post('/campuses/{campus}/switch', [Campus\CampusController::class, 'switch'])->middleware('throttle:20,1')->name('campus.switch');
+    Route::get('/campuses/{campus}/arms', [Campus\CampusController::class, 'arms'])->name('campus.arms');
+    Route::post('/students/{student}/transfer', [Campus\CampusController::class, 'transfer'])->middleware('module:students')->name('students.transfer');
     Route::get('/search', SearchController::class)->middleware('throttle:120,1,search')->name('search');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

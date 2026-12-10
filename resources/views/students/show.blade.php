@@ -80,6 +80,52 @@
         </x-card>
     @endif
 
+    @if ($transfers->isNotEmpty())
+        <x-card title="Campus transfers">
+            <ul class="divide-y divide-gray-100 text-sm">
+                @foreach ($transfers as $t)
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span>
+                            @if ($t->from_student_id === $student->id)
+                                Moved to <b>{{ $t->toSchool->campusLabel() }}</b>
+                            @else
+                                Joined from <b>{{ $t->fromSchool->campusLabel() }}</b>
+                            @endif
+                            <span class="text-gray-500">· {{ $t->created_at->format('j M Y') }}{{ $t->reason ? ' · '.$t->reason : '' }}</span>
+                        </span>
+                        @if ($t->balance_kobo > 0)<span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">₦{{ number_format($t->balance_kobo / 100) }} owed at {{ $t->fromSchool->campusLabel() }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+            <p class="mt-2 text-xs text-gray-500">Results, fees and attendance stay on the campus where they happened.</p>
+        </x-card>
+    @endif
+
+    @if ($otherCampuses->isNotEmpty() && $student->status === 'active')
+        @can('students.manage')
+            <x-card title="Move to another campus">
+                <form method="POST" action="{{ route('students.transfer', $student) }}" class="grid items-end gap-3 sm:grid-cols-4"
+                      x-data="{ campus: '', arms: [], async load() { this.arms = this.campus ? await (await fetch('{{ url('/campuses') }}/' + this.campus + '/arms', { headers: { Accept: 'application/json' } })).json() : [] } }">
+                    @csrf
+                    <label class="text-sm"><span class="mb-1 block font-medium text-gray-700">Campus</span>
+                        <select name="campus" x-model="campus" @change="load()" class="input w-full" required>
+                            <option value="">Choose…</option>
+                            @foreach ($otherCampuses as $c)<option value="{{ $c->slug }}">{{ $c->campusLabel() }}</option>@endforeach
+                        </select>
+                    </label>
+                    <label class="text-sm"><span class="mb-1 block font-medium text-gray-700">Class</span>
+                        <select name="arm" class="input w-full" required>
+                            <template x-for="a in arms" :key="a.ulid"><option :value="a.ulid" x-text="a.label"></option></template>
+                        </select>
+                    </label>
+                    <x-field name="reason" label="Reason (optional)" />
+                    <x-primary-button onclick="return confirm('Move this student? This record will be kept here as transferred, and a new one opened at the other campus.')">Transfer</x-primary-button>
+                </form>
+                <p class="mt-2 text-xs text-gray-500">The student keeps their history here; parents and photo go across. Any unpaid fees stay on this campus.</p>
+            </x-card>
+        @endcan
+    @endif
+
     @can('students.manage')
         <x-card title="Leaving the school">
             @if ($student->status === 'active')
@@ -90,7 +136,7 @@
                     <x-field name="left_reason" label="Notes" />
                     <x-danger-button>Record</x-danger-button>
                 </form>
-            @elseif (in_array($student->status, ['withdrawn', 'transferred']))
+            @elseif (in_array($student->status, ['withdrawn', 'transferred']) && ! $transfers->contains('from_student_id', $student->id))
                 <form method="POST" action="{{ route('students.reinstate', $student) }}">@csrf<x-secondary-button type="submit">Reinstate</x-secondary-button></form>
             @endif
         </x-card>

@@ -32,6 +32,24 @@
         </select>
         <x-input-error :messages="$errors->get('account_manager_id')" class="mt-2" />
     </div>
+    @if ($school->exists)
+        <div>
+            <x-input-label for="school_group_id" value="Campus group" />
+            <select id="school_group_id" name="school_group_id" class="{{ $field }}">
+                <option value="">Single campus</option>
+                @foreach (\App\Models\SchoolGroup::orderBy('name')->get() as $g)
+                    <option value="{{ $g->id }}" @selected((int) old('school_group_id', $school->school_group_id) === $g->id)>{{ $g->name }}</option>
+                @endforeach
+            </select>
+            <x-text-input name="new_group" class="mt-2 block w-full" placeholder="…or start a new group, e.g. Greenfield Schools" :value="old('new_group')" />
+            <x-input-error :messages="$errors->get('school_group_id')" class="mt-2" />
+        </div>
+        <div>
+            <x-input-label for="campus_name" value="Campus name" />
+            <x-text-input id="campus_name" name="campus_name" class="mt-1 block w-full" placeholder="e.g. Lekki campus" :value="old('campus_name', $school->campus_name)" />
+            <p class="mt-1 text-xs text-gray-500">Shown in the campus switcher. Leave blank to use the school name.</p>
+        </div>
+    @endif
     <div>
         <x-input-label for="email" value="School email" />
         <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $school->email)" />

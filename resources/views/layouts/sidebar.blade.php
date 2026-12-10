@@ -32,6 +32,7 @@
             @include('layouts._school-mark', ['size' => 'h-10 w-10', 'onDark' => true])
             <span class="text-sm font-semibold leading-tight text-white">{{ $isPlatform ? 'FigureEdu admin' : $currentSchool?->name }}</span>
         </a>
+        @include('layouts._campus-switch')
 
         <div class="px-3 pt-3">
             <button type="button" @click="$dispatch('open-command'); open = false" class="flex w-full items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm text-indigo-100 ring-1 ring-inset ring-white/10 hover:bg-white/15">
