@@ -46,12 +46,13 @@
             @if ($unavailable)
                 <p class="mt-4 rounded-md bg-white p-3 text-center text-sm text-gray-600 ring-1 ring-gray-200">{{ $unavailable }}</p>
             @else
-                <form method="POST" action="{{ $chat ? route('cbt.sit.study.reply', $chat->ulid) : route('cbt.sit.study.ask') }}" class="mt-4 flex gap-2" x-data="{ busy: false }" @submit="busy = true">
+                <form method="POST" action="{{ $chat ? route('cbt.sit.study.reply', $chat->ulid) : route('cbt.sit.study.ask') }}" class="mt-4 flex gap-2" x-data="{ busy: false }" @submit="busy = true" data-offline-draft="study-{{ $student->ulid }}">
                     @csrf
                     <label for="message" class="sr-only">Your question</label>
                     <textarea id="message" name="message" rows="2" maxlength="600" required class="input flex-1 resize-none" placeholder="Type your question…"></textarea>
                     <button class="btn btn-primary self-end" :disabled="busy" x-text="busy ? 'Thinking…' : 'Ask'">Ask</button>
                 </form>
+                <p class="mt-2 rounded-md bg-amber-50 p-2 text-sm text-amber-900" data-offline-note hidden></p>
                 <p class="mt-1 text-right text-xs text-gray-500">{{ $left }} {{ str('question')->plural($left) }} left today</p>
             @endif
         </section>

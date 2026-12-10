@@ -1390,3 +1390,20 @@ Server-side refusal fallback is only requested for Opus and Fable models; Haiku 
 - **A real form.** The parent reads what they are agreeing to in plain words: what the helper does, that Claude answers and does not train on the messages, that names are never sent, what happens with safeguarding concerns, who can read chats, how long they are kept, the limits, and how to withdraw. They must tick "I am the parent or guardian… I agree" before it turns on.
 - **A record.** Every decision is kept in `study_consents`: child, parent, account, given or withdrawn, form version, time, IP address and browser. Parents see the record of decisions under the form.
 - **Versioned.** `StudyConsents::FORM_VERSION` names the version of the form. Change it when the form's meaning changes: earlier consents then stop counting, and parents are asked to agree to the new version.
+
+### When the AI is down or out of credit
+
+- Pupils never see an error. If the AI cannot answer, they get a saved answer to the same question where one exists (even mid-chat), otherwise a friendly "having a short rest… look at your class notes or ask your teacher".
+- If the provider says the account is **out of credit**, the helper pauses for an hour (pupils see "resting", and no failing calls are made), then tries again. Platform admins are emailed "Top up AI credit" with a link to Claude Console billing, at most every 6 hours.
+
+### What each class is asking (teachers)
+
+**Class questions** (`/study/class`) shows a class teacher their own arm, and safeguarding staff every arm, for the last 14 days:
+- topics that two or more pupils asked about, in any wording, to show what to go over again in class;
+- each pupil's question count, days used, whether they hit the daily limit or have no parent consent, and their recent questions.
+
+Messages flagged for safety are never shown here; they stay with the safeguarding staff. Each view is recorded in the activity log.
+
+### Poor networks
+
+The question box keeps what the pupil types on the device (`data-offline-draft`), so a dropped connection or reload loses nothing. While offline it does not try to send; it says so, and tells the pupil when the signal is back.

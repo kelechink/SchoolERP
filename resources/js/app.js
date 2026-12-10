@@ -25,8 +25,19 @@ window.loadBusMap = () => import('./bus-map').then((m) => m.default);
 //   data-prompt="Question" data-prompt-into="field"  on a form: ask, put the answer in a field
 //   data-select-on-click      on an input: select its text when clicked
 //   data-submit-closest       on a link inside a form: submit that form
+//   data-offline-draft="key"  on a form: keep what was typed on this device, and
+//                             do not send while offline (poor networks lose posts)
 document.addEventListener('submit', (event) => {
     const form = event.target;
+    if (form.dataset.offlineDraft) {
+        if (!navigator.onLine) {
+            event.preventDefault();
+            event.stopPropagation();
+            offlineNote(form, "You're offline. Your question is saved on this phone; press Ask again when you have signal.");
+            return;
+        }
+        localStorage.removeItem('draft:' + form.dataset.offlineDraft);
+    }
     if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
         event.preventDefault();
         return;
@@ -61,4 +72,24 @@ document.addEventListener('change', (event) => {
     if (event.target.matches('[data-autosubmit]')) {
         event.target.form?.requestSubmit();
     }
+});
+
+// Offline drafts: restore what was typed, save as it is typed, say when the network returns.
+function offlineNote(form, text) {
+    const note = form.parentElement.querySelector('[data-offline-note]');
+    if (note) {
+        note.textContent = text;
+        note.hidden = !text;
+    }
+}
+document.querySelectorAll('form[data-offline-draft]').forEach((form) => {
+    const key = 'draft:' + form.dataset.offlineDraft;
+    const field = form.querySelector('textarea, input[type=text]');
+    if (!field) return;
+    if (!field.value && localStorage.getItem(key)) field.value = localStorage.getItem(key);
+    field.addEventListener('input', () => localStorage.setItem(key, field.value));
+    const update = () => offlineNote(form, navigator.onLine ? '' : "You're offline. You can keep typing; it is saved on this phone.");
+    window.addEventListener('offline', update);
+    window.addEventListener('online', () => offlineNote(form, field.value ? "You're back online. Press Ask to send your question." : ''));
+    update();
 });

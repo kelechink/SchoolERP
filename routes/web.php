@@ -187,6 +187,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
     Route::get('/group', [Campus\CampusController::class, 'dashboard'])->name('campus.dashboard');
 
     // AI study helper: safeguarding alerts, transcripts and settings.
+    Route::get('/study/class', [Study\ClassQuestionsController::class, 'index'])->middleware('module:study_helper')->name('study.class');
     Route::middleware(['module:study_helper', 'can:safeguarding.review'])->prefix('safeguarding')->name('safeguarding.')->group(function () {
         Route::get('/', [Study\SafeguardingController::class, 'index'])->name('index');
         Route::put('/settings', [Study\SafeguardingController::class, 'settings'])->name('settings');

@@ -39,6 +39,8 @@ class StudyHelper
 
     private const MAX_LENGTH = 600;
 
+    public const RESTING_REPLY = "The study helper is having a short rest and couldn't answer. Please try again in a few minutes. Meanwhile, look at your class notes or ask your teacher.";
+
     public const NEEDS_CONSENT = 'A parent needs to agree before you can use the study helper.';
 
     public const URGENT_REPLY = "Thank you for telling me. I'm an AI, so I can't help with this the way a real person can, and you deserve real help.\n\nPlease talk to a teacher, your school counsellor, a parent or another grown-up you trust today. If you are in danger right now, call 112.\n\nA trusted adult at your school has been told so they can check on you. You have done nothing wrong by sharing this.";
@@ -72,7 +74,7 @@ class StudyHelper
             ! $school->hasModule('study_helper') || ! $s['enabled'] => 'The study helper is not turned on at your school.',
             ! $arm || ! in_array($arm->school_class_id, array_map('intval', $s['classes']), true) => 'The study helper is not open to your class yet.',
             ! app(StudyConsents::class)->has($student) => self::NEEDS_CONSENT,
-            $this->model() === null => 'The study helper is resting at the moment. Please try again later.',
+            $this->model() === null || Cache::has(self::OUT_OF_CREDIT) => 'The study helper is resting at the moment. Please try again later.',
             ! $this->withinHours($s) => "The study helper is open from {$s['from_hour']}:00 to {$s['to_hour']}:00.",
             $this->usedToday($student) >= (int) $s['daily_limit'] => "You have used today's {$s['daily_limit']} questions. Come back tomorrow!",
             $this->spentToday($student) >= (int) $s['child_daily_naira'] * 100 => "You have used today's study time. Come back tomorrow!",
@@ -87,6 +89,31 @@ class StudyHelper
 
         return StudyMessage::where('role', 'student')->where('created_at', '>=', $start)
             ->whereIn('study_chat_id', StudyChat::where('student_id', $student->id)->select('id'))->count();
+    }
+
+    public const OUT_OF_CREDIT = 'study-ai-out-of-credit';
+
+    /** The AI account has run out of prepaid credit (a platform matter, not the school's). */
+    public static function isOutOfCredit(Throwable $e): bool
+    {
+        return (bool) preg_match('/credit balance|billing|insufficient (funds|credit|quota)|payment required|quota exceeded/i', $e->getMessage());
+    }
+
+    /** Pause the helper for an hour, so pupils see "resting" instead of failures, and tell the platform team (at most every 6 hours). */
+    private function outOfCredit(): void
+    {
+        Cache::put(self::OUT_OF_CREDIT, true, now()->addHour());
+        if (! Cache::add('study-ai-credit-alert', true, now()->addHours(6))) {
+            return;
+        }
+        $admins = User::withoutGlobalScopes()->where('is_platform_admin', true)->where('is_active', true)->whereNotNull('email')->get();
+        foreach ($admins as $admin) {
+            Mail::to($admin->email)->queue(new StaffDigest('Top up AI credit: the study helper has stopped', [
+                'The AI provider for the student study helper says the account is out of credit.',
+                'Pupils see "resting" and get saved answers where possible. It retries every hour.',
+                'Top up the Anthropic account (Claude Console, Billing), then nothing else is needed.',
+            ], 'https://console.anthropic.com/settings/billing', 'Open Claude Console billing'));
+        }
     }
 
     /** Kobo spent on this student's answers today. */
@@ -176,8 +203,17 @@ class StudyHelper
             $reply = trim($turn->text);
         } catch (Throwable $e) {
             report($e);
+            if (self::isOutOfCredit($e)) {
+                $this->outOfCredit();
+            }
+            // A saved answer to the same question is better than nothing, even mid-chat.
+            if ($check['result'] === 'ok' && ($saved = $this->quick->find($level, $check['text']))) {
+                $saved->increment('uses');
 
-            return $chat->messages()->create(['role' => 'notice', 'body' => 'The study helper could not answer just now. Please try again in a minute.']);
+                return $chat->messages()->create(['role' => 'helper', 'body' => $saved->answer, 'model' => 'saved answer']);
+            }
+
+            return $chat->messages()->create(['role' => 'notice', 'body' => self::RESTING_REPLY]);
         }
 
         if ($reply === '' || $turn->stopReason === 'refusal' || ! $this->screen->screenReply($reply)) {

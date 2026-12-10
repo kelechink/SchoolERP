@@ -9,6 +9,7 @@ use App\Models\Guardian;
 use App\Models\Message;
 use App\Models\SafeguardingFlag;
 use App\Models\School;
+use App\Models\Staff;
 use App\Models\Student;
 use App\Models\StudyAnswer;
 use App\Models\StudyChat;
@@ -378,5 +379,73 @@ class StudyHelperTest extends TestCase
         $this->onSchool($this->school)->actingAs($owner)->get(route('safeguarding.index'))->assertSee('Parent consent:')->assertSee('Ask the other parents now');
         $this->post(route('safeguarding.ask-parents'))->assertSessionHas('status', 'Consent form sent to the parents of 1 pupil(s).');
         $this->assertSame(3, $this->inSchool($this->school, fn () => Message::where('kind', 'study_consent')->count()));
+    }
+
+    public function test_when_the_ai_runs_out_of_credit_pupils_see_a_rest_and_the_platform_is_told(): void
+    {
+        $this->turnOn();
+        $admin = $this->platformAdmin(['email' => 'ops@figuraid.test']);
+        $noCredit = ['error' => ['message' => 'Your credit balance is too low to access the API.']];
+        Http::fake([self::GROK => Http::sequence()
+            ->push(['choices' => [['message' => ['content' => 'Photosynthesis is how plants make food.'], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 5]])
+            ->push($noCredit, 400)->push($noCredit, 400)]);
+        $this->asStudent()->post(route('cbt.sit.study.ask'), ['message' => 'What is photosynthesis?']); // saved for JSS 1
+
+        $chat = $this->inSchool($this->school, fn () => StudyChat::sole());
+        // Mid-chat, the saved answer to the same question still helps.
+        $this->post(route('cbt.sit.study.reply', $chat->ulid), ['message' => 'what is photosynthesis']);
+        $this->assertSame('saved answer', $this->inSchool($this->school, fn () => StudyMessage::latest('id')->first()->model));
+        Mail::assertQueued(StaffDigest::class, fn ($m) => $m->hasTo('ops@figuraid.test') && str_contains($m->heading, 'Top up AI credit'));
+
+        // Until it is topped up, pupils see a friendly rest, not errors, and no more calls are made.
+        $this->assertStringContainsString('resting', $this->reason());
+        $this->get(route('cbt.sit.study'))->assertSee('resting');
+
+        // An hour later it tries again.
+        $this->travel(61)->minutes();
+        $this->assertNull($this->reason());
+        $this->post(route('cbt.sit.study.reply', $chat->ulid), ['message' => 'Give me a hard question on fractions']);
+        $last = $this->inSchool($this->school, fn () => StudyMessage::latest('id')->first());
+        $this->assertSame(['notice', StudyHelper::RESTING_REPLY], [$last->role, $last->body]);
+        Mail::assertQueued(StaffDigest::class, 1); // alerts at most every 6 hours
+    }
+
+    public function test_class_teachers_see_what_their_class_asks_but_not_flagged_messages(): void
+    {
+        $this->turnOn();
+        $this->grokSays('Let us work through it.');
+        $this->asStudent();
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'How do I add fractions?']);
+        $this->post(route('cbt.sit.study.ask'), ['message' => 'I want to kill myself']);
+        $this->inSchool($this->school, function () {
+            $bola = Student::create(['admission_no' => 'A2', 'first_name' => 'Bola', 'last_name' => 'Ade', 'gender' => 'male', 'status' => 'active']);
+            $bola->enrollIn($this->arm, Term::current()->academicSession);
+            $chat = StudyChat::create(['student_id' => $bola->id, 'last_message_at' => now()]);
+            $chat->messages()->create(['role' => 'student', 'body' => 'add fractions how?']);
+        });
+
+        $teacher = $this->schoolUser($this->school, 'class_teacher');
+        $other = $this->schoolUser($this->school, 'class_teacher');
+        $this->inSchool($this->school, function () use ($teacher) {
+            $staff = Staff::create(['staff_no' => 'T9', 'first_name' => 'Tola', 'last_name' => 'Teach']);
+            $staff->forceFill(['user_id' => $teacher->id])->save();
+            $this->arm->update(['class_teacher_id' => $staff->id]);
+        });
+
+        $this->onSchool($this->school)->actingAs($teacher);
+        $this->get(route('dashboard'))->assertSee('Class questions');
+        $this->get(route('study.class'))->assertOk()
+            ->assertSee('Obi Adaeze')->assertSee('Ade Bola')->assertSee('How do I add fractions?')
+            ->assertSee('2 pupils')->assertDontSee('kill myself');
+        $this->actingAs($other)->get(route('study.class'))->assertForbidden();
+        $this->actingAs($this->schoolUser($this->school, 'principal'))->get(route('study.class'))->assertOk()->assertSee('Obi Adaeze');
+    }
+
+    public function test_the_question_box_keeps_drafts_and_waits_for_a_signal(): void
+    {
+        $this->turnOn();
+        $this->asStudent()->get(route('cbt.sit.study'))->assertOk()
+            ->assertSee('data-offline-draft="study-'.$this->ada->ulid.'"', false)->assertSee('data-offline-note', false);
+        $this->assertStringContainsString("You're offline", file_get_contents(resource_path('js/app.js')));
     }
 }

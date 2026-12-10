@@ -1,5 +1,5 @@
 <x-page title="Safeguarding" width="max-w-6xl">
-    <p class="text-sm text-gray-600">Alerts from the AI study helper and every student chat. Urgent alerts are also sent to you by email and WhatsApp the moment they happen. Opening a chat is recorded in the audit log.</p>
+    <p class="text-sm text-gray-600">Alerts from the AI study helper and every student chat. Urgent alerts are also sent to you by email and WhatsApp the moment they happen. Opening a chat is recorded in the audit log. <a href="{{ route('study.class') }}" class="text-indigo-700 hover:underline">See what each class is asking</a>.</p>
 
     @unless ($available)
         <p class="rounded-md bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">No AI provider suitable for children is connected, so students see "resting". Gemini and Grok are not used for students (their terms or data use); a Claude key is needed.</p>
