@@ -77,6 +77,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\File;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -139,7 +140,7 @@ class IsolationSweepTest extends TestCase
             'scheme' => fn () => SchemeOfWork::first(),
             'run' => fn () => PayrollRun::first(),
             'expense' => fn () => Expense::first(),
-            'role' => fn () => \Spatie\Permission\Models\Role::where('is_custom', true)->first()?->name,
+            'role' => fn () => Role::where('is_custom', true)->first()?->name,
             'payslip' => fn () => Payslip::first(),
             'loan' => fn () => StaffLoan::first(),
             'appraisal' => fn () => Appraisal::first(),
@@ -198,7 +199,7 @@ class IsolationSweepTest extends TestCase
                 'school_class_id' => $arm->school_class_id, 'parent_name' => 'B', 'parent_phone' => '+2348030000009', 'consent_at' => now(),
                 'status' => 'offered', 'offer_class_arm_id' => $arm->id, 'documents' => [['path' => 'x.pdf', 'name' => 'x.pdf']]]);
             $run = PayrollRun::create(['month' => '2026-10-01', 'status' => 'approved']);
-            \Spatie\Permission\Models\Role::create(['name' => 'custom_b_only', 'guard_name' => 'web', 'school_id' => app(CurrentSchool::class)->id()])->forceFill(['label' => 'B only', 'is_custom' => true])->save();
+            Role::create(['name' => 'custom_b_only', 'guard_name' => 'web', 'school_id' => app(CurrentSchool::class)->id()])->forceFill(['label' => 'B only', 'is_custom' => true])->save();
             Expense::create(['expense_category_id' => ExpenseCategory::create(['name' => 'B costs'])->id, 'spent_on' => today(), 'amount_kobo' => 100, 'payee' => 'B', 'method' => 'cash', 'receipt_path' => 'x.pdf']);
             Payslip::create(['payroll_run_id' => $run->id, 'staff_id' => $teacher->id, 'basic_kobo' => 1, 'gross_kobo' => 1, 'deductions_kobo' => 0, 'net_kobo' => 1]);
             StaffLoan::create(['staff_id' => $teacher->id, 'amount_kobo' => 100, 'monthly_kobo' => 10, 'balance_kobo' => 100]);

@@ -31,6 +31,7 @@ class SetupController extends Controller
             ['Sections, classes and arms', ClassArm::exists(), route('setup.classes')],
             ['Subjects per class', Subject::exists(), route('setup.subjects')],
             ['Grading scale and CA/exam weighting', Section::whereNotNull('grading_scale_id')->exists(), route('setup.sections')],
+            ['Behaviour and skills on report cards', isset($school->settings['traits']), route('setup.traits')],
             ['Branding and school rules', $school->logo_path !== null, route('setup.branding')],
             ['Staff added', Staff::exists(), route('staff.index')],
             ['Teachers assigned to subjects', TeacherAssignment::exists(), route('setup.classes')],

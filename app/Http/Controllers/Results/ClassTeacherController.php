@@ -12,6 +12,7 @@ use App\Models\Term;
 use App\Models\TraitRating;
 use App\Services\Insights\CommentDrafter;
 use App\Services\Results\CommentSuggester;
+use App\Support\SchoolTraits;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,8 @@ class ClassTeacherController extends Controller
                 ->mapWithKeys(fn ($r) => [$r->student_id.'|'.$r->trait => $r->rating]),
             'comments' => ResultComment::where('term_id', $term->id)->whereIn('student_id', $ids)->get()->keyBy('student_id'),
             'summaries' => ResultSummary::where('term_id', $term->id)->whereIn('student_id', $ids)->get()->keyBy('student_id'),
-            'traits' => config('figureedu.traits'),
+            'traits' => SchoolTraits::lists(),
+            'traitScale' => SchoolTraits::scale(),
             'suggester' => $suggester,
             'locked' => ResultPublication::isLocked($term->id, $arm->id),
             'canDraft' => $request->user()->school->hasModule('ai_insights'),
@@ -74,7 +76,7 @@ class ClassTeacherController extends Controller
         abort_if(ResultPublication::isLocked($term->id, $arm->id) && ! $request->user()->can('results.override'), 403, 'Results are published.');
 
         $studentIds = $arm->students($term->academicSession)->pluck('students.id')->all();
-        $allTraits = collect(config('figureedu.traits'))->flatMap(fn ($list, $domain) => collect($list)->mapWithKeys(fn ($t) => [$t => $domain]));
+        $allTraits = collect(SchoolTraits::lists())->flatMap(fn ($list, $domain) => collect($list)->mapWithKeys(fn ($t) => [$t => $domain]));
 
         $data = $request->validate([
             'students' => ['required', 'array'],

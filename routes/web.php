@@ -228,6 +228,8 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/sections/{section}/report-design', [Setup\ReportDesignController::class, 'edit'])->name('report-design');
         Route::put('/sections/{section}/report-design', [Setup\ReportDesignController::class, 'update'])->name('report-design.update');
         Route::post('/sections/{section}/report-design/preview', [Setup\ReportDesignController::class, 'preview'])->name('report-design.preview');
+        Route::get('/behaviour-and-skills', [Setup\TraitController::class, 'edit'])->name('traits');
+        Route::put('/behaviour-and-skills', [Setup\TraitController::class, 'update'])->name('traits.update');
         Route::post('/grading-scales', [Setup\SectionController::class, 'storeScale'])->name('scales.store');
         Route::put('/grading-scales/{scale}', [Setup\SectionController::class, 'updateScale'])->name('scales.update');
         Route::get('/classes', [Setup\ClassController::class, 'index'])->name('classes');

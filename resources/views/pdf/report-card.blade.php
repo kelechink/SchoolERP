@@ -170,7 +170,7 @@
             @case('traits')
                 <table class="lower">
                     <tr>
-                        @foreach (['affective' => 'Affective traits', 'psychomotor' => 'Psychomotor skills'] as $domain => $name)
+                        @foreach ($c['traitHeadings'] ?? \App\Support\SchoolTraits::DOMAINS as $domain => $name)
                             <td style="width: 40%; vertical-align: top">
                                 <table class="grid">
                                     <thead><tr><th class="left" style="{{ $th }}">{{ $name }}</th><th style="{{ $th }}">Rating</th></tr></thead>

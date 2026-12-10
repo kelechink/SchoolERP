@@ -1496,3 +1496,12 @@ On the session's last term, each report card (PDF and the parent's download) sho
 - the promotion line. This uses the recorded promotion if the session has been closed. Otherwise it follows the pass mark: "Promoted to JSS 2", "Below the pass mark for promotion (40)", or "Completed SS 3" for a final class.
 
 Results imported for earlier terms (see "Moving from another system") are included. The designer has a **Whole-year summary** switch (`year_summary`, on by default). Nursery and Montessori sections that record observations don't show it. Tests: `tests/Feature/Results/YearSummaryTest.php`.
+
+## Behaviour and skills on report cards
+
+**Setup → Behaviour and skills** (`/setup/behaviour-and-skills`, needs `setup.manage`) lets the school replace FigureEdu's standard list:
+- two groups (affective traits and psychomotor skills by default), each with its own heading and up to 15 items, one per line;
+- the five rating words (5 Excellent … 1 Poor by default), which class teachers see beside each number and which print on report cards;
+- **Use the standard list** goes back to the defaults.
+
+Saved in the school's settings (`traits`, `trait_headings`, `trait_scale`) and read through `App\Support\SchoolTraits`. Class teachers see the new list straight away. Ratings already given are kept and still print on that term's report. The change is logged. Tests: `tests/Feature/Results/TraitsTest.php`.

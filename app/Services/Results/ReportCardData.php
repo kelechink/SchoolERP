@@ -17,6 +17,7 @@ use App\Models\Term;
 use App\Models\TraitRating;
 use App\Services\Session\Promoter;
 use App\Support\Qr;
+use App\Support\SchoolTraits;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -87,7 +88,8 @@ class ReportCardData
             'summary' => $summary,
             'comment' => $comment,
             'traits' => $traits,
-            'traitScale' => config('figureedu.trait_scale'),
+            'traitScale' => SchoolTraits::scale($school),
+            'traitHeadings' => SchoolTraits::headings($school),
             'positionsEnabled' => (bool) $school->setting('positions_enabled'),
             'balanceKobo' => $balance,
             'verifyUrl' => $verifyUrl,

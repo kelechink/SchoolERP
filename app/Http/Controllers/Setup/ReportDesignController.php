@@ -15,6 +15,7 @@ use App\Models\TraitRating;
 use App\Services\Results\CurriculumProfiles;
 use App\Services\Results\ReportDesign;
 use App\Support\Qr;
+use App\Support\SchoolTraits;
 use App\Support\Tenancy\CurrentSchool;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -166,7 +167,8 @@ class ReportDesignController extends Controller
             'summary' => $summary,
             'comment' => (new ResultComment)->forceFill(['class_teacher_comment' => 'A focused and cheerful learner who has made steady progress this term.', 'principal_comment' => 'Well done. Keep it up next term.', 'days_present' => 58, 'days_absent' => 2]),
             'traits' => $traits,
-            'traitScale' => config('figureedu.trait_scale'),
+            'traitScale' => SchoolTraits::scale($school),
+            'traitHeadings' => SchoolTraits::headings($school),
             'positionsEnabled' => (bool) $school->setting('positions_enabled'),
             'balanceKobo' => 0,
             'verifyUrl' => null,

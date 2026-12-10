@@ -36,9 +36,9 @@
                                     <span>{{ $trait }}</span>
                                     <select name="students[{{ $student->id }}][traits][{{ $trait }}]" class="border-gray-300 rounded-md text-sm py-1">
                                         <option value="">–</option>
-                                        @for ($r = 5; $r >= 1; $r--)
-                                            <option value="{{ $r }}" @selected(($ratings[$student->id.'|'.$trait] ?? null) == $r)>{{ $r }}</option>
-                                        @endfor
+                                        @foreach ($traitScale as $r => $word)
+                                            <option value="{{ $r }}" @selected(($ratings[$student->id.'|'.$trait] ?? null) == $r)>{{ $r }} · {{ $word }}</option>
+                                        @endforeach
                                     </select>
                                 </label>
                             @endforeach
