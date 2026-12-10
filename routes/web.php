@@ -190,6 +190,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
     Route::middleware(['module:study_helper', 'can:safeguarding.review'])->prefix('safeguarding')->name('safeguarding.')->group(function () {
         Route::get('/', [Study\SafeguardingController::class, 'index'])->name('index');
         Route::put('/settings', [Study\SafeguardingController::class, 'settings'])->name('settings');
+        Route::post('/ask-parents', [Study\SafeguardingController::class, 'askParents'])->middleware('throttle:5,1')->name('ask-parents');
         Route::get('/chats/{chat}', [Study\SafeguardingController::class, 'chat'])->name('chat');
         Route::delete('/answers/{studyAnswer}', [Study\SafeguardingController::class, 'forgetAnswer'])->name('answers.forget');
         Route::get('/{flag}', [Study\SafeguardingController::class, 'show'])->name('show');
@@ -354,6 +355,7 @@ Route::middleware(['tenant', 'auth'])->group(function () {
     Route::middleware(['module:parent_portal', 'can:portal.view'])->prefix('parent')->name('portal.')->group(function () {
         Route::get('/', [Portal\PortalController::class, 'home'])->name('home');
         Route::get('/children/{student}', [Portal\PortalController::class, 'child'])->name('child');
+        Route::get('/children/{student}/study-helper', [Portal\StudyConsentController::class, 'form'])->middleware('module:study_helper')->name('study.consent.form');
         Route::put('/children/{student}/study-helper', [Portal\StudyConsentController::class, 'update'])->middleware('module:study_helper')->name('study.consent');
         Route::get('/children/{student}/study-chats', [Portal\StudyConsentController::class, 'chats'])->middleware('module:study_helper')->name('study.chats');
         Route::get('/children/{student}/results/{term}', [Portal\PortalController::class, 'result'])->name('result');

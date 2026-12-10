@@ -86,17 +86,16 @@
             <h2 class="font-medium">AI study helper</h2>
             <p class="mt-1 text-sm text-gray-600">An AI tutor {{ $student->first_name }} can ask about school work, using their admission number and practice PIN. It gives hints rather than answers, refuses anything unsuitable for children, never asks for personal details, and alerts the school's safeguarding lead if {{ $student->first_name }} says anything that suggests they may be at risk. It can make mistakes.@if ($studySettings['parents_can_read']) You can read every chat.@endif</p>
             @if (session('status'))<p class="mt-2 rounded-md bg-green-50 p-2 text-sm text-green-800">{{ session('status') }}</p>@endif
-            <form method="POST" action="{{ route('portal.study.consent', $student) }}" class="mt-3 flex flex-wrap items-center gap-3">@csrf @method('PUT')
-                @if ($student->study_consent_at)
-                    <input type="hidden" name="consent" value="0">
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+                @if (app(\App\Services\Study\StudyConsents::class)->has($student))
                     <span class="text-sm text-emerald-700">On since {{ $student->study_consent_at->format('j M Y') }}</span>
-                    <button class="text-sm text-red-700 underline">Turn off</button>
+                    <a href="{{ route('portal.study.consent.form', $student) }}" class="text-sm text-indigo-700 underline">Consent form and turning it off</a>
                     @if ($studySettings['parents_can_read'])<a href="{{ route('portal.study.chats', $student) }}" class="text-sm text-indigo-700 underline">Read chats</a>@endif
                 @else
-                    <input type="hidden" name="consent" value="1">
-                    <button class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white">I agree: turn it on for {{ $student->first_name }}</button>
+                    <a href="{{ route('portal.study.consent.form', $student) }}" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white">Read the consent form</a>
+                    <span class="text-sm text-gray-500">{{ $student->first_name }} cannot use it until a parent agrees.</span>
                 @endif
-            </form>
+            </div>
         </section>
     @endif
 </x-portal>

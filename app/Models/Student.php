@@ -20,12 +20,12 @@ class Student extends Model
 
     public const STATUSES = ['active', 'withdrawn', 'transferred', 'graduated'];
 
-    protected $attributes = ['study_consent_at' => null, 'study_consent_guardian_id' => null];
+    protected $attributes = ['study_consent_at' => null, 'study_consent_guardian_id' => null, 'study_consent_version' => null];
 
     protected $fillable = [
         'admission_no', 'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth',
         'nin', 'nlin', 'medical_notes', 'address', 'previous_school', 'photo_path', 'status',
-        'admitted_on', 'left_on', 'left_reason', 'study_consent_at', 'study_consent_guardian_id',
+        'admitted_on', 'left_on', 'left_reason', 'study_consent_at', 'study_consent_guardian_id', 'study_consent_version',
     ];
 
     protected $hidden = ['nin', 'nlin', 'medical_notes', 'practice_pin'];

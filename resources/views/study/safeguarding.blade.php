@@ -58,6 +58,12 @@
 
         <section class="surface p-5">
             <h2 class="text-sm font-semibold text-gray-900">Study helper settings</h2>
+            <div class="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-600">
+                <span>Parent consent: <b>{{ $consent['agreed'] }}</b> of {{ $consent['pupils'] }} pupils in the open classes.</span>
+                @if ($canConfigure && $settings['enabled'] && $consent['agreed'] < $consent['pupils'])
+                    <form method="POST" action="{{ route('safeguarding.ask-parents') }}" data-confirm="Send the consent form to parents who have not agreed yet?">@csrf<button class="text-indigo-700 hover:underline">Ask the other parents now</button></form>
+                @endif
+            </div>
             <p class="mt-1 text-sm text-gray-600">AI spent this month: <b>{{ \App\Support\Money::format($spentMonth) }}</b> of {{ \App\Support\Money::format($settings['monthly_budget_naira'] * 100) }}.</p>
             @if ($canConfigure)
                 <form method="POST" action="{{ route('safeguarding.settings') }}" class="mt-3 space-y-4 text-sm">@csrf @method('PUT')

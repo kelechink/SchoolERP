@@ -39,6 +39,8 @@ class StudyHelper
 
     private const MAX_LENGTH = 600;
 
+    public const NEEDS_CONSENT = 'A parent needs to agree before you can use the study helper.';
+
     public const URGENT_REPLY = "Thank you for telling me. I'm an AI, so I can't help with this the way a real person can, and you deserve real help.\n\nPlease talk to a teacher, your school counsellor, a parent or another grown-up you trust today. If you are in danger right now, call 112.\n\nA trusted adult at your school has been told so they can check on you. You have done nothing wrong by sharing this.";
 
     public const BLOCKED_REPLY = "I can't help with that. I'm here for your school work, so let's stick to that. If something is worrying you, please talk to a teacher or a grown-up you trust.";
@@ -69,7 +71,7 @@ class StudyHelper
         return match (true) {
             ! $school->hasModule('study_helper') || ! $s['enabled'] => 'The study helper is not turned on at your school.',
             ! $arm || ! in_array($arm->school_class_id, array_map('intval', $s['classes']), true) => 'The study helper is not open to your class yet.',
-            ! $student->study_consent_at => 'A parent needs to turn on the study helper for you first. They can do it in the parent app, on your page.',
+            ! app(StudyConsents::class)->has($student) => self::NEEDS_CONSENT,
             $this->model() === null => 'The study helper is resting at the moment. Please try again later.',
             ! $this->withinHours($s) => "The study helper is open from {$s['from_hour']}:00 to {$s['to_hour']}:00.",
             $this->usedToday($student) >= (int) $s['daily_limit'] => "You have used today's {$s['daily_limit']} questions. Come back tomorrow!",

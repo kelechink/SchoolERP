@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Study;
 use App\Http\Controllers\Controller;
 use App\Models\SafeguardingFlag;
 use App\Models\SchoolClass;
+use App\Models\Student;
 use App\Models\StudyAnswer;
 use App\Models\StudyChat;
 use App\Models\StudyMessage;
+use App\Services\Study\StudyConsents;
 use App\Services\Study\StudyHelper;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +36,7 @@ class SafeguardingController extends Controller
             'today' => StudyMessage::where('role', 'student')->where('created_at', '>=', now()->startOfDay())->count(),
             'canConfigure' => $request->user()->can('school.settings'),
             'spentMonth' => $this->helper->spentThisMonth(),
+            'consent' => $this->consentCounts(),
             'savedAnswers' => StudyAnswer::orderByDesc('uses')->latest('updated_at')->take(20)->get(),
             'savedCount' => StudyAnswer::count(),
             'freeToday' => StudyMessage::where('role', 'helper')->whereIn('model', ['saved answer', 'built-in'])->where('created_at', '>=', now()->startOfDay())->count(),
@@ -95,5 +98,32 @@ class SafeguardingController extends Controller
         activity()->causedBy($request->user())->event('study_answer_removed')->withProperties(['question' => $studyAnswer->question])->log('Removed a saved study helper answer');
 
         return back()->with('status', 'Saved answer removed. The next pupil who asks gets a fresh answer.');
+    }
+
+    /** Pupils in the classes the helper is open to, and how many have a parent's consent. */
+    private function eligible()
+    {
+        $classes = array_map('intval', $this->helper->settings()['classes']);
+
+        return Student::where('status', 'active')->whereHas('currentEnrollment.classArm', fn ($q) => $q->whereIn('school_class_id', $classes))->get();
+    }
+
+    private function consentCounts(): array
+    {
+        $pupils = $this->eligible();
+        $consents = app(StudyConsents::class);
+
+        return ['pupils' => $pupils->count(), 'agreed' => $pupils->filter(fn ($s) => $consents->has($s))->count()];
+    }
+
+    /** Send the consent form to the parents of every pupil in the open classes who has not got consent yet. */
+    public function askParents(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('school.settings') && $this->helper->settings()['enabled'], 403);
+        $consents = app(StudyConsents::class);
+        $asked = $this->eligible()->reject(fn ($s) => $consents->has($s))->filter(fn ($s) => $consents->ask($s))->count();
+        activity()->causedBy($request->user())->event('study_consent_requested')->withProperties(['pupils' => $asked])->log("Sent the study helper consent form to parents of {$asked} pupils");
+
+        return back()->with('status', $asked ? "Consent form sent to the parents of {$asked} pupil(s)." : 'No new requests sent: parents asked in the last 3 days are not asked again yet.');
     }
 }

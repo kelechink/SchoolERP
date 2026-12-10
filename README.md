@@ -1297,7 +1297,7 @@ Tests: `tests/Feature/Assistant/AiProvidersTest.php`.
 Students sign in on the CBT page (admission number and practice PIN) and open **Study helper**. It explains topics step by step and asks the student to try, rather than handing over homework answers. It is on the Complete plan (`study_helper` module) and stays closed until **all** of these allow it:
 
 1. The proprietor turns it on and picks the classes (**Safeguarding → Settings**).
-2. A parent agrees in the parent portal, on the child's page. Either parent can withdraw at any time.
+2. A parent signs the **consent form** in the parent app (see below). Either parent can withdraw at any time.
 3. A child-suitable AI provider is configured. `ModelChain::forStudents()` only uses providers whose terms allow under-18 users and that do not train on inputs. Gemini's free tier fails both tests and is never used for children; Grok is off for children unless `XAI_ALLOWS_MINORS=true` and data sharing is off. Today that leaves Claude. With none, students see "the study helper is resting".
 4. It is within school-set hours (default 6:00–21:00) and the student has questions left today (default 30).
 
@@ -1383,3 +1383,10 @@ The study helper answers without calling the AI whenever it can:
 3. **Smaller paid calls:** children's calls go to Claude Haiku with thinking off, low effort, at most 1,024 output tokens and only the last 6 messages as context. The safety rules are sent as a cached prompt block.
 
 Server-side refusal fallback is only requested for Opus and Fable models; Haiku has none.
+
+### Parent consent form
+
+- **Asked automatically.** When a pupil without consent opens the study helper, every parent with a phone number on file gets a WhatsApp/SMS with a link to the form, and the pupil is told their parent has been asked. Parents are asked at most once every 3 days per child, however often the child tries. On the Safeguarding page, the proprietor sees "Parent consent: X of Y pupils" and can **Ask the other parents now** for everyone in the open classes.
+- **A real form.** The parent reads what they are agreeing to in plain words: what the helper does, that Claude answers and does not train on the messages, that names are never sent, what happens with safeguarding concerns, who can read chats, how long they are kept, the limits, and how to withdraw. They must tick "I am the parent or guardian… I agree" before it turns on.
+- **A record.** Every decision is kept in `study_consents`: child, parent, account, given or withdrawn, form version, time, IP address and browser. Parents see the record of decisions under the form.
+- **Versioned.** `StudyConsents::FORM_VERSION` names the version of the form. Change it when the form's meaning changes: earlier consents then stop counting, and parents are asked to agree to the new version.

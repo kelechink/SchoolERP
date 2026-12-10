@@ -12,9 +12,11 @@ use App\Models\School;
 use App\Models\Student;
 use App\Models\StudyAnswer;
 use App\Models\StudyChat;
+use App\Models\StudyConsent;
 use App\Models\StudyMessage;
 use App\Models\Term;
 use App\Services\Assistant\Llm\ModelChain;
+use App\Services\Study\StudyConsents;
 use App\Services\Study\StudyHelper;
 use App\Support\AiCost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,7 +62,7 @@ class StudyHelperTest extends TestCase
     private function turnOn(array $extra = []): void
     {
         $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id]] + $extra]);
-        $this->ada->update(['study_consent_at' => now()]);
+        $this->ada->update(['study_consent_at' => now(), 'study_consent_version' => StudyConsents::FORM_VERSION]);
     }
 
     private function asStudent(): static
@@ -86,8 +88,10 @@ class StudyHelperTest extends TestCase
         $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => []]]);
         $this->assertStringContainsString('not open to your class', $this->reason());
         $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id]]]);
-        $this->assertStringContainsString('parent needs to turn on', $this->reason());
-        $this->ada->update(['study_consent_at' => now()]);
+        $this->assertSame(StudyHelper::NEEDS_CONSENT, $this->reason());
+        $this->ada->update(['study_consent_at' => now(), 'study_consent_version' => 'old']);
+        $this->assertSame(StudyHelper::NEEDS_CONSENT, $this->reason(), 'consent to an older form must be renewed');
+        $this->ada->update(['study_consent_version' => StudyConsents::FORM_VERSION]);
 
         // Gemini alone may never serve children, whatever its key.
         config(['services.grok.allows_minors' => false]);
@@ -212,9 +216,17 @@ class StudyHelperTest extends TestCase
         });
 
         $this->onSchool($this->school)->actingAs($parent);
-        $this->get(route('portal.child', $this->ada))->assertOk()->assertSee('I agree: turn it on for Adaeze');
-        $this->put(route('portal.study.consent', $this->ada), ['consent' => '1'])->assertRedirect();
-        $this->assertNotNull($this->ada->fresh()->study_consent_at);
+        $this->get(route('portal.child', $this->ada))->assertOk()->assertSee('Read the consent form');
+        $this->get(route('portal.study.consent.form', $this->ada))->assertOk()->assertSee('form version')->assertSee('Anthropic does not use the messages to train');
+        $this->put(route('portal.study.consent', $this->ada), ['consent' => '1'])->assertSessionHasErrors('agree');
+        $this->assertNull($this->ada->fresh()->study_consent_at);
+        $this->put(route('portal.study.consent', $this->ada), ['consent' => '1', 'agree' => '1'])->assertRedirect(route('portal.study.consent.form', $this->ada));
+        $this->assertSame(StudyConsents::FORM_VERSION, $this->ada->fresh()->study_consent_version);
+        $this->put(route('portal.study.consent', $this->ada), ['consent' => '0'])->assertRedirect();
+        $this->assertNull($this->ada->fresh()->study_consent_at);
+        $this->get(route('portal.study.consent.form', $this->ada))->assertSee('Record of decisions')->assertSee('Agreed by Mrs Obi')->assertSee('Withdrawn by Mrs Obi');
+        $this->assertSame(['given', 'withdrawn'], $this->inSchool($this->school, fn () => StudyConsent::orderBy('id')->pluck('action')->all()));
+        $this->put(route('portal.study.consent', $this->ada), ['consent' => '1', 'agree' => '1']);
         $this->get(route('portal.study.chats', $this->ada))->assertOk();
         $this->actingAs($other)->put(route('portal.study.consent', $this->ada), ['consent' => '0'])->assertNotFound();
 
@@ -337,5 +349,34 @@ class StudyHelperTest extends TestCase
         $claude = (new \ReflectionProperty($chain, 'models'))->getValue($chain)['claude'];
         $config = (new \ReflectionProperty($claude, 'config'))->getValue($claude);
         $this->assertSame([1024, 'disabled', 'low'], [$config['max_tokens'], $config['thinking'], $config['effort']]);
+    }
+
+    public function test_a_child_without_consent_automatically_triggers_a_request_to_the_parents(): void
+    {
+        $this->school->putSettings(['study_helper' => ['enabled' => true, 'classes' => [$this->arm->school_class_id]]]);
+        $this->inSchool($this->school, function () {
+            $mum = Guardian::create(['name' => 'Mrs Obi', 'phone' => '08031112222']);
+            $dad = Guardian::create(['name' => 'Mr Obi', 'phone' => '08031113333']);
+            $this->ada->attachGuardian($mum, 'mother', true);
+            $this->ada->attachGuardian($dad, 'father');
+        });
+
+        $this->asStudent()->get(route('cbt.sit.study'))->assertOk()->assertSee('We have sent your parent a message');
+        $this->get(route('cbt.sit.study'))->assertOk(); // pressing again does not send again
+        $sent = $this->inSchool($this->school, fn () => Message::where('kind', 'study_consent')->get());
+        $this->assertCount(2, $sent);
+        $this->assertStringContainsString('Adaeze would like to use the AI study helper', $sent[0]->body);
+        $this->assertStringContainsString('/parent/children/'.$this->ada->ulid.'/study-helper', $sent[0]->body);
+
+        // Staff can ask all parents in the open classes; recently asked ones are skipped.
+        $owner = $this->schoolUser($this->school, 'proprietor');
+        $this->inSchool($this->school, function () {
+            $bola = Student::create(['admission_no' => 'A2', 'first_name' => 'Bola', 'last_name' => 'Ade', 'gender' => 'male', 'status' => 'active']);
+            $bola->enrollIn($this->arm, Term::current()->academicSession);
+            $bola->attachGuardian(Guardian::create(['name' => 'Mrs Ade', 'phone' => '08034445555']), 'mother', true);
+        });
+        $this->onSchool($this->school)->actingAs($owner)->get(route('safeguarding.index'))->assertSee('Parent consent:')->assertSee('Ask the other parents now');
+        $this->post(route('safeguarding.ask-parents'))->assertSessionHas('status', 'Consent form sent to the parents of 1 pupil(s).');
+        $this->assertSame(3, $this->inSchool($this->school, fn () => Message::where('kind', 'study_consent')->count()));
     }
 }

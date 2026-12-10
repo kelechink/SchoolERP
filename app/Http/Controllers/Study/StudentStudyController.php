@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Study;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\StudyChat;
+use App\Services\Study\StudyConsents;
 use App\Services\Study\StudyHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,11 +31,21 @@ class StudentStudyController extends Controller
         $chats = StudyChat::where('student_id', $student->id)->latest('last_message_at')->take(20)->get();
         $current = $chat ? $chats->firstWhere('ulid', $chat) ?? abort(404) : null;
 
+        $unavailable = $this->helper->unavailable($student);
+        if ($unavailable === StudyHelper::NEEDS_CONSENT) {
+            // Ask the parents straight away (at most once every few days) and tell the child what happens next.
+            $consents = app(StudyConsents::class);
+            $consents->ask($student);
+            $unavailable .= $consents->asked($student)
+                ? ' We have sent your parent a message asking them to read and agree to the form. You can start as soon as they do.'
+                : ' Ask your parent to open the parent app and agree on your page. The school office can help if they have not got the app.';
+        }
+
         return view('study.student', [
             'student' => $student,
             'chats' => $chats,
             'chat' => $current?->load('messages'),
-            'unavailable' => $this->helper->unavailable($student),
+            'unavailable' => $unavailable,
             'left' => max(0, (int) $this->helper->settings()['daily_limit'] - $this->helper->usedToday($student)),
         ]);
     }
