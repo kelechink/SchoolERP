@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Cbt;
 use App\Http\Controllers\Controller;
 use App\Models\CbtQuestion;
 use App\Models\CbtTest;
+use App\Models\ClassArm;
+use App\Models\LessonNote;
 use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\Term;
@@ -47,7 +49,17 @@ class TestController extends Controller
             ->latest('opens_at')->get()->filter(fn ($t) => $pairs->has($t->school_class_id.'|'.$t->subject_id));
         $bank = CbtQuestion::selectRaw("school_class_id || '|' || subject_id as pair, count(*) as n")->groupBy('school_class_id', 'subject_id')->pluck('n', 'pair');
 
-        return view('cbt.index', compact('pairs', 'tests', 'bank'));
+        $classIds = $pairs->keys()->map(fn ($p) => (int) explode('|', $p)[0])->unique();
+        $arms = ClassArm::with('schoolClass')->whereIn('school_class_id', $classIds)->get()->sortBy(fn ($a) => [$a->schoolClass->level, $a->name])->values();
+        $notes = LessonNote::with(['subject', 'schoolClass'])->where('status', 'approved')->where('week_starting', '>=', now()->subWeeks(3)->toDateString())
+            ->whereNotIn('id', CbtTest::practice()->whereNotNull('lesson_note_id')->pluck('lesson_note_id'))
+            ->latest('week_starting')->get()->filter(fn ($n) => $pairs->has($n->school_class_id.'|'.$n->subject_id))->values();
+
+        return view('cbt.index', [
+            'pairs' => $pairs, 'bank' => $bank, 'arms' => $arms, 'notes' => $notes,
+            'tests' => $tests->where('kind', 'test'), 'practice' => $tests->where('kind', 'practice'),
+            'settings' => (array) $this->current->get()->setting('practice'),
+        ]);
     }
 
     public function questions(Request $request, string $pair): View
@@ -145,6 +157,9 @@ class TestController extends Controller
             'stats' => ['done' => $done->count(), 'average' => $done->avg('percent'), 'highest' => $done->max('percent'), 'lowest' => $done->min('percent'),
                 'in_progress' => $attempts->filter(fn ($a) => $a->state() === 'in_progress')->count()],
             'analysis' => $done->isNotEmpty() ? $this->engine->itemAnalysis($test) : collect(),
+            'questions' => $test->isPractice() && $test->status === 'draft'
+                ? CbtQuestion::whereIn('id', $test->question_ids)->get()->sortBy(fn ($q) => array_search($q->id, $test->question_ids, true))->values()
+                : collect(),
         ]);
     }
 

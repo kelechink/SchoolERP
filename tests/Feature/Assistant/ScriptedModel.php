@@ -39,6 +39,11 @@ class ScriptedModel implements AssistantModel
         return null;
     }
 
+    public function research(string $instructions, string $material, int $searches = 5): ?string
+    {
+        return null;
+    }
+
     public function name(): string
     {
         return 'scripted';

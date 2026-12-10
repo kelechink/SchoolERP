@@ -11,7 +11,7 @@ class CbtQuestion extends Model
 {
     use BelongsToSchool, HasPublicUlid;
 
-    protected $fillable = ['subject_id', 'school_class_id', 'topic', 'body', 'options', 'answer', 'created_by'];
+    protected $fillable = ['subject_id', 'school_class_id', 'topic', 'body', 'options', 'answer', 'explanation', 'difficulty', 'source', 'lesson_note_id', 'created_by'];
 
     protected function casts(): array
     {
@@ -21,6 +21,11 @@ class CbtQuestion extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
+    }
+
+    public function lessonNote(): BelongsTo
+    {
+        return $this->belongsTo(LessonNote::class);
     }
 
     public function schoolClass(): BelongsTo

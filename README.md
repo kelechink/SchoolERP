@@ -787,3 +787,46 @@ Schools call their classes different things, and share the 100 marks differently
   - CA 50 / exam 50.
 - **Setup → Grading** sets each section's own columns. A section can start from a formula and then be changed freely, as long as the columns add up to 100. Nursery, primary and secondary can each share marks differently.
 - Once a column holds scores, it can be renamed but its maximum cannot change and it cannot be removed. Either would rewrite every recorded total, or delete the scores. Start a new formula at the next session instead.
+
+## Weekly AI practice quizzes
+
+Every student gets a short practice quiz each week on what they were actually taught.
+
+**Where the questions come from:**
+- On Friday at 2pm (`figureedu:practice`), each lesson note approved for the week becomes a practice quiz.
+- The AI (Claude) reads the note's topic, objectives and lesson plan, and writes multiple-choice questions at the class's level:
+  - a mix of easy, medium and hard;
+  - Nigerian names and naira where natural;
+  - a short explanation for every answer.
+- When **web research** is on, the AI first searches the web to check facts against the NERDC curriculum and reliable educational sources. It lists what it checked under "Sources the AI checked".
+- Badly formed questions are dropped automatically: not exactly four options, duplicates, or no valid answer.
+- **Revision:** questions from the last few practice quizzes that most of the class got wrong (under 50%, at least three students) are added again, so weak spots come back until they're learned.
+- Teachers can also press **Draft practice now** on an approved lesson note, or from **CBT**, instead of waiting for Friday.
+
+**Review:** the subject teacher gets a message and sees the drafted quiz with answers and explanations. They can:
+- remove questions;
+- **Draft again** for a fresh set;
+- **Publish**.
+
+A school can let quizzes publish without review.
+
+**Students:**
+- Each student has one **practice PIN** for the whole session. Teachers print practice PIN cards per arm from **CBT**, and parents see the PIN in the parent portal.
+- At `/cbt` the student signs in with their admission number and practice PIN. They see this week's quizzes, their average and their week streak.
+- Marking is automatic. After submitting, the student goes through every question with the right answer and why.
+- Practice never counts towards results.
+
+**Parents:** on Monday morning (`figureedu:practice --report`) each family gets one message with each child's practice scores for the week. It flags topics worth revising and repeats the practice PIN.
+
+**Teachers:** the quiz page shows who practised, scores, and which questions the class found hardest.
+
+**Settings** (CBT → Practice settings, results officers and principal):
+- on/off;
+- web research;
+- publish without review;
+- questions per quiz (3–20);
+- minutes allowed.
+
+**AI requirement:** drafting needs `ANTHROPIC_API_KEY`. Without it, teachers are told plainly and can still build practice tests by hand from the question bank.
+
+**Demo:** JSS 1 Mathematics has last week's "Fractions" practice (done by most of the class) and this week's "Percentages" quiz waiting for review. Sign in as `obinna.eze@demo.test`.

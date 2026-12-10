@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Fees\PayController;
 use App\Models\Assignment;
 use App\Models\AttendanceRecord;
+use App\Models\CbtAttempt;
 use App\Models\Guardian;
 use App\Models\Invoice;
 use App\Models\Message;
@@ -90,6 +91,9 @@ class PortalController extends Controller
             'summary' => $term ? AttendanceRecorder::summary($term, [$student->id])[$student->id] : null,
             'assignments' => $enrollment ? Assignment::with('subject')->where('class_arm_id', $enrollment->class_arm_id)
                 ->where(fn ($q) => $q->whereNull('due_on')->orWhereDate('due_on', '>=', today()->subDays(7)))->latest('id')->limit(20)->get() : collect(),
+            'practice' => $request->user()->school->hasModule('cbt') ? CbtAttempt::with('test.subject')->where('student_id', $student->id)
+                ->whereHas('test', fn ($q) => $q->where('kind', 'practice')->where('status', '!=', 'draft'))->latest('id')->limit(8)->get() : null,
+            'practicePin' => $request->user()->school->hasModule('cbt') ? $student->practicePin() : null,
         ]);
     }
 

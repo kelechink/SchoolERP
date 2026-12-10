@@ -121,6 +121,8 @@ Route::middleware(['tenant', 'module:cbt', 'throttle:240,1,cbt'])->prefix('cbt')
     Route::post('/answer', [Cbt\SitController::class, 'answer'])->name('answer');
     Route::post('/submit', [Cbt\SitController::class, 'submit'])->name('submit');
     Route::get('/done', [Cbt\SitController::class, 'done'])->name('done');
+    Route::get('/practice', [Cbt\SitController::class, 'practice'])->name('practice');
+    Route::post('/practice/{attempt}', [Cbt\SitController::class, 'openPractice'])->name('practice.open');
     Route::post('/sign-out', [Cbt\SitController::class, 'signOut'])->name('sign-out');
 });
 
@@ -477,6 +479,10 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/{test}', [Cbt\TestController::class, 'show'])->name('show');
         Route::post('/{test}', [Cbt\TestController::class, 'act'])->name('act');
         Route::get('/{test}/slips', [Cbt\TestController::class, 'slips'])->name('slips');
+        Route::get('/practice/cards', [Cbt\PracticeController::class, 'cards'])->name('practice.cards');
+        Route::put('/practice/settings', [Cbt\PracticeController::class, 'settings'])->name('practice.settings');
+        Route::post('/practice/notes/{note}', [Cbt\PracticeController::class, 'fromNote'])->name('practice.from-note');
+        Route::post('/{test}/practice', [Cbt\PracticeController::class, 'act'])->name('practice.act');
     });
 
     // Milestone 10: online admissions

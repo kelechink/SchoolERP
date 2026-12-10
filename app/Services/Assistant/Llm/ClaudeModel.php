@@ -25,7 +25,7 @@ class ClaudeModel implements AssistantModel
         );
     }
 
-    private function create(array $system, array $messages, array $tools = []): BetaMessage
+    private function create(array $system, array $messages, array $tools = [], ?string $effort = null): BetaMessage
     {
         return $this->client()->beta->messages->create(
             maxTokens: 16000,
@@ -33,7 +33,7 @@ class ClaudeModel implements AssistantModel
             model: $this->config['model'],
             system: $system,
             tools: $tools ?: null,
-            outputConfig: ['effort' => $this->config['effort'] ?? 'low'],
+            outputConfig: ['effort' => $effort ?? $this->config['effort'] ?? 'low'],
             fallbacks: 'default',
             betas: ['server-side-fallback-2026-07-01'],
         );
@@ -76,6 +76,33 @@ class ClaudeModel implements AssistantModel
             [['type' => 'text', 'text' => $instructions]],
             [['role' => 'user', 'content' => $material]],
         );
+        if ($response->stopReason === 'refusal') {
+            return null;
+        }
+        $text = '';
+        foreach ($response->content as $block) {
+            if ($block->type === 'text') {
+                $text .= $block->text;
+            }
+        }
+
+        return trim($text) ?: null;
+    }
+
+    public function research(string $instructions, string $material, int $searches = 5): ?string
+    {
+        $messages = [['role' => 'user', 'content' => $material]];
+        $tools = [['type' => 'web_search_20260318', 'name' => 'web_search', 'maxUses' => $searches]];
+
+        // Web search runs on Anthropic's side; a long search can pause the
+        // turn, and sending the partial answer back lets it carry on.
+        for ($i = 0; $i < 4; $i++) {
+            $response = $this->create([['type' => 'text', 'text' => $instructions]], $messages, $tools, 'medium');
+            if ($response->stopReason !== 'pause_turn') {
+                break;
+            }
+            $messages[] = ['role' => 'assistant', 'content' => $response->content];
+        }
         if ($response->stopReason === 'refusal') {
             return null;
         }

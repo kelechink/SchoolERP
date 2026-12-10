@@ -46,6 +46,27 @@
         @endif
     </section>
 
+    @if ($practice !== null)
+        <section class="bg-white rounded-lg shadow-sm p-4">
+            <h2 class="font-medium">Weekly practice</h2>
+            <p class="mt-1 text-sm text-gray-600">Short quizzes on each week's lessons. {{ $student->first_name }} signs in at <a class="text-indigo-700 underline" href="{{ route('cbt.sit.login') }}">{{ route('cbt.sit.login') }}</a> with admission number <strong>{{ $student->admission_no }}</strong> and practice PIN <strong class="tracking-wider">{{ $practicePin }}</strong>.</p>
+            @if ($practice->isNotEmpty())
+                <ul class="mt-2 divide-y text-sm">
+                    @foreach ($practice as $a)
+                        <li class="flex items-center justify-between py-2">
+                            <span>{{ $a->test->subject->name }}: {{ \Illuminate\Support\Str::after($a->test->title, 'Practice: ') }}</span>
+                            @if ($a->submitted_at)
+                                <span @class(['font-semibold', 'text-emerald-700' => $a->percent >= 70, 'text-amber-700' => $a->percent >= 50 && $a->percent < 70, 'text-red-700' => $a->percent < 50])>{{ $a->correct }}/{{ $a->total }}</span>
+                            @else
+                                <span class="text-gray-500">{{ $a->test->isOpen() ? 'Not done yet' : 'Missed' }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    @endif
+
     <section class="bg-white rounded-lg shadow-sm p-4">
         <h2 class="font-medium mb-2">Assignments</h2>
         @forelse ($assignments as $a)

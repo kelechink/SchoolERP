@@ -12,6 +12,7 @@ use App\Models\BusAssignment;
 use App\Models\BusRoute;
 use App\Models\BusStop;
 use App\Models\BusTrip;
+use App\Models\CbtAttempt;
 use App\Models\CbtQuestion;
 use App\Models\CbtTest;
 use App\Models\ClassArm;
@@ -131,6 +132,7 @@ class IsolationSweepTest extends TestCase
             'application' => fn () => Application::first(),
             'question' => fn () => CbtQuestion::first(),
             'test' => fn () => CbtTest::first(),
+            'attempt' => fn () => CbtAttempt::first() ?? CbtTest::first()->attempts()->create(['student_id' => Student::first()->id, 'pin' => '111111']),
             'pair' => fn () => CbtTest::first()->school_class_id.'|'.CbtTest::first()->subject_id,
             'stockCount' => fn () => StockCount::first(),
             'inventoryRequest' => fn () => InventoryRequest::first(),

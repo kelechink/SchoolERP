@@ -26,7 +26,20 @@ class Student extends Model
         'admitted_on', 'left_on', 'left_reason',
     ];
 
-    protected $hidden = ['nin', 'nlin', 'medical_notes'];
+    protected $hidden = ['nin', 'nlin', 'medical_notes', 'practice_pin'];
+
+    /** The student's own PIN for weekly practice quizzes, made on first use. */
+    public function practicePin(): string
+    {
+        if (! $this->practice_pin) {
+            do {
+                $pin = (string) random_int(10000000, 99999999);
+            } while (self::where('practice_pin', $pin)->exists());
+            $this->forceFill(['practice_pin' => $pin])->save();
+        }
+
+        return $this->practice_pin;
+    }
 
     protected function casts(): array
     {

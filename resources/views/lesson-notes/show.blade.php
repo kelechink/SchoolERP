@@ -6,6 +6,21 @@
         <h3 class="font-medium mt-3">Lesson plan</h3><p class="whitespace-pre-line text-sm">{{ $note->content }}</p>
         @if ($note->review_note)<p class="mt-3 rounded bg-amber-50 p-2 text-sm">Review: {{ $note->review_note }} — {{ $note->reviewer?->name }}</p>@endif
     </x-card>
+    @if ($note->status === 'approved' && $currentSchool->hasModule('cbt'))
+        @php($practiceQuiz = \App\Models\CbtTest::practice()->where('lesson_note_id', $note->id)->first())
+        <x-card title="Weekly practice" subtitle="Students practise this week's lesson with a short quiz the AI drafts from this note.">
+            @if ($practiceQuiz)
+                <a href="{{ route('cbt.show', $practiceQuiz) }}" class="text-sm text-indigo-700 hover:underline">{{ $practiceQuiz->status === 'draft' ? 'Review the drafted practice quiz' : 'See practice results' }} →</a>
+            @elseif (app(\App\Services\Cbt\CbtEngine::class)->pairs(auth()->user())->has($note->school_class_id.'|'.$note->subject_id))
+                <form method="POST" action="{{ route('cbt.practice.from-note', $note) }}" x-data="{ busy: false }" @submit="busy = true">@csrf
+                    <x-secondary-button type="submit" x-bind:disabled="busy"><span x-text="busy ? 'Drafting… (up to a minute)' : 'Draft practice quiz now'">Draft practice quiz now</span></x-secondary-button>
+                </form>
+                <p class="mt-1 text-xs text-gray-500">Otherwise it is drafted automatically on Friday afternoon.</p>
+            @else
+                <p class="text-sm text-gray-500">The subject teacher reviews the practice quiz drafted on Friday.</p>
+            @endif
+        </x-card>
+    @endif
     @if ($canReview)
         <x-card title="Review">
             <form method="POST" action="{{ route('lesson-notes.review', $note) }}" class="space-y-3">

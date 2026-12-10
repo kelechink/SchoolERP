@@ -7,6 +7,51 @@
         {{ $test->question_count }} questions in {{ $test->duration_minutes }} minutes · open {{ $test->opens_at->timezone($tz)->format('D j M g:ia') }} to {{ $test->closes_at->timezone($tz)->format('D j M g:ia') }}
         @if ($test->component) · fills {{ $test->component->name }} (out of {{ $test->component->max_score }})@endif</p>
 
+    @if (session('error'))<p class="rounded-md bg-red-50 p-3 text-sm text-red-800">{{ session('error') }}</p>@endif
+    @if ($test->isPractice())
+        <x-card>
+            <div class="flex flex-wrap items-center gap-3">
+                @if ($test->status === 'draft')
+                    <p class="grow text-sm text-amber-800">Drafted by the AI from {{ $test->lessonNote ? 'the lesson note "'.$test->lessonNote->topic.'"' : 'a lesson note' }}. Check each question, remove any you don't want, then publish. Students see it straight away.</p>
+                    @if ($test->lessonNote)
+                        <form method="POST" action="{{ route('cbt.practice.act', $test) }}" onsubmit="return confirm('Throw these questions away and draft a new set?')" x-data="{ busy: false }" @submit="busy = true">@csrf<input type="hidden" name="action" value="redraft"><x-secondary-button type="submit" x-bind:disabled="busy"><span x-text="busy ? 'Drafting…' : 'Draft again'">Draft again</span></x-secondary-button></form>
+                    @endif
+                    <form method="POST" action="{{ route('cbt.practice.act', $test) }}">@csrf<input type="hidden" name="action" value="publish"><x-primary-button>Publish to students</x-primary-button></form>
+                @else
+                    <p class="grow text-sm">Students go to <strong>{{ route('cbt.sit.login') }}</strong> and sign in with their admission number and <strong>practice PIN</strong>. Practice does not count towards results.</p>
+                    @if ($test->status === 'published')
+                        <form method="POST" action="{{ route('cbt.act', $test) }}" onsubmit="return confirm('Close this practice quiz now?')">@csrf<input type="hidden" name="action" value="close"><x-danger-button>Close now</x-danger-button></form>
+                    @endif
+                @endif
+            </div>
+            @if ($test->sources)
+                <details class="mt-3 text-sm"><summary class="cursor-pointer text-gray-600">Sources the AI checked</summary>
+                    <ul class="mt-1 list-disc pl-5 text-xs text-gray-600">@foreach (explode("\n", $test->sources) as $src)<li class="break-all">{{ $src }}</li>@endforeach</ul></details>
+            @endif
+        </x-card>
+        @if ($questions->isNotEmpty())
+            <x-card title="Questions ({{ $questions->count() }})" subtitle="Each student gets all of them in a shuffled order, then sees the right answers and explanations.">
+                <ol class="divide-y divide-gray-100">
+                    @foreach ($questions as $q)
+                        <li class="py-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <p class="text-sm font-medium">{{ $loop->iteration }}. {{ $q->body }}</p>
+                                <span class="flex shrink-0 items-center gap-2 text-xs">
+                                    @if ($q->lesson_note_id !== $test->lesson_note_id)<span class="rounded-full bg-purple-100 px-2 py-0.5 text-purple-800">Revision</span>@endif
+                                    @if ($q->difficulty)<span class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">{{ ucfirst($q->difficulty) }}</span>@endif
+                                    <form method="POST" action="{{ route('cbt.practice.act', $test) }}">@csrf<input type="hidden" name="action" value="remove"><input type="hidden" name="question" value="{{ $q->id }}"><button class="text-red-600 hover:underline">Remove</button></form>
+                                </span>
+                            </div>
+                            <ul class="mt-1 grid gap-x-6 text-sm sm:grid-cols-2">
+                                @foreach ($q->options as $j => $opt)<li @class(['font-semibold text-emerald-700' => $j === $q->answer])>{{ chr(65 + $j) }}. {{ $opt }} @if ($j === $q->answer)✓@endif</li>@endforeach
+                            </ul>
+                            @if ($q->explanation)<p class="mt-1 text-xs text-gray-600">Why: {{ $q->explanation }}</p>@endif
+                        </li>
+                    @endforeach
+                </ol>
+            </x-card>
+        @endif
+    @else
     <x-card>
         <div class="flex flex-wrap items-center gap-3">
             @if ($test->status === 'draft')
@@ -29,6 +74,7 @@
         </div>
         @if ($test->scores_sent_at)<p class="mt-2 text-xs text-gray-500">Scores last sent {{ $test->scores_sent_at->timezone($tz)->format('j M, g:ia') }}.</p>@endif
     </x-card>
+    @endif
 
     @if ($attempts->isNotEmpty())
         <div class="grid gap-4 sm:grid-cols-5">

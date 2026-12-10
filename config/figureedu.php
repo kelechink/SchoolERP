@@ -98,6 +98,8 @@ return [
         'store_collected' => ['name' => 'Store order collected', 'body' => 'Order {order} was {status}. Thank you. {school}'],
         'payslip_ready' => ['name' => 'Payslip ready', 'body' => 'Hello {name}, your payslip for {month} is ready. Net pay: {net}. View it here: {link} {school}'],
         'appraisal_shared' => ['name' => 'Appraisal shared with staff', 'body' => 'Hello {name}, your appraisal for {term} is ready to read and acknowledge: {link} {school}'],
+        'practice_ready' => ['name' => 'Practice quiz ready for review', 'body' => 'Hello {name}, the AI has drafted {count} practice questions for {class} on "{topic}". Review and publish them here: {link} {school}'],
+        'practice_report' => ['name' => 'Weekly practice report', 'body' => "{student}'s practice this week at {school}:\n{lines}\n{summary} Practise at {link} with practice PIN {pin}."],
         'staff_query' => ['name' => 'Staff query or commendation', 'body' => 'Hello {name}, you have a new {kind} from the school: "{subject}". Read it here: {link} {school}'],
         'admission_received' => ['name' => 'Application received', 'body' => 'Dear {parent}, we have received {child}\'s application ({number}).{fee} Follow its progress here: {link} {school}'],
         'admission_test' => ['name' => 'Entrance test or interview booked', 'body' => 'Dear {parent}, {child}\'s entrance assessment is on {when} at {venue}. Details: {link} {school}'],
@@ -155,6 +157,13 @@ return [
             'form_fee_kobo' => 0,          // e.g. 500_000 for ₦5,000; 0 = free
             'open' => true,                // the public form takes applications
             'intro' => null,               // short note shown at the top of the form
+        ],
+        'practice' => [
+            'enabled' => true,          // weekly practice quizzes from approved lesson notes
+            'questions' => 10,          // new questions per quiz (revision questions are added on top)
+            'research' => true,         // the AI may search the web to check facts
+            'auto_publish' => false,    // false: the teacher reviews before students see it
+            'duration_minutes' => 20,
         ],
         'payroll' => [
             'late_deduction_kobo' => 50_000, // ₦500 for each day late; 0 to switch off

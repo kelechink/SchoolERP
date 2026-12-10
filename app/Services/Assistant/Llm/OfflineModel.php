@@ -31,6 +31,11 @@ class OfflineModel implements AssistantModel
         return null;
     }
 
+    public function research(string $instructions, string $material, int $searches = 5): ?string
+    {
+        return null;
+    }
+
     public function turn(string $system, array $messages, array $tools): ModelTurn
     {
         $available = array_column($tools, 'name');
