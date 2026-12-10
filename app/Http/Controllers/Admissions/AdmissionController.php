@@ -68,8 +68,8 @@ class AdmissionController extends Controller
                     $msg = 'Form fee recorded.';
                     break;
                 case 'test':
-                    $data = $request->validate(['test_at' => ['required', 'date', 'after:now'], 'test_venue' => ['required', 'string', 'max:150']]);
-                    $this->admissions->scheduleTest($application, Carbon::parse($data['test_at'], config('figureedu.timezone')), $data['test_venue']);
+                    $data = $request->validate(['test_at' => ['required', 'date'], 'test_venue' => ['required', 'string', 'max:150']]);
+                    $this->admissions->scheduleTest($application, Carbon::parse($data['test_at'], config('figureedu.timezone'))->utc(), $data['test_venue']);
                     $msg = 'Booked. The parent has been sent the date and venue.';
                     break;
                 case 'assess':

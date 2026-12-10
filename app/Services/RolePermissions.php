@@ -84,6 +84,7 @@ class RolePermissions
             'results.publish' => 'Publish results',
             'results.override' => 'Change any score, even after publication (with a reason)',
             'reports.print' => 'Print report cards',
+            // CBT follows these: teachers run tests for what they teach (results.enter); results.override covers every class.
         ],
         'Attendance and staff' => [
             'attendance.take' => 'Take the register for their own class',

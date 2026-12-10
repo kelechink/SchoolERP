@@ -9,6 +9,7 @@ use App\Http\Controllers\Assistant;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BillingController;
+use App\Http\Controllers\Cbt;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
@@ -109,6 +110,18 @@ Route::middleware(['tenant', 'module:admissions', 'throttle:30,1,applicants'])->
         Route::post('/{application}/accept', [Admissions\ApplyController::class, 'accept'])->name('accept');
         Route::get('/{application}/offer-letter', [Admissions\ApplyController::class, 'offerLetter'])->name('offer');
     });
+});
+
+// Milestone 10: CBT, the student's side (admission number + PIN from the slip, no account).
+Route::middleware(['tenant', 'module:cbt', 'throttle:240,1,cbt'])->prefix('cbt')->name('cbt.sit.')->group(function () {
+    Route::get('/', [Cbt\SitController::class, 'login'])->name('login');
+    Route::post('/', [Cbt\SitController::class, 'signIn'])->middleware('throttle:10,1,cbt-login')->name('sign-in');
+    Route::get('/exam', [Cbt\SitController::class, 'exam'])->name('exam');
+    Route::post('/start', [Cbt\SitController::class, 'start'])->name('start');
+    Route::post('/answer', [Cbt\SitController::class, 'answer'])->name('answer');
+    Route::post('/submit', [Cbt\SitController::class, 'submit'])->name('submit');
+    Route::get('/done', [Cbt\SitController::class, 'done'])->name('done');
+    Route::post('/sign-out', [Cbt\SitController::class, 'signOut'])->name('sign-out');
 });
 
 // Milestone 7: WhatsApp Cloud API webhook (platform-wide; the school is found from the number).
@@ -449,6 +462,19 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'show'])->name('schemes.show');
         Route::put('/schemes-of-work/{scheme}', [StaffArea\SchemeOfWorkController::class, 'update'])->name('schemes.update');
         Route::post('/schemes-of-work/{scheme}/review', [StaffArea\SchemeOfWorkController::class, 'review'])->name('schemes.review');
+    });
+
+    // Milestone 10: CBT, teachers' side (scoped to the subjects and classes they teach)
+    Route::middleware(['module:cbt'])->prefix('tests')->name('cbt.')->group(function () {
+        Route::get('/', [Cbt\TestController::class, 'index'])->name('index');
+        Route::get('/bank/{pair}', [Cbt\TestController::class, 'questions'])->name('questions');
+        Route::post('/bank/{pair}', [Cbt\TestController::class, 'storeQuestions'])->name('questions.store');
+        Route::delete('/questions/{question}', [Cbt\TestController::class, 'destroyQuestion'])->name('questions.destroy');
+        Route::get('/new/{pair}', [Cbt\TestController::class, 'create'])->name('create');
+        Route::post('/new/{pair}', [Cbt\TestController::class, 'store'])->name('store');
+        Route::get('/{test}', [Cbt\TestController::class, 'show'])->name('show');
+        Route::post('/{test}', [Cbt\TestController::class, 'act'])->name('act');
+        Route::get('/{test}/slips', [Cbt\TestController::class, 'slips'])->name('slips');
     });
 
     // Milestone 10: online admissions

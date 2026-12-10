@@ -12,6 +12,8 @@ use App\Models\BusAssignment;
 use App\Models\BusRoute;
 use App\Models\BusStop;
 use App\Models\BusTrip;
+use App\Models\CbtQuestion;
+use App\Models\CbtTest;
 use App\Models\ClassArm;
 use App\Models\ClassBookList;
 use App\Models\Concerns\BelongsToSchool;
@@ -127,6 +129,9 @@ class IsolationSweepTest extends TestCase
             'appraisal' => fn () => Appraisal::first(),
             'query' => fn () => StaffQuery::first(),
             'application' => fn () => Application::first(),
+            'question' => fn () => CbtQuestion::first(),
+            'test' => fn () => CbtTest::first(),
+            'pair' => fn () => CbtTest::first()->school_class_id.'|'.CbtTest::first()->subject_id,
             'stockCount' => fn () => StockCount::first(),
             'inventoryRequest' => fn () => InventoryRequest::first(),
             'bookList' => fn () => (string) ClassBookList::first()?->id,
@@ -162,6 +167,9 @@ class IsolationSweepTest extends TestCase
             LeaveRequest::create(['staff_id' => $teacher->id, 'type' => 'sick', 'starts_on' => today(), 'ends_on' => today()]);
             LessonNote::create(['staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'week_starting' => today(), 'topic' => 'B', 'content' => 'B']);
             // Milestone 10: payroll and appraisals.
+            $q = CbtQuestion::create(['subject_id' => $arm->schoolClass->subjects->first()->id, 'school_class_id' => $arm->school_class_id, 'body' => 'B', 'options' => ['a', 'b'], 'answer' => 0]);
+            CbtTest::create(['term_id' => Term::current()->id, 'subject_id' => $q->subject_id, 'school_class_id' => $arm->school_class_id, 'arm_ids' => [$arm->id], 'title' => 'B',
+                'duration_minutes' => 5, 'opens_at' => now(), 'closes_at' => now()->addHour(), 'question_ids' => [$q->id], 'question_count' => 1, 'status' => 'published']);
             Application::create(['number' => 'APP/B/1', 'first_name' => 'B', 'last_name' => 'B', 'gender' => 'male', 'date_of_birth' => '2015-01-01',
                 'school_class_id' => $arm->school_class_id, 'parent_name' => 'B', 'parent_phone' => '+2348030000009', 'consent_at' => now(),
                 'status' => 'offered', 'offer_class_arm_id' => $arm->id, 'documents' => [['path' => 'x.pdf', 'name' => 'x.pdf']]]);

@@ -34,6 +34,7 @@ class DashboardController extends Controller
             'clock' => $staff ? StaffAttendance::where(['staff_id' => $staff->id, 'date' => $today])->first() : null,
             'work' => array_values(array_filter([
                 $school->hasModule('assignments') && $user->canAny(['assignments.create', 'assignments.view']) ? ['Assignments', route('assignments.index'), 'Homework set for your classes'] : null,
+                $school->hasModule('cbt') && $user->canAny(['results.enter', 'results.override']) ? ['Computer-based tests', route('cbt.index'), 'Question banks, timed tests and results'] : null,
                 $school->hasModule('staff_attendance') && $user->canAny(['lesson_notes.submit', 'lesson_notes.review']) ? ['Lesson plans', route('schemes.index'), 'Schemes of work, weekly notes and reviews'] : null,
                 $school->hasModule('staff_attendance') && ($staff || $user->can('leave.approve')) ? ['Leave', route('leave.index'), 'Apply for leave or decide requests'] : null,
                 $school->hasModule('payroll') && $user->can('payroll.manage') ? ['Payroll', route('payroll.index'), 'Salaries, loans and the monthly payroll'] : null,

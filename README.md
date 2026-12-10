@@ -722,3 +722,44 @@ Online admissions are in the Plus plan (module `admissions`).
   5. sends the parent a welcome message with the parent portal sign-in.
 
 **Demo:** the form fee is ₦5,000, and there are seven applications at every stage, including an accepted offer ready to admit.
+
+## Milestone 10c: Computer-based tests (CBT)
+
+CBT is in the Plus plan (module `cbt`). It is under **CBT** in the menu (`/tests`).
+
+**Who sets tests:** a teacher who teaches the subject in that class arm. Results officers and the principal can set tests for any subject (`results.override`).
+
+**Question bank:** one bank per class and subject.
+- Type questions one at a time, or paste many at once in this format:
+  ```
+  1. What is 7 × 8?
+  A. 54
+  *B. 56
+  C. 58
+  ```
+  The `*` marks the right answer.
+- Questions in use in a published test cannot be deleted.
+
+**Setting a test:**
+- Choose the arm, how many questions each student gets (drawn at random from the bank), the time allowed, and the window it is open.
+- Optionally, choose which CA component the scores fill.
+- **Publish** gives every student a 6-digit PIN. Print the PIN slips (PDF) and hand them out.
+
+**Students sit the test** at `/cbt` on the school's address, on any computer or phone in the lab, with no account:
+1. Sign in with their admission number and PIN.
+2. Each student gets the questions and the options in their own random order.
+3. Every answer saves as it is picked. A dropped connection retries, and an answer is never lost on refresh.
+4. The countdown runs on the server. When time is up, the test submits itself, even if the browser was closed: a scheduled job (`figureedu:cbt-finalise`, every minute) finishes overdue attempts.
+
+**After the test**, the teacher sees:
+- who has submitted, who is writing now, and the average, highest and lowest scores;
+- each student's score;
+- question by question, hardest first, with how many students picked each option. A question most students got wrong may need reteaching, or may have the wrong answer marked.
+
+**Teacher actions:**
+- give a student extra time;
+- reset a student's attempt (new PIN);
+- reopen the test to a new time;
+- **send scores to the CA**: each score is scaled to the component's maximum and entered like typed scores. Scores stay editable until the term's results are locked.
+
+**Demo:** JSS 1 A Mathematics has a 15-question bank, a finished quiz (14 of 15 submitted, average 70%) and an open First CA test. The teacher is `obinna.eze@demo.test`; print the PIN slips to try it as a student.
