@@ -25,6 +25,9 @@
         <x-flash />
         {{ $slot }}
     </main>
+    @if ($currentSchool->hasModule('ai_assistant') && ! request()->routeIs('portal.chat'))
+        <a href="{{ route('portal.chat') }}" data-tour="chat-bubble" class="fixed bottom-4 right-4 rounded-full px-4 py-3 text-sm font-medium text-white shadow-lg" style="background: var(--brand, #4f46e5)">Chat with the school</a>
+    @endif
     @include('layouts._tours')
     @stack('scripts')
     @livewireScripts

@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="ANTHROPIC_API_KEY" value=""/>
         <env name="PLATFORM_DOMAIN" value="figureedu.test"/>
         <env name="PLATFORM_ADMIN_SUBDOMAIN" value="admin"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

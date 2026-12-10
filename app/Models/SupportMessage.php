@@ -10,11 +10,11 @@ class SupportMessage extends Model
 {
     use BelongsToSchool;
 
-    protected $fillable = ['support_ticket_id', 'user_id', 'from_figuraid', 'body', 'attachment_path', 'attachment_name'];
+    protected $fillable = ['support_ticket_id', 'user_id', 'from_figuraid', 'body', 'attachment_path', 'attachment_name', 'is_ai'];
 
     protected function casts(): array
     {
-        return ['from_figuraid' => 'boolean'];
+        return ['from_figuraid' => 'boolean', 'is_ai' => 'boolean'];
     }
 
     public function ticket(): BelongsTo

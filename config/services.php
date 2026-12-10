@@ -52,6 +52,14 @@ return [
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
     ],
 
+    // Milestone 7: the school assistant. Without a key it falls back to simple built-in answers.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ASSISTANT_MODEL', 'claude-opus-5-5'),
+        'effort' => env('ASSISTANT_EFFORT', 'low'), // parent chat: short answers; raise for harder work
+        'timeout' => (int) env('ASSISTANT_TIMEOUT', 60),
+    ],
+
     'termii' => [
         'url' => env('TERMII_URL', 'https://v3.api.termii.com'),
         'key' => env('TERMII_API_KEY'),

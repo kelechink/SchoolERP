@@ -15,30 +15,30 @@ class RolePermissions
             'setup.manage', 'students.view', 'students.manage', 'students.sensitive', 'guardians.view',
             'guardians.manage', 'staff.view', 'staff.manage', 'staff.bank', 'imports.run',
             'results.review', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage',
         ],
         'principal' => [
             'users.view', 'dashboard.view', 'audit.view', 'setup.manage', 'departments.manage', 'students.view', 'students.manage',
             'students.sensitive', 'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage',
             'results.enter', 'results.review', 'results.approve', 'results.publish', 'results.override', 'reports.print',
-            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use',
+            'fees.view', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.approve', 'lesson_notes.review', 'leave.apply', 'staff_attendance.self', 'session.manage', 'support.use', 'assistant.inbox', 'assistant.manage',
         ],
         'bursar' => [
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox',
         ],
         // Finance department: the finance manager heads it; accountants keep the
         // ledgers; cashiers take payments at the bursary window.
         'finance_manager' => [
             'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'staff.bank', 'audit.view',
-            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use',
+            'fees.view', 'fees.manage', 'payments.record', 'payments.approve', 'messages.view', 'messages.send', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox',
         ],
         'accountant' => ['students.view', 'guardians.view', 'fees.view', 'fees.manage', 'payments.record', 'leave.apply', 'staff_attendance.self'],
         'cashier' => ['students.view', 'fees.view', 'payments.record', 'leave.apply', 'staff_attendance.self'],
         'admin_officer' => [
             'departments.manage', 'users.view', 'users.manage', 'setup.manage', 'students.view', 'students.manage', 'students.sensitive',
             'guardians.view', 'guardians.manage', 'staff.view', 'staff.manage', 'imports.run',
-            'results.review', 'reports.print', 'fees.view', 'payments.record', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.apply', 'staff_attendance.self', 'support.use',
+            'results.review', 'reports.print', 'fees.view', 'payments.record', 'attendance.take', 'attendance.manage', 'messages.view', 'messages.send', 'assignments.view', 'staff_attendance.manage', 'leave.apply', 'staff_attendance.self', 'support.use', 'assistant.inbox', 'assistant.manage',
         ],
         'class_teacher' => ['results.enter', 'results.class_teacher', 'students.view', 'attendance.take', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
         'subject_teacher' => ['results.enter', 'assignments.create', 'lesson_notes.submit', 'leave.apply', 'staff_attendance.self'],
@@ -61,6 +61,8 @@ class RolePermissions
             'imports.run' => 'Import students and staff from Excel',
             'session.manage' => 'Close terms and promote students to the next session',
             'support.use' => 'Message Figuraid support and sign off visits',
+            'assistant.inbox' => 'Read and reply to parent messages the AI assistant hands over',
+            'assistant.manage' => 'Set up the AI assistant and its knowledge base',
         ],
         'People' => [
             'students.view' => 'See students',

@@ -3,6 +3,7 @@
 namespace App\Services\Messaging;
 
 use App\Jobs\SendMessage;
+use App\Models\AiAssistant;
 use App\Models\Guardian;
 use App\Models\Message;
 use App\Models\MessageOptOut;
@@ -27,7 +28,9 @@ class Messenger
     {
         $school = $this->current->get();
         $to = Phone::normalize($to) ?? $to;
-        $optedOut = ! in_array($kind, self::URGENT, true) && MessageOptOut::where('phone', $to)->exists();
+        // A reply to a conversation the parent started is not blocked by STOP.
+        $optedOut = ! in_array($kind, self::URGENT, true) && ! ($context['in_reply'] ?? false) && MessageOptOut::where('phone', $to)->exists();
+        $assistantOff = in_array($kind, AiAssistant::KINDS, true) && ! AiAssistant::where('enabled', true)->exists();
 
         $message = Message::create([
             'channel' => $context['channel'] ?? $school->setting('messaging_channel'),
@@ -37,12 +40,12 @@ class Messenger
             'broadcast_id' => $context['broadcast_id'] ?? null,
             'kind' => $kind,
             'body' => $body,
-            'status' => $optedOut ? 'skipped' : 'queued',
-            'error' => $optedOut ? 'Opted out (STOP)' : null,
+            'status' => $optedOut || $assistantOff ? 'skipped' : 'queued',
+            'error' => $optedOut ? 'Opted out (STOP)' : ($assistantOff ? 'Assistant is turned off' : null),
             'send_after' => in_array($kind, self::URGENT, true) ? null : $this->afterQuietHours(),
         ]);
 
-        if (! $optedOut) {
+        if ($message->status === 'queued') {
             $job = SendMessage::dispatch($school->id, $message->id);
             if ($message->send_after) {
                 $job->delay($message->send_after);

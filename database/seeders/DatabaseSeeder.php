@@ -2,10 +2,19 @@
 
 namespace Database\Seeders;
 
+use App\Models\AiAssistant;
+use App\Models\AiConversation;
+use App\Models\Guardian;
+use App\Models\KnowledgeItem;
 use App\Models\PlatformInvoice;
 use App\Models\School;
 use App\Models\SiteVisit;
 use App\Models\User;
+use App\Services\Assistant\KnowledgeBase;
+use App\Services\Assistant\Llm\AssistantModel;
+use App\Services\Assistant\Llm\OfflineModel;
+use App\Services\Assistant\MorningRun;
+use App\Services\Assistant\SchoolAssistant;
 use App\Services\Platform\PlatformBilling;
 use App\Services\SchoolProvisioner;
 use App\Services\Support\SupportDesk;
@@ -38,6 +47,47 @@ class DatabaseSeeder extends Seeder
             SiteVisit::create(['visited_on' => today()->subDays(12), 'visitor' => 'Tola Bakare (Figuraid)',
                 'work_done' => "Trained 8 teachers on the score grid and offline mode.\nReviewed fee collection with the proprietor (74% collected).",
                 'follow_ups' => 'Import the remaining 12 transfer students; set up the Paystack subaccount.']);
+        });
+    }
+
+    /**
+     * Milestone 7: the assistant switched on (portal chat only, no WhatsApp
+     * number), a few knowledge items, two parent chats and a morning summary.
+     * Uses the built-in offline model so seeding never calls the Claude API.
+     */
+    private function assistantDemo(School $school, CurrentSchool $current): void
+    {
+        app()->instance(AssistantModel::class, new OfflineModel);
+
+        $current->run($school, function () {
+            AiAssistant::forSchool(app(CurrentSchool::class)->get())->update(['enabled' => true, 'name' => 'Ada']);
+            $principal = User::where('email', 'principal@demo.test')->first();
+            foreach ([
+                ['policies', 'School uniform', 'Monday to Thursday: green and white uniform with the school tie. Friday: house T-shirt and black trousers or skirt. Sandals are not allowed.'],
+                ['policies', 'Lateness', 'Gates close at 7:45am. Pupils who arrive after 7:45am sign the late book; three lates in a term means a note to parents.'],
+                ['transport', 'School bus', 'The school bus serves Gwarinpa, Kubwa and Jabi. Pick-up starts at 6:30am. Ask the admin office for the route list and fees.'],
+                ['events', 'Inter-house sports', 'Inter-house sports holds on the last Saturday before mid-term break at the school field, from 9am. Parents are welcome.'],
+            ] as [$category, $title, $body]) {
+                $item = KnowledgeItem::create(['category' => $category, 'title' => $title, 'body' => $body, 'status' => 'published',
+                    'source' => 'manual', 'owner_id' => $principal?->id, 'reviewed_on' => today()]);
+                app(KnowledgeBase::class)->indexItem($item);
+            }
+            app(KnowledgeBase::class)->syncSystemItems();
+
+            $assistant = app(SchoolAssistant::class);
+            $owing = Guardian::whereHas('students.invoices', fn ($q) => $q->where('status', 'open'))->orderBy('id')->first();
+            $guardians = collect([$owing, Guardian::whereHas('students')->whereKeyNot($owing?->id)->orderBy('id')->first()])->filter()->values();
+            foreach ([['How much do I owe?', 'Send me the payment link', 'What colour is the uniform on Friday?'],
+                ['When does the term end?', 'I want to complain about my son\'s teacher']] as $i => $messages) {
+                if (! $guardian = $guardians->get($i)) {
+                    continue;
+                }
+                $conversation = AiConversation::forGuardian($guardian, 'portal');
+                foreach ($messages as $text) {
+                    $assistant->handle($conversation, $text, 'portal');
+                }
+            }
+            app(MorningRun::class)->summary();
         });
     }
 
@@ -81,5 +131,6 @@ class DatabaseSeeder extends Seeder
         Tours::seedDefaults();
         $this->call(DemoSchoolSeeder::class);
         $this->goLiveDemo($school, $current);
+        $this->assistantDemo($school, $current);
     }
 }

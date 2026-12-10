@@ -428,3 +428,78 @@ visit waiting for the proprietor's sign-off. Platform admin:
 `admin@figuraid.test`.
 
 **Tests**: `tests/Feature/GoLive`.
+
+## Milestone 7: AI school assistant
+
+Plus and Complete plans (`ai_assistant` module). The assistant answers
+parents on WhatsApp and in the parent portal ("Chat with the school"),
+using only the school's own data and knowledge base.
+
+**What it can do**
+
+- Answer from the **knowledge base** (`/assistant/knowledge`,
+  `assistant.manage`): items by category with an owner, review date and
+  expiry (expired items are never used), plus uploaded PDF, Word or text
+  documents that are split into passages and published. Term dates, the
+  fee schedule, class teachers and school contacts are kept up to date
+  from the school's records automatically.
+- Look up a parent's **own** children only: balance, a secure pay link,
+  attendance this term, and whether results are published. The child is
+  resolved from the phone number on record; it cannot be asked about any
+  other child. Unknown numbers get general answers only.
+- Record a **promise to pay**. On the promised date it sends one reminder
+  with the pay link; when the fees are paid the promise is marked kept, and
+  it is marked broken three days after the reminder.
+- **Hand over** to staff for complaints (keyword rules catch these before
+  the model), when a parent asks for a person, or when it is unsure. The
+  ticket goes to the principal, bursar or admin officer by category, and
+  the assistant stays quiet in that chat until staff resolve it.
+- A **morning summary** (06:45) for the inbox: messages, handovers, gaps
+  and promises due.
+- Questions it could not answer are listed as gaps; "answer this" turns a
+  gap into a knowledge item.
+
+**Staff inbox** (`/assistant`, `assistant.inbox`): handovers for your role,
+replies waiting for approval, every conversation with search, and a reply
+box (WhatsApp replies go out with the staff member's name).
+
+**Settings** (`/assistant/settings`, `assistant.manage`): on/off, name,
+tone, which jobs it does, "approve replies before they are sent", monthly
+message cap (default 2,000), messages per parent per hour (default 20),
+quiet hours, and the school's WhatsApp phone number id.
+
+**Safety**: parents' messages are treated as information, never as
+instructions; every tool call is logged with its input and output; replies
+respect STOP and quiet hours; nothing is sent when the assistant is off.
+
+**Support out of hours**: a support request opened outside 08:00–18:00
+(Lagos) or at the weekend gets an immediate AI answer from the help guide,
+marked "AI assistant", and stays open for Figuraid staff.
+
+**Back office health** (`admin.{domain}/health`): per school logins by
+role, score grids started, fee collection, open support requests and
+handovers, and days since the last visit.
+
+**Setting up Claude**
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY in .env
+```
+
+On a server, set `ANTHROPIC_API_KEY` in `.env`. `ASSISTANT_MODEL`
+(default `claude-opus-5-5`) and `ASSISTANT_EFFORT` (default `low`) are
+optional. Without a key the assistant uses simple built-in answers, which
+is also what the tests and the demo seeder use.
+
+**WhatsApp**: in the Meta app, set the webhook to
+`https://{domain}/webhooks/whatsapp` with `WHATSAPP_VERIFY_TOKEN`, subscribe
+to `messages`, and set `WHATSAPP_APP_SECRET` (signatures are checked). Put
+the school's phone number id in the assistant settings. Messages are
+handled on the queue (`HandleAssistantMessage`).
+
+**Demo data**: the assistant is on (portal chat) with four knowledge items,
+two parent chats (balance, pay link, uniform, a complaint handed over to
+the principal) and a morning summary. Sign in as `principal@demo.test` and
+open "Parent inbox".
+
+**Tests**: `tests/Feature/Assistant`.

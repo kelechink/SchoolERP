@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Tenancy;
 
+use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\Assignment;
 use App\Models\ClassArm;
 use App\Models\Concerns\BelongsToSchool;
@@ -9,8 +11,11 @@ use App\Models\Department;
 use App\Models\FeeItem;
 use App\Models\GradingScale;
 use App\Models\Guardian;
+use App\Models\HandoverTicket;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\KnowledgeDocument;
+use App\Models\KnowledgeItem;
 use App\Models\LeaveRequest;
 use App\Models\LessonNote;
 use App\Models\MessageOptOut;
@@ -30,6 +35,7 @@ use App\Models\SupportMessage;
 use App\Models\SupportTicket;
 use App\Models\TeacherAssignment;
 use App\Models\Term;
+use App\Models\UnansweredQuestion;
 use App\Models\User;
 use App\Services\People\StudentRegistrar;
 use App\Services\StandardStructure;
@@ -77,6 +83,12 @@ class IsolationSweepTest extends TestCase
             'ticket' => fn () => SupportTicket::first(),
             'message' => fn () => (string) SupportMessage::first()?->id,
             'visit' => fn () => SiteVisit::first(),
+            'conversation' => fn () => AiConversation::first(),
+            'aiMessage' => fn () => (string) AiMessage::where('status', 'pending_approval')->first()?->id,
+            'handover' => fn () => HandoverTicket::first(),
+            'knowledgeItem' => fn () => KnowledgeItem::first(),
+            'document' => fn () => KnowledgeDocument::first(),
+            'gap' => fn () => (string) UnansweredQuestion::first()?->id,
             'platformInvoice' => fn () => PlatformInvoice::where('school_id', app(CurrentSchool::class)->id())->first()?->ulid,
         ];
     }
@@ -116,6 +128,13 @@ class IsolationSweepTest extends TestCase
             $msg->save();
             SiteVisit::create(['visited_on' => today(), 'visitor' => 'Figuraid', 'work_done' => 'Training']);
             PlatformInvoice::create(['school_id' => app(CurrentSchool::class)->id(), 'number' => 'FE/B/1', 'period' => 'B term', 'student_count' => 1, 'price_per_student_kobo' => 1, 'amount_kobo' => 1, 'due_on' => today()]);
+            // Milestone 7: a conversation with a held reply and a handover, knowledge and a gap.
+            $conversation = AiConversation::create(['phone' => '+2348030000002', 'channel' => 'whatsapp', 'last_message_at' => now()]);
+            AiMessage::create(['ai_conversation_id' => $conversation->id, 'role' => 'assistant', 'channel' => 'whatsapp', 'body' => 'B', 'status' => 'pending_approval']);
+            HandoverTicket::create(['ai_conversation_id' => $conversation->id, 'category' => 'other', 'reason' => 'rule', 'summary' => 'B', 'assigned_role' => 'admin_officer']);
+            KnowledgeItem::create(['category' => 'faq', 'title' => 'B', 'body' => 'B', 'status' => 'published']);
+            KnowledgeDocument::create(['title' => 'B', 'path' => 'x.txt', 'original_name' => 'x.txt']);
+            UnansweredQuestion::create(['question' => 'B?']);
             ReportBatch::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'status' => 'done', 'path' => 'x.pdf', 'count' => 1]);
             $arm = ClassArm::first();
             $arm->update(['class_teacher_id' => $teacher->id]);
@@ -161,8 +180,9 @@ class IsolationSweepTest extends TestCase
 
     public function test_every_school_route_with_a_record_returns_404_for_another_schools_record(): void
     {
-        $schoolA = $this->createSchool();
-        $schoolB = $this->createSchool();
+        // Every module on, so a module gate cannot hide a missing school check.
+        $schoolA = $this->createSchool(['plan' => 'complete']);
+        $schoolB = $this->createSchool(['plan' => 'complete']);
         $this->populate($schoolB);
         $proprietorA = $this->schoolUser($schoolA, 'proprietor');
 

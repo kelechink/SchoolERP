@@ -1,7 +1,7 @@
 @php
     $isPlatform = app(\App\Support\Tenancy\CurrentSchool::class)->isPlatform();
     $links = $isPlatform
-        ? [['Schools', route('admin.schools.index'), 'admin.schools.*'], ['Support', route('admin.support.index'), 'admin.support.*'], ['Visits', route('admin.visits.index'), 'admin.visits.*'], ['Billing', route('admin.billing.index'), 'admin.billing.*'], ['Tours', route('admin.tours.index'), 'admin.tours.*']]
+        ? [['Schools', route('admin.schools.index'), 'admin.schools.*'], ['Support', route('admin.support.index'), 'admin.support.*'], ['Visits', route('admin.visits.index'), 'admin.visits.*'], ['Billing', route('admin.billing.index'), 'admin.billing.*'], ['Tours', route('admin.tours.index'), 'admin.tours.*'], ['Health', route('admin.health.index'), 'admin.health.*']]
         : array_values(array_filter([
             ['Dashboard', route('dashboard'), 'dashboard'],
             Auth::user()->can('students.view') ? ['Students', route('students.index'), 'students.*'] : null,
@@ -15,6 +15,7 @@
         ]));
     // Less frequent pages live in the user menu so the top bar fits.
     $menuLinks = $isPlatform ? [] : array_values(array_filter([
+        Auth::user()->can('assistant.inbox') && $currentSchool?->hasModule('ai_assistant') ? ['Parent inbox (AI assistant)', route('assistant.inbox')] : null,
         Auth::user()->can('users.view') ? ['Users', route('users.index')] : null,
         Auth::user()->can('audit.view') ? ['Audit log', route('audit.index')] : null,
         Auth::user()->can('school.settings') ? ['Billing', route('billing.index')] : null,

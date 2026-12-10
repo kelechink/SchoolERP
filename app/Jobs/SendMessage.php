@@ -2,9 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Models\AiAssistant;
 use App\Models\Message;
 use App\Models\School;
 use App\Services\Messaging\Channels\MessageChannel;
+use App\Services\Messaging\Channels\WhatsAppCloudChannel;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,12 +36,26 @@ class SendMessage implements ShouldQueue
             if (! $message || $message->status !== 'queued') {
                 return;
             }
+            // Turning the assistant off stops its sends, including ones held for quiet hours.
+            $assistant = null;
+            if (in_array($message->kind, [...AiAssistant::KINDS, 'staff_reply'], true)) {
+                $assistant = AiAssistant::first();
+                if (in_array($message->kind, AiAssistant::KINDS, true) && ! $assistant?->enabled) {
+                    $message->update(['status' => 'skipped', 'error' => 'Assistant is turned off']);
+
+                    return;
+                }
+            }
 
             $order = $message->channel === 'sms' ? ['sms', 'whatsapp'] : ['whatsapp', 'sms'];
             $errors = [];
             foreach ($order as $channel) {
                 try {
-                    $id = self::channel($channel)->send($message->to, $message->body);
+                    $sender = self::channel($channel);
+                    if ($assistant && $sender instanceof WhatsAppCloudChannel) {
+                        $sender = $sender->withOptions(session: true, phoneNumberId: $assistant->whatsapp_phone_number_id);
+                    }
+                    $id = $sender->send($message->to, $message->body);
                     $message->update(['status' => 'sent', 'channel' => $channel, 'provider_id' => $id, 'sent_at' => now(), 'error' => null]);
 
                     return;

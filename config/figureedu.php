@@ -58,6 +58,8 @@ return [
     'support' => [
         'oncall_phone' => env('SUPPORT_ONCALL_PHONE'),
         'contact_name' => env('SUPPORT_CONTACT_NAME', 'Figuraid support'),
+        // Outside these hours (and at weekends) the AI answers new requests first.
+        'hours' => ['start' => '08:00', 'end' => '18:00'],
     ],
 
     /*

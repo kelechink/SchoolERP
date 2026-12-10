@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
 use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\Assistant;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BillingController;
@@ -60,6 +61,8 @@ Route::domain(config('figureedu.admin_subdomain').'.'.config('figureedu.domain')
         Route::post('/billing/{invoice}/paid', [Admin\BillingController::class, 'markPaid'])->name('billing.paid');
         Route::post('/billing/{invoice}/void', [Admin\BillingController::class, 'void'])->name('billing.void');
         Route::get('/tours', [Admin\TourController::class, 'index'])->name('tours.index');
+        // Milestone 7: per-school health view
+        Route::get('/health', [Admin\HealthController::class, 'index'])->name('health.index');
         Route::get('/tours/{tour}/edit', [Admin\TourController::class, 'edit'])->name('tours.edit');
         Route::put('/tours/{tour}', [Admin\TourController::class, 'update'])->name('tours.update');
     });
@@ -89,6 +92,10 @@ Route::middleware(['tenant', 'module:fees', 'throttle:30,1'])->group(function ()
     Route::get('/pay/{invoice}', [Fees\PayController::class, 'show'])->middleware('signed')->name('pay.show');
     Route::post('/pay/{invoice}', [Fees\PayController::class, 'start'])->middleware('signed')->name('pay.start');
 });
+
+// Milestone 7: WhatsApp Cloud API webhook (platform-wide; the school is found from the number).
+Route::get('/webhooks/whatsapp', [Assistant\WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1')->name('webhooks.whatsapp.verify');
+Route::post('/webhooks/whatsapp', [Assistant\WhatsAppWebhookController::class, 'receive'])->middleware('throttle:600,1')->name('webhooks.whatsapp');
 
 // Milestone 5: parent sign-in by phone code (school host, guests only).
 Route::middleware(['tenant', 'guest', 'module:parent_portal'])->prefix('parent')->name('portal.')->group(function () {
@@ -240,6 +247,35 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::get('/children/{student}/results/{term}/report-card', [Portal\PortalController::class, 'reportCard'])->name('report-card');
         Route::get('/receipts/{payment}', [Portal\PortalController::class, 'receipt'])->name('receipt');
         Route::get('/assignments/{assignment}/attachment', [Portal\PortalController::class, 'attachment'])->name('attachment');
+    });
+
+    // Milestone 7: the assistant in the parent portal
+    Route::middleware(['module:parent_portal', 'module:ai_assistant', 'can:portal.view'])->prefix('parent/chat')->name('portal.chat')->group(function () {
+        Route::get('/', [Portal\ChatController::class, 'show']);
+        Route::post('/', [Portal\ChatController::class, 'send'])->middleware('throttle:20,1')->name('.send');
+        Route::post('/staff', [Portal\ChatController::class, 'human'])->middleware('throttle:10,1')->name('.human');
+    });
+
+    // Milestone 7: staff inbox, knowledge base and assistant settings
+    Route::middleware(['module:ai_assistant', 'can:assistant.inbox'])->prefix('assistant')->name('assistant.')->group(function () {
+        Route::get('/', [Assistant\InboxController::class, 'index'])->name('inbox');
+        Route::get('/conversations/{conversation}', [Assistant\InboxController::class, 'show'])->name('conversations.show');
+        Route::post('/conversations/{conversation}/reply', [Assistant\InboxController::class, 'reply'])->middleware('throttle:30,1')->name('conversations.reply');
+        Route::post('/messages/{aiMessage}/approve', [Assistant\InboxController::class, 'approve'])->whereNumber('aiMessage')->name('messages.approve');
+        Route::post('/handovers/{handover}/resolve', [Assistant\InboxController::class, 'resolve'])->name('tickets.resolve');
+
+        Route::middleware('can:assistant.manage')->group(function () {
+            Route::get('/knowledge', [Assistant\KnowledgeController::class, 'index'])->name('knowledge');
+            Route::post('/knowledge', [Assistant\KnowledgeController::class, 'store'])->name('knowledge.store');
+            Route::put('/knowledge/{knowledgeItem}', [Assistant\KnowledgeController::class, 'update'])->name('knowledge.update');
+            Route::delete('/knowledge/{knowledgeItem}', [Assistant\KnowledgeController::class, 'destroy'])->name('knowledge.destroy');
+            Route::post('/documents', [Assistant\KnowledgeController::class, 'upload'])->middleware('throttle:20,1')->name('documents.store');
+            Route::post('/documents/{document}/publish', [Assistant\KnowledgeController::class, 'publishDocument'])->name('documents.publish');
+            Route::delete('/documents/{document}', [Assistant\KnowledgeController::class, 'destroyDocument'])->name('documents.destroy');
+            Route::post('/gaps/{gap}/dismiss', [Assistant\KnowledgeController::class, 'dismissGap'])->whereNumber('gap')->name('gaps.dismiss');
+            Route::get('/settings', [Assistant\SettingsController::class, 'edit'])->name('settings');
+            Route::put('/settings', [Assistant\SettingsController::class, 'update'])->name('settings.update');
+        });
     });
 
     // Milestone 5: attendance
