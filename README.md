@@ -1476,3 +1476,13 @@ Tests: `tests/Feature/People/MigrationImportTest.php`.
 ## Download all school data
 
 Menu → **Download school data** (`data.export`, proprietor only; asks for the password again; 5 downloads an hour). It produces a ZIP with one CSV per table: every table with a `school_id`, the two student link tables, `school.csv` and `user_roles.csv`, plus a README explaining how the files link and that `_kobo` columns are in kobo. Left out: passwords, login codes, practice and CBT PINs, two-step login secrets, WhatsApp keys, gateway payloads, and internal tables (sign-in devices, GPS pings, AI search index, webhook receipts). Each download is in the audit log. `App\Services\DataExport\SchoolDataExport`; test `tests/Feature/Setup/DataExportTest.php` checks that another school's rows and the secrets never appear.
+
+## Custom roles
+
+Staff → Roles. The proprietor (`roles.manage`) can:
+
+- **Create the school's own roles** (for example "Exams officer" or "Head of nursery"), ticking what they can do from the same permission list the roles page shows. They are stored as `custom_<name>` with a label shown everywhere role names appear, and are given to staff from the staff page or the staff import like any other role. A custom role can only be deleted once nobody holds it.
+- **Change a built-in role** (for example let class teachers see fees). The role is marked as changed, `figureedu:sync-roles` leaves it alone after that, and **Back to default** restores FigureEdu's permissions.
+- The proprietor, parent and student roles cannot be changed, and changing settings, managing roles and downloading all data stay with the proprietor (`SchoolRoles::OWNER_ONLY`).
+
+Every change is in the audit log, with the permissions before and after. Roles belong to one school (spatie teams on `school_id`). Tests: `tests/Feature/People/CustomRolesTest.php`.

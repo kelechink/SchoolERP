@@ -24,7 +24,7 @@
                 <td class="p-3 whitespace-nowrap">{{ $s->staff_no }}</td>
                 <td class="p-3">{{ $s->job_title ?? '—' }}</td>
                 <td class="p-3">{{ $s->department?->name ?? '—' }}</td>
-                <td class="p-3 text-xs text-gray-600">{{ $s->user ? $s->user->roles->map(fn ($r) => config('figureedu.school_roles.'.$r->name))->join(', ') : 'No login' }}</td>
+                <td class="p-3 text-xs text-gray-600">{{ $s->user ? $s->user->roles->map(fn ($r) => \App\Support\SchoolRoles::label($r->name))->join(', ') : 'No login' }}</td>
             </tr>
         @empty
             <tr><td colspan="5" class="p-3 text-gray-500">No staff found.</td></tr>

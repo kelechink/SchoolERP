@@ -6,6 +6,7 @@ use App\Models\Department;
 use App\Models\Staff;
 use App\Services\People\StaffRegistrar;
 use App\Support\Phone;
+use App\Support\SchoolRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,6 +15,7 @@ use Illuminate\View\View;
 class StaffController extends Controller
 {
     /** Roles a school can give staff from this screen. */
+    /** Built-in staff roles; schools may add their own (see SchoolRoles). */
     public const STAFF_ROLES = ['proprietor', 'principal', 'bursar', 'finance_manager', 'accountant', 'cashier', 'admin_officer', 'class_teacher', 'subject_teacher', 'storekeeper'];
 
     public function index(Request $request): View
@@ -43,7 +45,7 @@ class StaffController extends Controller
         $data = $this->validated($request);
         $roles = $request->validate([
             'roles' => ['array'],
-            'roles.*' => [Rule::in(self::STAFF_ROLES)],
+            'roles.*' => [Rule::in(SchoolRoles::staffNames())],
         ])['roles'] ?? [];
 
         if ($roles && empty($data['email'])) {
@@ -82,7 +84,7 @@ class StaffController extends Controller
 
         $data = $request->validate([
             'roles' => ['required', 'array', 'min:1'],
-            'roles.*' => [Rule::in(self::STAFF_ROLES)],
+            'roles.*' => [Rule::in(SchoolRoles::staffNames())],
         ]);
 
         // Only a proprietor may create another proprietor.
@@ -138,6 +140,6 @@ class StaffController extends Controller
     /** @return array<string, string> */
     private function roleOptions(): array
     {
-        return collect(self::STAFF_ROLES)->mapWithKeys(fn ($r) => [$r => config('figureedu.school_roles.'.$r)])->all();
+        return SchoolRoles::staffOptions();
     }
 }

@@ -87,7 +87,9 @@ class SchoolProvisioner
                 'guard_name' => 'web',
                 'school_id' => $school->id,
             ]);
-            $role->syncPermissions(RolePermissions::for($name));
+            if (! $role->customised) { // a school's own changes are kept
+                $role->syncPermissions(RolePermissions::for($name));
+            }
         }
 
         $registrar->setPermissionsTeamId($previousTeam);

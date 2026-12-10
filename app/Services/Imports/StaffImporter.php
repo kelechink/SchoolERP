@@ -2,11 +2,11 @@
 
 namespace App\Services\Imports;
 
-use App\Http\Controllers\StaffController;
 use App\Models\Department;
 use App\Models\Staff;
 use App\Services\People\StaffRegistrar;
 use App\Support\Phone;
+use App\Support\SchoolRoles;
 use Illuminate\Validation\Rule;
 
 class StaffImporter extends Importer
@@ -48,7 +48,7 @@ class StaffImporter extends Importer
             'started_on' => ['nullable'],
             'trcn_number' => ['nullable', 'max:40'],
             'qualifications' => ['nullable', 'max:1000'],
-            'role' => ['nullable', Rule::in(array_diff(StaffController::STAFF_ROLES, ['proprietor']))],
+            'role' => ['nullable', Rule::in(array_diff(SchoolRoles::staffNames(), ['proprietor']))],
         ];
     }
 

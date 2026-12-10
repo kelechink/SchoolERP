@@ -87,7 +87,7 @@
             <p class="mt-1 text-sm text-gray-600">Strongly recommended for anyone who can see or move money. People in these roles are asked to set it up the next time they open a page.</p>
             <form method="POST" action="{{ route('security.policy') }}" class="mt-4">@csrf @method('PUT')
                 <div class="grid gap-2 sm:grid-cols-3">
-                    @foreach (collect(config('figureedu.school_roles'))->except(['parent', 'student']) as $key => $label)
+                    @foreach (collect(config('figureedu.school_roles'))->except(['parent', 'student'])->merge(\App\Support\SchoolRoles::custom()) as $key => $label)
                         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="roles[]" value="{{ $key }}" @checked(in_array($key, $policyRoles)) class="rounded border-gray-300 text-indigo-600"> {{ $label }}</label>
                     @endforeach
                 </div>

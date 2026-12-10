@@ -9,7 +9,7 @@
             <dl class="bg-white shadow-sm rounded-lg divide-y divide-gray-100">
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-sm text-gray-500">Email</dt><dd class="sm:col-span-2">{{ $user->email }}</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-sm text-gray-500">Phone</dt><dd class="sm:col-span-2">{{ $user->phone ?? '—' }}</dd></div>
-                <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-sm text-gray-500">Roles</dt><dd class="sm:col-span-2">{{ $user->roles->map(fn ($r) => config('figureedu.school_roles.'.$r->name, $r->name))->join(', ') ?: '—' }}</dd></div>
+                <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-sm text-gray-500">Roles</dt><dd class="sm:col-span-2">{{ $user->roles->map(fn ($r) => \App\Support\SchoolRoles::label($r->name))->join(', ') ?: '—' }}</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-sm text-gray-500">Status</dt><dd class="sm:col-span-2">{{ $user->is_active ? 'Active' : 'Disabled' }}</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-sm text-gray-500">Last sign-in</dt><dd class="sm:col-span-2">{{ $user->last_login_at?->diffForHumans() ?? 'Never' }}</dd></div>
                 <div class="p-4 sm:grid sm:grid-cols-3"><dt class="text-sm text-gray-500">Two-step sign-in</dt><dd class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">

@@ -12,7 +12,7 @@
             <tr>
                 <td class="p-3"><a class="text-indigo-700 hover:underline" href="{{ route('staff.show', $m) }}">{{ $m->fullName() }}</a></td>
                 <td class="p-3">{{ $m->job_title ?? '—' }}</td>
-                <td class="p-3 text-xs text-gray-600">{{ $m->user ? $m->user->roles->map(fn ($r) => config('figureedu.school_roles.'.$r->name))->join(', ') : 'No login' }}</td>
+                <td class="p-3 text-xs text-gray-600">{{ $m->user ? $m->user->roles->map(fn ($r) => \App\Support\SchoolRoles::label($r->name))->join(', ') : 'No login' }}</td>
                 <td class="p-3 text-xs">@if ($department->head_staff_id === $m->id)<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">Head</span>@endif</td>
             </tr>
         @empty

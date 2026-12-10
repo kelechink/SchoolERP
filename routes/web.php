@@ -703,7 +703,15 @@ Route::middleware(['tenant', 'auth'])->group(function () {
     Route::middleware(['can:staff.view', 'module:staff'])->group(function () {
         Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
         Route::get('/departments/{department}', [DepartmentController::class, 'show'])->name('departments.show');
-        Route::get('/roles', RoleController::class)->name('roles.index');
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::middleware('can:roles.manage')->group(function () {
+            Route::get('/roles/new', [RoleController::class, 'create'])->name('roles.create');
+            Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+            Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+            Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+            Route::post('/roles/{role}/reset', [RoleController::class, 'reset'])->name('roles.reset');
+            Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+        });
         Route::middleware('can:departments.manage')->group(function () {
             Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
             Route::put('/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');

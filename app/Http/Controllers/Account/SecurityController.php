@@ -7,6 +7,7 @@ use App\Models\SupportSession;
 use App\Models\User;
 use App\Services\Security\Devices;
 use App\Services\Security\TwoFactor;
+use App\Support\SchoolRoles;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -101,7 +102,7 @@ class SecurityController extends Controller
     public function policy(Request $request, CurrentSchool $current): RedirectResponse
     {
         abort_unless($current->check() && $request->user()->can('school.settings'), 403);
-        $data = $request->validate(['roles' => ['array'], 'roles.*' => [Rule::in(array_keys(config('figureedu.school_roles')))]]);
+        $data = $request->validate(['roles' => ['array'], 'roles.*' => [Rule::in(array_merge(array_keys(config('figureedu.school_roles')), array_keys(SchoolRoles::custom())))]]);
         $roles = array_values(array_diff($data['roles'] ?? [], ['parent', 'student']));
         $current->get()->putSettings(['two_factor_roles' => $roles]);
         activity()->causedBy($request->user())->event('two_factor_policy')->withProperties(['roles' => $roles])->log('Changed who must use two-step sign-in');

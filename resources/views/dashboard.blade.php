@@ -31,7 +31,7 @@
             <div>
                 <h2 class="text-xl font-semibold leading-tight text-gray-900">{{ $greeting }}, {{ $first }}</h2>
                 <p class="mt-0.5 text-sm text-gray-500">{{ now()->setTimezone(config('figureedu.timezone'))->format('l j F Y') }} · {{ $school->name }}
-                    @if ($roles->isNotEmpty()) · {{ $roles->map(fn ($r) => config('figureedu.school_roles.'.$r, $r))->join(', ') }}@endif</p>
+                    @if ($roles->isNotEmpty()) · {{ $roles->map(fn ($r) => \App\Support\SchoolRoles::label($r))->join(', ') }}@endif</p>
             </div>
             @if ($r && (isset($insights['collections']) || isset($insights['attendance']) || isset($insights['funnel'])))
                 <nav class="flex items-center gap-1 rounded-lg bg-gray-100 p-1 text-sm" aria-label="Period">

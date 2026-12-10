@@ -18,7 +18,7 @@
                             <p class="text-sm text-gray-500">{{ $user->email }}</p>
                         </div>
                         <p class="text-xs text-gray-500 text-right">
-                            {{ $user->roles->map(fn ($r) => config('figureedu.school_roles.'.$r->name, $r->name))->join(', ') }}
+                            {{ $user->roles->map(fn ($r) => \App\Support\SchoolRoles::label($r->name))->join(', ') }}
                         </p>
                     </a>
                 @empty
