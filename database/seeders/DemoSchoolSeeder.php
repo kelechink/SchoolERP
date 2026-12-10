@@ -80,6 +80,12 @@ class DemoSchoolSeeder extends Seeder
                 $this->seedScores();
                 // Receipts for the seeded payments are not sent; a sample is logged below.
                 Event::fakeFor(fn () => $this->seedFees(), [PaymentReceived::class]);
+                // Spread the demo payments over the weeks since term began, a few today.
+                $start = Term::current()->starts_on;
+                foreach (Payment::where('status', 'successful')->orderBy('id')->get() as $i => $payment) {
+                    $when = $i % 40 === 0 ? now()->subHours(mt_rand(1, 3)) : $start->copy()->addDays(mt_rand(0, max(1, (int) $start->diffInDays(today()) - 1)))->setTime(mt_rand(8, 16), mt_rand(0, 59));
+                    $payment->forceFill(['paid_at' => $when, 'created_at' => $when])->saveQuietly();
+                }
                 $this->seedEngagement();
 
                 // Local demo only: every staff login uses the demo password.

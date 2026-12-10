@@ -32,6 +32,7 @@
                 {{ $slot }}
             </main>
         </div>
+        @include('layouts._tours')
         @stack('scripts')
         @livewireScripts
     </body>

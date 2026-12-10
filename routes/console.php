@@ -10,3 +10,8 @@ Artisan::command('inspire', function () {
 
 // Fee reminders once a day, mid-morning Nigerian time.
 Schedule::command('figureedu:fee-reminders')->dailyAt('10:00')->timezone('Africa/Lagos')->withoutOverlapping();
+
+// Milestone 6: backups, missed Paystack payments, platform billing.
+Schedule::command('figureedu:backup')->dailyAt('02:00')->timezone('Africa/Lagos')->withoutOverlapping();
+Schedule::command('figureedu:paystack-reconcile')->dailyAt('06:00')->timezone('Africa/Lagos')->withoutOverlapping();
+Schedule::command('figureedu:platform-billing')->dailyAt('09:00')->timezone('Africa/Lagos')->withoutOverlapping();

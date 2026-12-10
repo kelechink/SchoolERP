@@ -8,3 +8,8 @@ window.OfflineQueue = OfflineQueue;
 if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
+
+// Guided tours load only on pages that have one.
+if (window.FigureToursData) {
+    import('./tours').then((m) => m.boot());
+}

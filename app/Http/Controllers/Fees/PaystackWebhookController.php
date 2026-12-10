@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Fees;
 use App\Http\Controllers\Controller;
 use App\Models\DedicatedAccount;
 use App\Models\Payment;
+use App\Models\PlatformInvoice;
 use App\Models\School;
 use App\Models\WebhookEvent;
 use App\Services\Fees\PaymentRecorder;
 use App\Services\Payments\Paystack;
+use App\Services\Platform\PlatformBilling;
 use App\Support\Tenancy\CurrentSchool;
 use App\Support\Tenancy\SchoolScope;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -23,7 +25,7 @@ use Illuminate\Http\Request;
  */
 class PaystackWebhookController extends Controller
 {
-    public function __invoke(Request $request, CurrentSchool $current, PaymentRecorder $recorder): JsonResponse
+    public function __invoke(Request $request, CurrentSchool $current, PaymentRecorder $recorder, PlatformBilling $billing): JsonResponse
     {
         $raw = $request->getContent();
         abort_unless(Paystack::validSignature($raw, $request->header('x-paystack-signature')), 401);
@@ -46,6 +48,16 @@ class PaystackWebhookController extends Controller
             $log->update(['outcome' => 'ignored']);
 
             return response()->json(['status' => 'ignored']);
+        }
+
+        // A school paying its FigureEdu invoice.
+        if ($platformInvoice = PlatformInvoice::where('payment_reference', $reference)->first()) {
+            if ((int) ($data['amount'] ?? 0) >= $platformInvoice->amount_kobo) {
+                $billing->markPaid($platformInvoice, $reference);
+            }
+            $log->update(['outcome' => 'platform_invoice', 'school_id' => $platformInvoice->school_id]);
+
+            return response()->json(['status' => 'ok']);
         }
 
         // Find the school: our own initiated payment, or a student's dedicated account.

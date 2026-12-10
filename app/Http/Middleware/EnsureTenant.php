@@ -25,7 +25,7 @@ class EnsureTenant
 
         if ($school->isReadOnly()
             && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)
-            && ! $request->routeIs('logout')) {
+            && ! $request->routeIs('logout', 'billing.*', 'support.*', 'tours.*')) {
             abort(403, 'This school is in read-only mode until the platform invoice is paid.');
         }
 

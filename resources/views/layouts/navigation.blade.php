@@ -1,7 +1,7 @@
 @php
     $isPlatform = app(\App\Support\Tenancy\CurrentSchool::class)->isPlatform();
     $links = $isPlatform
-        ? [['Schools', route('admin.schools.index'), 'admin.schools.*']]
+        ? [['Schools', route('admin.schools.index'), 'admin.schools.*'], ['Support', route('admin.support.index'), 'admin.support.*'], ['Visits', route('admin.visits.index'), 'admin.visits.*'], ['Billing', route('admin.billing.index'), 'admin.billing.*'], ['Tours', route('admin.tours.index'), 'admin.tours.*']]
         : array_values(array_filter([
             ['Dashboard', route('dashboard'), 'dashboard'],
             Auth::user()->can('students.view') ? ['Students', route('students.index'), 'students.*'] : null,
@@ -12,9 +12,13 @@
             Auth::user()->can('fees.view') ? ['Fees', route('fees.invoices'), 'fees.*'] : null,
             Auth::user()->can('messages.view') && $currentSchool?->hasModule('communication') ? ['Messages', route('messages.index'), 'messages.*'] : null,
             Auth::user()->can('setup.manage') ? ['Setup', route('setup.index'), 'setup.*'] : null,
-            Auth::user()->can('users.view') ? ['Users', route('users.index'), 'users.*'] : null,
-            Auth::user()->can('audit.view') ? ['Audit log', route('audit.index'), 'audit.*'] : null,
         ]));
+    // Less frequent pages live in the user menu so the top bar fits.
+    $menuLinks = $isPlatform ? [] : array_values(array_filter([
+        Auth::user()->can('users.view') ? ['Users', route('users.index')] : null,
+        Auth::user()->can('audit.view') ? ['Audit log', route('audit.index')] : null,
+        Auth::user()->can('school.settings') ? ['Billing', route('billing.index')] : null,
+    ]));
     $homeUrl = $links[0][1];
 @endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
@@ -31,19 +35,22 @@
                 </div>
 
                 <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
+                <div class="hidden space-x-6 sm:-my-px sm:ms-8 sm:flex" data-tour="main-nav">
                     @foreach ($links as [$label, $url, $pattern])
                         <x-nav-link :href="$url" :active="request()->routeIs($pattern)">{{ $label }}</x-nav-link>
                     @endforeach
                 </div>
             </div>
 
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+            <!-- Help and settings -->
+            <div class="hidden sm:flex sm:items-center sm:ms-6 gap-3 ps-4">
+                @unless ($isPlatform)
+                    @include('layouts._help-menu')
+                @endunless
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
+                            <div class="max-w-[9rem] truncate">{{ Auth::user()->name }}</div>
 
                             <div class="ms-1">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -58,6 +65,9 @@
                             <x-dropdown-link :href="route('profile.edit')">
                                 {{ __('Profile') }}
                             </x-dropdown-link>
+                            @foreach ($menuLinks as [$label, $url])
+                                <x-dropdown-link :href="$url">{{ $label }}</x-dropdown-link>
+                            @endforeach
                         @endunless
 
                         <!-- Authentication -->
@@ -106,6 +116,9 @@
                     <x-responsive-nav-link :href="route('profile.edit')">
                         {{ __('Profile') }}
                     </x-responsive-nav-link>
+                    @foreach ($menuLinks as [$label, $url])
+                        <x-responsive-nav-link :href="$url">{{ $label }}</x-responsive-nav-link>
+                    @endforeach
                 @endunless
 
                 <!-- Authentication -->

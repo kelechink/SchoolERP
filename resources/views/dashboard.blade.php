@@ -26,7 +26,7 @@
             @endif
 
             @if ($staff && $school->hasModule('staff_attendance') && auth()->user()->can('staff_attendance.self'))
-                <div class="bg-white shadow-sm rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+                <div class="bg-white shadow-sm rounded-lg p-6 flex flex-wrap items-center justify-between gap-4" data-tour="clock-in">
                     <div>
                         <h3 class="font-medium text-gray-900">Today</h3>
                         <p class="mt-1 text-sm text-gray-600">
@@ -48,8 +48,32 @@
                 </div>
             @endif
 
+            @if ($checklist && collect($checklist)->contains('done', false))
+                @php($done = collect($checklist)->where('done', true)->count())
+                <x-card title="Getting started" :subtitle="$done.' of '.count($checklist).' done'" data-tour="getting-started">
+                    <div class="h-2 rounded-full bg-gray-100"><div class="h-2 rounded-full bg-green-600" style="width: {{ round($done / count($checklist) * 100) }}%"></div></div>
+                    <ul class="mt-4 grid gap-2 sm:grid-cols-2 text-sm">
+                        @foreach ($checklist as $step)
+                            <li class="flex items-center gap-2">
+                                <span aria-hidden="true" @class(['inline-flex h-5 w-5 items-center justify-center rounded-full text-xs', 'bg-green-600 text-white' => $step['done'], 'border border-gray-300' => ! $step['done']])>{{ $step['done'] ? '✓' : '' }}</span>
+                                @if (! $step['done'] && $step['url'])
+                                    <a href="{{ $step['url'] }}" class="text-indigo-700 hover:underline">{{ $step['label'] }}</a>
+                                @else
+                                    <span @class(['text-gray-500 line-through' => $step['done']])>{{ $step['label'] }}</span>
+                                @endif
+                                <span class="sr-only">{{ $step['done'] ? '(done)' : '(to do)' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-card>
+            @endif
+
+            @if ($stats)
+                @include('dashboard._stats')
+            @endif
+
             @if ($work)
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-tour="my-work">
                     @foreach ($work as [$label, $url, $hint])
                         <a href="{{ $url }}" class="block bg-white shadow-sm rounded-lg p-5 hover:ring-2 hover:ring-gray-200">
                             <span class="font-medium text-gray-900">{{ $label }}</span>

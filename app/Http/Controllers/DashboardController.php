@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Services\Dashboard\GettingStarted;
+use App\Services\Dashboard\SchoolDashboard;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,7 +13,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, CurrentSchool $current): View|RedirectResponse
+    public function __invoke(Request $request, CurrentSchool $current, SchoolDashboard $dashboard, GettingStarted $gettingStarted): View|RedirectResponse
     {
         // Parents (who have no staff roles) use the parent portal.
         if ($request->user()->can('portal.view') && $request->user()->getRoleNames()->diff(['parent'])->isEmpty()) {
@@ -26,6 +28,8 @@ class DashboardController extends Controller
         return view('dashboard', [
             'school' => $school,
             'roles' => $user->getRoleNames(),
+            'stats' => $school->hasModule('dashboard') ? $dashboard->for($user) : [],
+            'checklist' => $user->canAny(['setup.manage', 'school.settings']) ? $gettingStarted->steps($school, $user) : [],
             'staff' => $staff,
             'clock' => $staff ? StaffAttendance::where(['staff_id' => $staff->id, 'date' => $today])->first() : null,
             'work' => array_values(array_filter([
@@ -34,6 +38,9 @@ class DashboardController extends Controller
                 $school->hasModule('staff_attendance') && ($staff || $user->can('leave.approve')) ? ['Leave', route('leave.index'), 'Apply for leave or decide requests'] : null,
                 $school->hasModule('staff_attendance') && $user->can('staff_attendance.manage') ? ['Staff attendance', route('staff-attendance.sheet'), 'Who is in today'] : null,
                 $user->can('departments.manage') || $user->can('staff.view') ? ['Departments', route('departments.index'), 'Teams and their heads'] : null,
+                $user->can('session.manage') ? ['Close the term', route('session.index'), 'Checklist, promotion and the next session'] : null,
+                $user->can('support.use') ? ['Figuraid support', route('support.index'), 'Ask for help, see replies and visits'] : null,
+                $user->can('school.settings') ? ['FigureEdu billing', route('billing.index'), 'Your plan and invoices'] : null,
             ])),
         ]);
     }

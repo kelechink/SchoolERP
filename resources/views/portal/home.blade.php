@@ -1,7 +1,7 @@
 @php($m = fn ($k) => \App\Support\Money::format($k))
 <x-portal title="My children">
     @forelse ($children as $c)
-        <a href="{{ route('portal.child', $c['student']) }}" class="block bg-white rounded-lg shadow-sm p-4 hover:ring-2 ring-indigo-200">
+        <a href="{{ route('portal.child', $c['student']) }}" data-tour="child-card" class="block bg-white rounded-lg shadow-sm p-4 hover:ring-2 ring-indigo-200">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="font-semibold">{{ $c['student']->first_name }} {{ $c['student']->last_name }}</p>
@@ -22,7 +22,7 @@
     @endforelse
 
     @if ($messages->isNotEmpty())
-        <section class="bg-white rounded-lg shadow-sm p-4">
+        <section class="bg-white rounded-lg shadow-sm p-4" data-tour="school-messages">
             <h2 class="font-medium mb-2">Recent messages from the school</h2>
             <ul class="space-y-2 text-sm">@foreach ($messages as $msg)<li><span class="text-gray-500 text-xs">{{ $msg->sent_at?->format('j M') }}</span> {{ $msg->body }}</li>@endforeach</ul>
         </section>

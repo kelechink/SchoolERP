@@ -30,6 +30,14 @@ return [
 
     'disks' => [
 
+        // Nightly backups. In production point this at off-server storage
+        // (an S3-compatible bucket or FTP to another host).
+        'backups' => [
+            'driver' => env('BACKUP_DRIVER', 'local'),
+            'root' => env('BACKUP_ROOT', storage_path('backups')),
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

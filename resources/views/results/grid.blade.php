@@ -18,13 +18,13 @@
             'max' => $components->pluck('max_score', 'id'),
         ]))" x-init="init()" class="space-y-3">
         <div class="flex flex-wrap items-center gap-3 text-sm">
-            <span x-show="pending > 0" class="text-amber-700" x-text="pending + ' change(s) waiting to sync'"></span>
+            <span data-tour="sync-badge" x-show="pending > 0" class="text-amber-700" x-text="pending + ' change(s) waiting to sync'"></span>
             <span x-show="!online" class="text-red-700">Offline: changes are kept on this device and sent when you reconnect.</span>
             <span x-show="error" class="text-red-700" x-text="error" role="alert"></span>
         </div>
 
         <div class="bg-white shadow-sm rounded-lg overflow-x-auto">
-            <table class="min-w-full text-sm">
+            <table class="min-w-full text-sm" data-tour="score-grid">
                 <thead class="bg-gray-50 text-left text-gray-500">
                     <tr>
                         <th class="p-2 font-medium sticky left-0 bg-gray-50">Student</th>

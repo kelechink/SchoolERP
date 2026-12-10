@@ -52,6 +52,30 @@ return [
     // School day boundaries, quiet hours and dates are in Nigerian time.
     'timezone' => 'Africa/Lagos',
 
+    /*
+    | Figuraid support: the on-call phone gets an SMS for urgent tickets.
+    */
+    'support' => [
+        'oncall_phone' => env('SUPPORT_ONCALL_PHONE'),
+        'contact_name' => env('SUPPORT_CONTACT_NAME', 'Figuraid support'),
+    ],
+
+    /*
+    | Nightly backups: database dump and uploaded files, kept for
+    | `keep_days` on the `disk` (point it at off-server storage).
+    */
+    'billing' => [
+        'founding_discount_percent' => (int) env('FOUNDING_DISCOUNT_PERCENT', 20),
+        'due_days' => 14,
+        'reminder_every_days' => 7,
+        'read_only_after_days' => 30, // unpaid this long after the due date
+    ],
+
+    'backups' => [
+        'disk' => env('BACKUP_DISK', 'backups'),
+        'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),
+    ],
+
     'messaging' => [
         'whatsapp' => env('WHATSAPP_DRIVER', 'log'), // cloud or log
         'sms' => env('SMS_DRIVER', 'log'),           // termii or log
@@ -103,6 +127,7 @@ return [
         'fee_clearance_rule' => 'full',    // full, partial, none
         'school_hours' => ['start' => '07:30', 'end' => '15:00'],
         'quiet_hours' => ['start' => '21:00', 'end' => '07:00'],
+        'promotion_pass_mark' => 40,
         'manual_payment_approval_threshold_kobo' => 5_000_000, // ₦50,000
         'paystack_subaccount' => null,
         'messaging_channel' => 'whatsapp', // whatsapp first, SMS as fallback; or sms first

@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 class Messenger
 {
-    public const URGENT = ['otp'];
+    public const URGENT = ['otp', 'support_alert'];
 
     public function __construct(private CurrentSchool $current) {}
 

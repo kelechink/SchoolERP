@@ -9,7 +9,7 @@
         @csrf
         <input type="hidden" name="date" value="{{ $date->toDateString() }}">
         <div class="flex flex-wrap items-center gap-3 text-sm mb-3">
-            <button type="button" class="underline" @click="all('present')">Mark everyone present</button>
+            <button type="button" class="underline" data-tour="mark-all" @click="all('present')">Mark everyone present</button>
             <span x-show="pending > 0" class="text-amber-700" x-text="pending + ' register(s) saved on this device, waiting to send'"></span>
             <span x-show="message" class="text-green-700" x-text="message" role="status"></span>
             <span x-show="error" class="text-red-700" x-text="error" role="alert"></span>
@@ -34,7 +34,7 @@
                 </tr>
             @endforeach
         </x-table>
-        <div class="sticky bottom-0 bg-gray-100 py-3"><x-primary-button>Save register</x-primary-button></div>
+        <div class="sticky bottom-0 bg-gray-100 py-3" data-tour="save-register"><x-primary-button>Save register</x-primary-button></div>
     </form>
 
     @push('scripts')

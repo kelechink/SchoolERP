@@ -342,3 +342,89 @@ receipts. Parents can sign in with any guardian phone; with the `log`
 driver the code is in `storage/logs/laravel.log` and in the Messages page.
 
 **Tests**: `tests/Feature/Engagement`.
+
+## Milestone 6: Dashboard and go-live
+
+**Proprietor dashboard** (`/dashboard`, `dashboard` module)
+
+- Fees collected against expected this term with the collection rate,
+  payments today, payments waiting for approval, and the top five debtors
+  (`fees.view`).
+- Attendance today (registers taken, absences) and for the term; students
+  by class; how many classes have published results.
+- Staff today: clocked in, on leave, late this week, leave and lesson notes
+  waiting for a decision.
+- Each block shows only to roles with the matching permission; teachers see
+  their clock-in and their own work.
+- **Getting started** checklist for the proprietor and admin (logo,
+  classes, staff logins, subject teachers, students, fees, invoices,
+  parents), shown until every step is done.
+
+**Term close and promotion** (`/session`, `session.manage`: proprietor and
+principal)
+
+- Checklist for the current term: each class's result status, missing
+  scores (expected = students × compulsory subjects × assessment columns)
+  and what is owed (carried onto next term's invoices).
+- Closing needs every class published, or "close anyway" with a reason. The
+  checklist is written to the audit log. Within a session the next term
+  becomes current.
+- After the last term: promotion by each student's average across the
+  session against `promotion_pass_mark` (default 40). At or above it they
+  move up, below it they repeat, and the final class graduates (status
+  `graduated`, kept as alumni). Any row can be overridden; applying is per
+  class or all at once, and is safe to repeat. Every decision is stored in
+  `promotions`.
+- "Start the next session" makes its first term current once everyone has
+  a decision.
+
+**Support** (`/support`, `support.use`)
+
+- The school's private room with Figuraid: requests with a category,
+  priority and screenshot, threaded replies, "mark as solved". "Cannot log
+  in" and "payments not posting" are always urgent and send an SMS to
+  `SUPPORT_ONCALL_PHONE` at any hour.
+- Back office (`admin.{domain}/support`): every school's tickets, urgent
+  first, overdue ones highlighted (30 minutes urgent, 4 hours otherwise),
+  time to first reply and to solve. The visit log records each monthly
+  visit; the proprietor signs it off from the support page.
+
+**Guided tours** (Driver.js)
+
+- Proprietor, staff, bursar, teacher (score grid and register) and parent
+  tours start the first time each role opens the page, and from the `?`
+  help menu at any time. English or Pidgin (chosen in the help menu).
+- Steps are stored in `product_tours`. Figuraid edits them in the back
+  office (`/tours`) without a release, and can make a tour run again for
+  everyone. `user_tour_progress` records completions and skips per user.
+
+**FigureEdu billing**
+
+- Back office (`/billing`): term invoices to schools (active students ×
+  plan price, less the founding discount, `FOUNDING_DISCOUNT_PERCENT`,
+  default 20%), once per period. Transfers are recorded by hand; invoices
+  can be voided.
+- Schools see their invoices at `/billing` and pay by Paystack (the webhook
+  confirms it). `figureedu:platform-billing` (daily) reminds proprietors by
+  SMS from 3 days before the due date, weekly, and puts a school in
+  read-only mode 30 days after the due date. Billing, support and sign-out
+  still work in read-only mode. Paying restores access straight away.
+
+**Operations**
+
+- `figureedu:backup` (nightly, 02:00): database dump (mysqldump, or the
+  SQLite file) and a zip of uploads to the `backups` disk. Backups older
+  than `BACKUP_KEEP_DAYS` (14) are deleted. Set `BACKUP_DRIVER` to
+  off-server storage.
+- `figureedu:paystack-reconcile` (daily): re-checks started Paystack
+  payments in case a webhook was missed.
+- [cPanel deployment guide](docs/deployment-cpanel.md): document root,
+  wildcard subdomains, SSL, `.env`, cron for the scheduler and queue,
+  backups and the restore drill, updates, and a per-school go-live
+  checklist.
+
+**Demo data**: a paid FigureEdu invoice, a solved support request and a
+visit waiting for the proprietor's sign-off. Platform admin:
+`admin@figuraid.test`.
+
+**Tests**: `tests/Feature/GoLive`.

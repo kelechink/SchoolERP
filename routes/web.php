@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SchoolDomainController as AdminSchoolDomainController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\Fees;
@@ -16,10 +18,13 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Results;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SchoolAssetController;
+use App\Http\Controllers\Session;
 use App\Http\Controllers\Setup;
 use App\Http\Controllers\Staff as StaffArea;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\SupportController;
+use App\Http\Controllers\TourController;
 use App\Http\Controllers\UserController;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +47,21 @@ Route::domain(config('figureedu.admin_subdomain').'.'.config('figureedu.domain')
         Route::post('/schools/{school}/domains', [AdminSchoolDomainController::class, 'store'])->name('schools.domains.store');
         Route::delete('/schools/{school}/domains/{domain}', [AdminSchoolDomainController::class, 'destroy'])
             ->scopeBindings()->name('schools.domains.destroy');
+
+        // Milestone 6: support, visits, billing and tours
+        Route::get('/support', [Admin\SupportController::class, 'index'])->name('support.index');
+        Route::get('/support/{ticket}', [Admin\SupportController::class, 'show'])->name('support.show');
+        Route::post('/support/{ticket}/reply', [Admin\SupportController::class, 'reply'])->name('support.reply');
+        Route::get('/support/{ticket}/files/{message}', [Admin\SupportController::class, 'attachment'])->whereNumber('message')->name('support.attachment');
+        Route::get('/visits', [Admin\SupportController::class, 'visits'])->name('visits.index');
+        Route::post('/visits', [Admin\SupportController::class, 'storeVisit'])->name('visits.store');
+        Route::get('/billing', [Admin\BillingController::class, 'index'])->name('billing.index');
+        Route::post('/billing/generate', [Admin\BillingController::class, 'generate'])->name('billing.generate');
+        Route::post('/billing/{invoice}/paid', [Admin\BillingController::class, 'markPaid'])->name('billing.paid');
+        Route::post('/billing/{invoice}/void', [Admin\BillingController::class, 'void'])->name('billing.void');
+        Route::get('/tours', [Admin\TourController::class, 'index'])->name('tours.index');
+        Route::get('/tours/{tour}/edit', [Admin\TourController::class, 'edit'])->name('tours.edit');
+        Route::put('/tours/{tour}', [Admin\TourController::class, 'update'])->name('tours.update');
     });
 
 /*
@@ -266,6 +286,37 @@ Route::middleware(['tenant', 'auth'])->group(function () {
         Route::put('/lesson-notes/{note}', [StaffArea\LessonNoteController::class, 'update'])->name('lesson-notes.update');
         Route::post('/lesson-notes/{note}/review', [StaffArea\LessonNoteController::class, 'review'])->name('lesson-notes.review');
     });
+
+    // Milestone 6: term close and promotion
+    Route::middleware('can:session.manage')->prefix('session')->name('session.')->group(function () {
+        Route::get('/', [Session\TermCloseController::class, 'index'])->name('index');
+        Route::post('/close', [Session\TermCloseController::class, 'close'])->name('close');
+        Route::get('/promotion', [Session\TermCloseController::class, 'promotion'])->name('promotion');
+        Route::post('/promotion', [Session\TermCloseController::class, 'promote'])->name('promote');
+        Route::post('/start', [Session\TermCloseController::class, 'startSession'])->name('start');
+    });
+
+    // Milestone 6: Figuraid support room and visit log
+    Route::middleware('can:support.use')->prefix('support')->name('support.')->group(function () {
+        Route::get('/', [SupportController::class, 'index'])->name('index');
+        Route::post('/', [SupportController::class, 'store'])->middleware('throttle:20,1')->name('store');
+        Route::get('/{ticket}', [SupportController::class, 'show'])->name('show');
+        Route::post('/{ticket}/reply', [SupportController::class, 'reply'])->middleware('throttle:30,1')->name('reply');
+        Route::post('/{ticket}/resolve', [SupportController::class, 'resolve'])->name('resolve');
+        Route::get('/{ticket}/files/{message}', [SupportController::class, 'attachment'])->name('attachment');
+        Route::post('/visits/{visit}/sign', [SupportController::class, 'signOff'])->name('visits.sign');
+    });
+
+    // Milestone 6: the school's FigureEdu invoices (allowed in read-only mode)
+    Route::middleware('can:school.settings')->prefix('billing')->name('billing.')->group(function () {
+        Route::get('/', [BillingController::class, 'index'])->name('index');
+        Route::get('/callback', [BillingController::class, 'callback'])->name('callback');
+        Route::post('/{platformInvoice}/pay', [BillingController::class, 'pay'])->middleware('throttle:10,1')->name('pay');
+    });
+
+    // Milestone 6: guided tours
+    Route::post('/tours/{tour}/progress', [TourController::class, 'progress'])->middleware('throttle:30,1')->name('tours.progress');
+    Route::get('/tours/language/{lang}', [TourController::class, 'language'])->name('tours.language');
 
     // Departments and roles
     Route::middleware(['can:staff.view', 'module:staff'])->group(function () {

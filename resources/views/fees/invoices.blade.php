@@ -10,7 +10,7 @@
             <x-secondary-button type="submit">Filter</x-secondary-button>
         </form>
         @can('fees.manage')
-            <form method="POST" action="{{ route('fees.invoices.generate') }}" class="mt-4 pt-4 border-t flex flex-wrap items-end gap-2">
+            <form method="POST" action="{{ route('fees.invoices.generate') }}" data-tour="generate-invoices" class="mt-4 pt-4 border-t flex flex-wrap items-end gap-2">
                 @csrf <input type="hidden" name="term" value="{{ $term->ulid }}">
                 <x-select name="class" label="Raise invoices for" :options="$classes->pluck('name', 'id')->all()" placeholder="Every class" />
                 <x-field name="due_on" label="Due date" type="date" />
@@ -20,7 +20,7 @@
         @endcan
     </x-card>
 
-    <x-table :headers="['Invoice', 'Student', 'Total', 'Discount', 'Paid', 'Balance', 'Status']">
+    <x-table data-tour="invoice-list" :headers="['Invoice', 'Student', 'Total', 'Discount', 'Paid', 'Balance', 'Status']">
         @forelse ($invoices as $inv)
             <tr>
                 <td class="p-3"><a class="text-indigo-700 hover:underline" href="{{ route('fees.invoices.show', $inv) }}">{{ $inv->number }}</a></td>

@@ -13,7 +13,7 @@ class Term extends Model
 
     protected $table = 'terms';
 
-    protected $fillable = ['academic_session_id', 'number', 'name', 'starts_on', 'ends_on', 'next_term_starts_on', 'is_current'];
+    protected $fillable = ['academic_session_id', 'number', 'name', 'starts_on', 'ends_on', 'next_term_starts_on', 'is_current', 'closed_at', 'closed_by'];
 
     protected function casts(): array
     {
@@ -22,8 +22,27 @@ class Term extends Model
             'ends_on' => 'date',
             'next_term_starts_on' => 'date',
             'is_current' => 'boolean',
+            'closed_at' => 'datetime',
             'number' => 'integer',
         ];
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
+    }
+
+    /** The term after this one: the next in the session, or the first of the next session. */
+    public function following(): ?self
+    {
+        $this->loadMissing('academicSession');
+        $next = static::where('academic_session_id', $this->academic_session_id)->where('number', '>', $this->number)->orderBy('number')->first();
+        if ($next) {
+            return $next;
+        }
+        $session = AcademicSession::where('starts_on', '>', $this->academicSession->starts_on)->orderBy('starts_on')->first();
+
+        return $session ? static::where('academic_session_id', $session->id)->orderBy('number')->first() : null;
     }
 
     public function academicSession(): BelongsTo

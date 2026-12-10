@@ -15,20 +15,25 @@ use App\Models\LeaveRequest;
 use App\Models\LessonNote;
 use App\Models\MessageOptOut;
 use App\Models\Payment;
+use App\Models\PlatformInvoice;
 use App\Models\ReportBatch;
 use App\Models\ResultPublication;
 use App\Models\ResultSummary;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Section;
+use App\Models\SiteVisit;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\SupportMessage;
+use App\Models\SupportTicket;
 use App\Models\TeacherAssignment;
 use App\Models\Term;
 use App\Models\User;
 use App\Services\People\StudentRegistrar;
 use App\Services\StandardStructure;
+use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
@@ -69,11 +74,15 @@ class IsolationSweepTest extends TestCase
             'payment' => fn () => Payment::first(),
             'item' => fn () => FeeItem::first(),
             'code' => fn () => ResultSummary::first()?->verify_code,
+            'ticket' => fn () => SupportTicket::first(),
+            'message' => fn () => (string) SupportMessage::first()?->id,
+            'visit' => fn () => SiteVisit::first(),
+            'platformInvoice' => fn () => PlatformInvoice::where('school_id', app(CurrentSchool::class)->id())->first()?->ulid,
         ];
     }
 
     /** Parameters that are not records (e.g. an import type). */
-    private const LITERAL_PARAMETERS = ['type' => 'students', 'token' => 'x', 'key' => 'absence'];
+    private const LITERAL_PARAMETERS = ['type' => 'students', 'token' => 'x', 'key' => 'absence', 'tour' => 'proprietor-dashboard', 'lang' => 'en'];
 
     /** Seed school B with one of everything. */
     private function populate(School $school): void
@@ -100,6 +109,13 @@ class IsolationSweepTest extends TestCase
             LeaveRequest::create(['staff_id' => $teacher->id, 'type' => 'sick', 'starts_on' => today(), 'ends_on' => today()]);
             LessonNote::create(['staff_id' => $teacher->id, 'school_class_id' => $arm->school_class_id, 'subject_id' => $arm->schoolClass->subjects->first()->id, 'week_starting' => today(), 'topic' => 'B', 'content' => 'B']);
             MessageOptOut::create(['phone' => '+2348030000001']);
+            // Milestone 6: a support ticket with a message, a visit and a FigureEdu invoice.
+            $ticket = SupportTicket::create(['subject' => 'B help', 'category' => 'other']);
+            $msg = new SupportMessage(['body' => 'B', 'attachment_path' => 'x.png', 'attachment_name' => 'x.png']);
+            $msg->support_ticket_id = $ticket->id;
+            $msg->save();
+            SiteVisit::create(['visited_on' => today(), 'visitor' => 'Figuraid', 'work_done' => 'Training']);
+            PlatformInvoice::create(['school_id' => app(CurrentSchool::class)->id(), 'number' => 'FE/B/1', 'period' => 'B term', 'student_count' => 1, 'price_per_student_kobo' => 1, 'amount_kobo' => 1, 'due_on' => today()]);
             ReportBatch::create(['term_id' => $term->id, 'class_arm_id' => $arm->id, 'status' => 'done', 'path' => 'x.pdf', 'count' => 1]);
             $arm = ClassArm::first();
             $arm->update(['class_teacher_id' => $teacher->id]);
